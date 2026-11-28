@@ -1,0 +1,163 @@
+### ==============================================================================
+### FASE 5b: REST API CLIENT (BUDGET CUTS / PEMANGKASAN ANGGARAN DIA CAPEX)
+### Format: VS Code REST Client
+### ==============================================================================
+
+@baseUrl = http://localhost:5000/api
+
+### 1. Ambil Token CSRF
+# @name getCsrf
+GET {{baseUrl}}/auth/csrf
+Content-Type: application/json
+
+###
+@csrfToken = {{getCsrf.response.body.csrf_token}}
+
+### ------------------------------------------------------------------------------
+### A. AUTENTIKASI PENGGUNA
+### ------------------------------------------------------------------------------
+
+### 2. Login sebagai PIC Unit (Rina)
+# @name loginPIC
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+X-CSRF-Token: {{csrfToken}}
+
+{
+  "email": "rina@ptcn.id",
+  "password": "password123"
+}
+
+### 3. Login sebagai Manager Unit (Budi)
+# @name loginManager
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+X-CSRF-Token: {{csrfToken}}
+
+{
+  "email": "budi@ptcn.id",
+  "password": "password123"
+}
+
+### 4. Login sebagai Tim Akuntansi (Dya)
+# @name loginAkuntansi
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+X-CSRF-Token: {{csrfToken}}
+
+{
+  "email": "dya@ptcn.id",
+  "password": "password123"
+}
+
+### ------------------------------------------------------------------------------
+### B. EKSEKUSI PEMANGKASAN ANGGARAN (PUT /cut)
+### ------------------------------------------------------------------------------
+
+### 5. Pangkas Baris Anggaran Biaya oleh Manager (Unit Wewenang, Dokumen DIAJUKAN)
+# Pastikan sudah login sebagai Manager (Request #3)
+PUT {{baseUrl}}/budget-docs/1/lines/expense/1/cut
+Content-Type: application/json
+X-CSRF-Token: {{csrfToken}}
+
+{
+  "approved_amount": 750000,
+  "reason": "Penyelarasan target efisiensi operasional unit kerja sesuai arahan RKAP."
+}
+
+### 6. Pangkas Baris Anggaran Investasi oleh Tim Akuntansi (Dokumen DIAJUKAN / DISETUJUI)
+# Pastikan sudah login sebagai Akuntansi (Request #4)
+# Efek: Penyusutan otomatis dihitung ulang dari nilai efektif COALESCE(approved_amount, amount)
+PUT {{baseUrl}}/budget-docs/2/lines/investment/1/cut
+Content-Type: application/json
+X-CSRF-Token: {{csrfToken}}
+
+{
+  "approved_amount": 15000000,
+  "reason": "Penyesuaian spesifikasi perangkat keras server sesuai katalog standar DIA CAPEX."
+}
+
+### ------------------------------------------------------------------------------
+### C. DAFTAR PEMANGKASAN DOKUMEN (GET /cuts)
+### ------------------------------------------------------------------------------
+
+### 7. Ambil Daftar Seluruh Baris yang Dipangkas pada Dokumen Beserta Ringkasan
+GET {{baseUrl}}/budget-docs/1/cuts
+Content-Type: application/json
+
+### 8. Ambil Daftar Pemangkasan Dokumen Investasi
+GET {{baseUrl}}/budget-docs/2/cuts
+Content-Type: application/json
+
+### ------------------------------------------------------------------------------
+### D. PEMBATALAN PEMANGKASAN (DELETE /cut)
+### ------------------------------------------------------------------------------
+
+### 9. Batalkan Pemangkasan Baris Biaya oleh Manager / Akuntansi
+# Efek: approved_amount kembali NULL, nilai efektif kembali ke amount awal, total dokumen dihitung ulang
+DELETE {{baseUrl}}/budget-docs/1/lines/expense/1/cut
+Content-Type: application/json
+X-CSRF-Token: {{csrfToken}}
+
+### 10. Batalkan Pemangkasan Baris Investasi oleh Akuntansi
+# Efek: approved_amount kembali NULL, penyusutan dipulihkan ke nilai usulan semula
+DELETE {{baseUrl}}/budget-docs/2/lines/investment/1/cut
+Content-Type: application/json
+X-CSRF-Token: {{csrfToken}}
+
+### ------------------------------------------------------------------------------
+### E. PENGUJIAN BATASAN, RBAC, & MAKER-CHECKER (ERROR CASES)
+### ------------------------------------------------------------------------------
+
+### 11. Coba Pangkas oleh PIC Unit -> Harus Ditolak (403 Forbidden)
+# Jalankan setelah Login PIC (Request #2)
+PUT {{baseUrl}}/budget-docs/1/lines/expense/1/cut
+Content-Type: application/json
+X-CSRF-Token: {{csrfToken}}
+
+{
+  "approved_amount": 500000,
+  "reason": "PIC mencoba memotong anggarannya sendiri"
+}
+
+### 12. Coba Pangkas pada Dokumen Berstatus DRAFT -> Harus Ditolak (422 Unprocessable Entity)
+# Dokumen berstatus DRAFT belum dapat dipangkas oleh siapapun
+PUT {{baseUrl}}/budget-docs/999/lines/expense/1/cut
+Content-Type: application/json
+X-CSRF-Token: {{csrfToken}}
+
+{
+  "approved_amount": 500000,
+  "reason": "Mencoba memotong dokumen status DRAFT"
+}
+
+### 13. Coba Pangkas dengan Nilai Melebihi Nilai Usulan Awal -> Harus Ditolak (422)
+PUT {{baseUrl}}/budget-docs/1/lines/expense/1/cut
+Content-Type: application/json
+X-CSRF-Token: {{csrfToken}}
+
+{
+  "approved_amount": 999999999,
+  "reason": "Nilai approved_amount lebih besar daripada amount baris"
+}
+
+### 14. Coba Pangkas Tanpa Alasan (Alasan Wajib) -> Harus Ditolak (400 Bad Request)
+PUT {{baseUrl}}/budget-docs/1/lines/expense/1/cut
+Content-Type: application/json
+X-CSRF-Token: {{csrfToken}}
+
+{
+  "approved_amount": 500000,
+  "reason": ""
+}
+
+### 15. Maker-Checker (BR-07): Manager Memangkas Dokumen yang Diajukan Sendiri -> Ditolak (403)
+# Bila dokumen dibuat/diajukan oleh Manager Budi, Budi tidak boleh memangkasnya sendiri.
+PUT {{baseUrl}}/budget-docs/3/lines/expense/1/cut
+Content-Type: application/json
+X-CSRF-Token: {{csrfToken}}
+
+{
+  "approved_amount": 300000,
+  "reason": "Manager mencoba memangkas dokumen buatannya sendiri"
+}

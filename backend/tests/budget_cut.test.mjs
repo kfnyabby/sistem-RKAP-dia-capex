@@ -12,7 +12,6 @@ describe('Budget Cut (Pemangkasan Anggaran) Test Suite - Fase 5b', () => {
   let picUserId;
   let managerUserId;
   let managerLainId;
-  let akuntansiUserId;
 
   let unit1Id;
   let unit2Id;
@@ -42,7 +41,6 @@ describe('Budget Cut (Pemangkasan Anggaran) Test Suite - Fase 5b', () => {
     for (const u of usersRes.rows) {
       if (u.role === 'pic') picUserId = u.id;
       if (u.role === 'manager') managerUserId = u.id;
-      if (u.role === 'akuntansi') akuntansiUserId = u.id;
     }
 
     // 2. Ambil data unit

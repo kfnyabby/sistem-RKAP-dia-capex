@@ -1,5 +1,5 @@
 const budgetCutService = require('../services/budgetCut.service');
-const { cutLineSchema, validateLineType } = require('../validators/budgetCut.validator');
+const { validateLineType } = require('../validators/budgetCut.validator');
 
 const cutLine = async (req, res, next) => {
   try {

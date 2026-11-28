@@ -6,7 +6,7 @@ const getHealth = (req, res) => {
 };
 
 const getTestDb = async (req, res) => {
-  let dbInfo = {};
+  let dbInfo;
   if (process.env.DATABASE_URL) {
     try {
       const parsed = new URL(process.env.DATABASE_URL);
