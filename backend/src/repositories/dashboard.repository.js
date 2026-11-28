@@ -23,7 +23,10 @@ const getSummary = async (companyId, periodId, periodYear, accessibleUnitIds, as
 
   const sql = `
     WITH rkap_b AS (
-      SELECT SUM(el.amount)::bigint AS rkap_biaya
+      SELECT 
+        SUM(COALESCE(el.approved_amount, el.amount))::bigint AS rkap_biaya,
+        SUM(el.amount)::bigint AS rkap_biaya_diajukan,
+        SUM(el.amount - COALESCE(el.approved_amount, el.amount))::bigint AS rkap_biaya_pangkas
       FROM expense_lines el
       JOIN budget_docs bd ON el.doc_id = bd.id
       WHERE bd.period_id = $1
@@ -31,7 +34,10 @@ const getSummary = async (companyId, periodId, periodYear, accessibleUnitIds, as
         AND ($2::int[] IS NULL OR bd.unit_id = ANY($2::int[]))
     ),
     rkap_i AS (
-      SELECT SUM(il.amount)::bigint AS rkap_investasi
+      SELECT 
+        SUM(COALESCE(il.approved_amount, il.amount))::bigint AS rkap_investasi,
+        SUM(il.amount)::bigint AS rkap_investasi_diajukan,
+        SUM(il.amount - COALESCE(il.approved_amount, il.amount))::bigint AS rkap_investasi_pangkas
       FROM investment_lines il
       JOIN budget_docs bd ON il.doc_id = bd.id
       WHERE bd.period_id = $1
@@ -65,7 +71,11 @@ const getSummary = async (companyId, periodId, periodYear, accessibleUnitIds, as
     )
     SELECT 
       rkap_b.rkap_biaya,
+      rkap_b.rkap_biaya_diajukan,
+      rkap_b.rkap_biaya_pangkas,
       rkap_i.rkap_investasi,
+      rkap_i.rkap_investasi_diajukan,
+      rkap_i.rkap_investasi_pangkas,
       real_b.realisasi_biaya,
       CASE 
         WHEN rkap_b.rkap_biaya IS NOT NULL AND rkap_b.rkap_biaya > 0 AND real_b.realisasi_biaya IS NOT NULL 
@@ -198,7 +208,7 @@ const getBudgetVsRealization = async (
       WITH rkap_per_unit AS (
         SELECT 
           bd.unit_id,
-          SUM(COALESCE(el.amount, 0) + COALESCE(il.amount, 0))::bigint AS rkap
+          SUM(COALESCE(COALESCE(el.approved_amount, el.amount), 0) + COALESCE(COALESCE(il.approved_amount, il.amount), 0))::bigint AS rkap
         FROM budget_docs bd
         LEFT JOIN expense_lines el ON bd.id = el.doc_id AND bd.type = 'BIAYA'
         LEFT JOIN investment_lines il ON bd.id = il.doc_id AND bd.type = 'INVESTASI'
@@ -272,7 +282,7 @@ const getBudgetVsRealization = async (
           it.code AS item_code,
           it.name AS item_name,
           it.uom,
-          SUM(el.amount)::bigint AS rkap
+          SUM(COALESCE(el.approved_amount, el.amount))::bigint AS rkap
         FROM expense_lines el
         JOIN budget_docs bd ON el.doc_id = bd.id
         JOIN items it ON el.item_id = it.id
@@ -338,7 +348,7 @@ const getBudgetVsRealization = async (
         c.id AS coa_id,
         c.code AS coa_code,
         c.name AS coa_name,
-        SUM(el.amount)::bigint AS rkap
+        SUM(COALESCE(el.approved_amount, el.amount))::bigint AS rkap
       FROM expense_lines el
       JOIN budget_docs bd ON el.doc_id = bd.id
       JOIN items it ON el.item_id = it.id
@@ -354,7 +364,7 @@ const getBudgetVsRealization = async (
         c.id AS coa_id,
         c.code AS coa_code,
         c.name AS coa_name,
-        SUM(il.amount)::bigint AS rkap
+        SUM(COALESCE(il.approved_amount, il.amount))::bigint AS rkap
       FROM investment_lines il
       JOIN budget_docs bd ON il.doc_id = bd.id
       JOIN coas c ON il.coa_id = c.id

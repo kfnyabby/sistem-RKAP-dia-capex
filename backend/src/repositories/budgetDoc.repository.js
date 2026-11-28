@@ -261,8 +261,8 @@ const recalculateTotal = async (docId, client = db) => {
     `UPDATE budget_docs
      SET total_amount = COALESCE(
        CASE 
-         WHEN type = 'INVESTASI' THEN (SELECT SUM(amount) FROM investment_lines WHERE doc_id = $1)
-         ELSE (SELECT SUM(amount) FROM expense_lines WHERE doc_id = $1)
+         WHEN type = 'INVESTASI' THEN (SELECT SUM(COALESCE(approved_amount, amount)) FROM investment_lines WHERE doc_id = $1)
+         ELSE (SELECT SUM(COALESCE(approved_amount, amount)) FROM expense_lines WHERE doc_id = $1)
        END, 0),
          updated_at = NOW()
      WHERE id = $1
@@ -280,13 +280,15 @@ const recalculateTotal = async (docId, client = db) => {
 const getInvestmentSummary = async (docId, client = db) => {
   const parsedDocId = parseInt(docId, 10);
 
-  // 1. Total investasi & total penyusutan
+  // 1. Total investasi & total penyusutan (berbasis nilai efektif & selisih pemangkasan)
   const totalsRes = await client.query(
     `SELECT 
-       COALESCE(SUM(amount), 0) AS total_amount,
-       COALESCE(SUM(depreciation_amount), 0) AS total_depreciation,
+       COALESCE(SUM(COALESCE(il.approved_amount, il.amount)), 0) AS total_amount,
+       COALESCE(SUM(il.amount), 0) AS proposed_amount,
+       COALESCE(SUM(il.amount - COALESCE(il.approved_amount, il.amount)), 0) AS cut_amount,
+       COALESCE(SUM(il.depreciation_amount), 0) AS total_depreciation,
        COUNT(id) AS total_items
-     FROM investment_lines
+     FROM investment_lines il
      WHERE doc_id = $1`,
     [parsedDocId]
   );
@@ -297,7 +299,9 @@ const getInvestmentSummary = async (docId, client = db) => {
     `SELECT 
        ic.id AS category_id,
        ic.name AS category_name,
-       COALESCE(SUM(il.amount), 0) AS amount,
+       COALESCE(SUM(COALESCE(il.approved_amount, il.amount)), 0) AS amount,
+       COALESCE(SUM(il.amount), 0) AS proposed_amount,
+       COALESCE(SUM(il.amount - COALESCE(il.approved_amount, il.amount)), 0) AS cut_amount,
        COALESCE(SUM(il.depreciation_amount), 0) AS depreciation_amount,
        COUNT(il.id) AS item_count
      FROM investment_lines il
@@ -313,7 +317,9 @@ const getInvestmentSummary = async (docId, client = db) => {
     `SELECT 
        p.id AS priority_id,
        p.name AS priority_name,
-       COALESCE(SUM(il.amount), 0) AS amount,
+       COALESCE(SUM(COALESCE(il.approved_amount, il.amount)), 0) AS amount,
+       COALESCE(SUM(il.amount), 0) AS proposed_amount,
+       COALESCE(SUM(il.amount - COALESCE(il.approved_amount, il.amount)), 0) AS cut_amount,
        COUNT(il.id) AS item_count
      FROM investment_lines il
      JOIN priorities p ON p.id = il.priority_id
@@ -327,7 +333,9 @@ const getInvestmentSummary = async (docId, client = db) => {
   const monthRes = await client.query(
     `SELECT 
        il.plan_month,
-       COALESCE(SUM(il.amount), 0) AS amount,
+       COALESCE(SUM(COALESCE(il.approved_amount, il.amount)), 0) AS amount,
+       COALESCE(SUM(il.amount), 0) AS proposed_amount,
+       COALESCE(SUM(il.amount - COALESCE(il.approved_amount, il.amount)), 0) AS cut_amount,
        COUNT(il.id) AS item_count
      FROM investment_lines il
      WHERE il.doc_id = $1
@@ -338,24 +346,111 @@ const getInvestmentSummary = async (docId, client = db) => {
 
   return {
     total_amount: parseInt(totals.total_amount, 10),
+    proposed_amount: parseInt(totals.proposed_amount, 10),
+    cut_amount: parseInt(totals.cut_amount, 10),
     total_depreciation: parseInt(totals.total_depreciation, 10),
     total_items: parseInt(totals.total_items, 10),
     by_category: catRes.rows.map((r) => ({
       ...r,
       amount: parseInt(r.amount, 10),
+      proposed_amount: parseInt(r.proposed_amount, 10),
+      cut_amount: parseInt(r.cut_amount, 10),
       depreciation_amount: parseInt(r.depreciation_amount, 10),
       item_count: parseInt(r.item_count, 10),
     })),
     by_priority: prioRes.rows.map((r) => ({
       ...r,
       amount: parseInt(r.amount, 10),
+      proposed_amount: parseInt(r.proposed_amount, 10),
+      cut_amount: parseInt(r.cut_amount, 10),
       item_count: parseInt(r.item_count, 10),
     })),
     by_month: monthRes.rows.map((r) => ({
       ...r,
       amount: parseInt(r.amount, 10),
+      proposed_amount: parseInt(r.proposed_amount, 10),
+      cut_amount: parseInt(r.cut_amount, 10),
       item_count: parseInt(r.item_count, 10),
     })),
+  };
+};
+
+const getCutsByDocId = async (docId, client = db) => {
+  const parsedDocId = parseInt(docId, 10);
+  const sql = `
+    SELECT 
+      el.id AS line_id,
+      'expense' AS line_type,
+      i.name AS line_name,
+      i.code AS item_code,
+      c.code AS coa_code,
+      c.name AS coa_name,
+      el.amount AS original_amount,
+      el.approved_amount,
+      (el.amount - el.approved_amount)::bigint AS cut_amount,
+      el.cut_reason,
+      el.cut_by,
+      u.name AS cut_by_name,
+      el.cut_at
+    FROM expense_lines el
+    JOIN items i ON i.id = el.item_id
+    JOIN coas c ON c.id = i.coa_id
+    LEFT JOIN users u ON u.id = el.cut_by
+    WHERE el.doc_id = $1 AND el.approved_amount IS NOT NULL
+
+    UNION ALL
+
+    SELECT 
+      il.id AS line_id,
+      'investment' AS line_type,
+      il.name AS line_name,
+      NULL AS item_code,
+      c.code AS coa_code,
+      c.name AS coa_name,
+      il.amount AS original_amount,
+      il.approved_amount,
+      (il.amount - il.approved_amount)::bigint AS cut_amount,
+      il.cut_reason,
+      il.cut_by,
+      u.name AS cut_by_name,
+      il.cut_at
+    FROM investment_lines il
+    LEFT JOIN coas c ON c.id = il.coa_id
+    LEFT JOIN users u ON u.id = il.cut_by
+    WHERE il.doc_id = $1 AND il.approved_amount IS NOT NULL
+
+    ORDER BY cut_at DESC, line_id ASC
+  `;
+
+  const res = await client.query(sql, [parsedDocId]);
+  const rows = res.rows.map((r) => ({
+    line_id: parseInt(r.line_id, 10),
+    line_type: r.line_type,
+    line_name: r.line_name,
+    item_code: r.item_code,
+    coa_code: r.coa_code,
+    coa_name: r.coa_name,
+    original_amount: parseInt(r.original_amount, 10),
+    approved_amount: parseInt(r.approved_amount, 10),
+    cut_amount: parseInt(r.cut_amount, 10),
+    cut_reason: r.cut_reason,
+    cut_by: r.cut_by ? parseInt(r.cut_by, 10) : null,
+    cut_by_name: r.cut_by_name,
+    cut_at: r.cut_at,
+  }));
+
+  const totalOriginal = rows.reduce((sum, r) => sum + r.original_amount, 0);
+  const totalApproved = rows.reduce((sum, r) => sum + r.approved_amount, 0);
+  const totalCut = rows.reduce((sum, r) => sum + r.cut_amount, 0);
+
+  return {
+    cuts: rows,
+    summary: {
+      total_lines_cut: rows.length,
+      total_original_amount: totalOriginal,
+      total_approved_amount: totalApproved,
+      total_cut_amount: totalCut,
+    },
   };
 };
 
@@ -449,6 +544,7 @@ module.exports = {
   getInvestmentSummary,
   create,
   recalculateTotal,
+  getCutsByDocId,
   deleteById,
   updateStatus,
   finalizeBulk,

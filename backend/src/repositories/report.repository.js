@@ -22,7 +22,7 @@ const getExpenseByCoa = async (filters = {}, accessibleUnitIds = null, client = 
       c.name AS coa_name,
       cg.id AS group_id,
       cg.name AS group_name,
-      SUM(el.amount)::bigint AS amount,
+      SUM(COALESCE(el.approved_amount, el.amount))::bigint AS amount,
       COUNT(el.id)::int AS line_count
     FROM expense_lines el
     JOIN budget_docs bd ON el.doc_id = bd.id
@@ -82,7 +82,7 @@ const getInvestmentSummary = async (filters = {}, accessibleUnitIds = null, clie
         p.id AS priority_id,
         p.name AS priority_name,
         COUNT(il.id)::int AS count,
-        SUM(il.amount)::bigint AS amount,
+        SUM(COALESCE(il.approved_amount, il.amount))::bigint AS amount,
         SUM(il.depreciation_amount)::bigint AS depreciation_amount
       FROM investment_lines il
       JOIN budget_docs bd ON il.doc_id = bd.id
@@ -100,7 +100,7 @@ const getInvestmentSummary = async (filters = {}, accessibleUnitIds = null, clie
       SELECT 
         il.plan_month AS month,
         COUNT(il.id)::int AS count,
-        SUM(il.amount)::bigint AS amount,
+        SUM(COALESCE(il.approved_amount, il.amount))::bigint AS amount,
         SUM(il.depreciation_amount)::bigint AS depreciation_amount
       FROM investment_lines il
       JOIN budget_docs bd ON il.doc_id = bd.id
@@ -119,7 +119,7 @@ const getInvestmentSummary = async (filters = {}, accessibleUnitIds = null, clie
       ic.name AS investment_type,
       ic.name AS category_name,
       COUNT(il.id)::int AS count,
-      SUM(il.amount)::bigint AS amount,
+      SUM(COALESCE(il.approved_amount, il.amount))::bigint AS amount,
       SUM(il.depreciation_amount)::bigint AS depreciation_amount
     FROM investment_lines il
     JOIN budget_docs bd ON il.doc_id = bd.id
@@ -167,7 +167,7 @@ const getConsolidatedReport = async (
         'BIAYA' AS kind,
         c.code AS coa_code,
         c.name AS line_name,
-        SUM(el.amount)::bigint AS rkap,
+        SUM(COALESCE(el.approved_amount, el.amount))::bigint AS rkap,
         -- Realisasi Biaya matching unit and coa in that year
         (
           SELECT SUM(jl.debit - jl.credit)::bigint
@@ -207,7 +207,7 @@ const getConsolidatedReport = async (
         'INVESTASI' AS kind,
         COALESCE(c.code, '—') AS coa_code,
         ic.name AS line_name,
-        SUM(il.amount)::bigint AS rkap,
+        SUM(COALESCE(il.approved_amount, il.amount))::bigint AS rkap,
         -- Realisasi Investasi matching unit and coa in that year
         (
           SELECT SUM(jl.debit)::bigint
@@ -262,7 +262,7 @@ const getConsolidatedReport = async (
       SELECT 
         cmp.id AS company_id,
         u.id AS unit_id,
-        SUM(el.amount)::bigint AS rkap,
+        SUM(COALESCE(el.approved_amount, el.amount))::bigint AS rkap,
         (
           SELECT SUM(jl.debit - jl.credit)::bigint
           FROM journal_lines jl
@@ -292,7 +292,7 @@ const getConsolidatedReport = async (
       SELECT 
         cmp.id AS company_id,
         u.id AS unit_id,
-        SUM(il.amount)::bigint AS rkap,
+        SUM(COALESCE(il.approved_amount, il.amount))::bigint AS rkap,
         (
           SELECT SUM(jl.debit)::bigint
           FROM journal_lines jl
@@ -456,7 +456,7 @@ const getMatrixReport = async (
         c.id AS coa_id,
         c.code AS coa_code,
         c.name AS coa_name,
-        SUM(el.amount)::bigint AS amount
+        SUM(COALESCE(el.approved_amount, el.amount))::bigint AS amount
       FROM expense_lines el
       JOIN budget_docs bd ON el.doc_id = bd.id
       JOIN periods p ON bd.period_id = p.id
@@ -491,7 +491,7 @@ const getMatrixReport = async (
         u.id AS unit_id,
         cg.name AS coa_group_name,
         c.code AS coa_code,
-        SUM(el.amount)::bigint AS amount
+        SUM(COALESCE(el.approved_amount, el.amount))::bigint AS amount
       FROM expense_lines el
       JOIN budget_docs bd ON el.doc_id = bd.id
       JOIN periods p ON bd.period_id = p.id

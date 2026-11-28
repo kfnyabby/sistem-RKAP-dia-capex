@@ -1,5 +1,6 @@
 const express = require('express');
 const workflowController = require('../controllers/workflow.controller');
+const budgetCutController = require('../controllers/budgetCut.controller');
 const requireAuth = require('../middleware/requireAuth');
 const requireRole = require('../middleware/requireRole');
 
@@ -35,5 +36,21 @@ router.get('/budget-docs/:id/history', workflowController.getDocHistory);
 router.get('/budget-docs/:id/lines/:lineType/:lineId/comments', workflowController.getLineComments);
 router.post('/budget-docs/:id/lines/:lineType/:lineId/comments', workflowController.addLineComment);
 router.delete('/line-comments/:id', workflowController.deleteLineComment);
+
+// 6. Pemangkasan Anggaran per Baris (Fase 5b)
+router.put(
+  '/budget-docs/:id/lines/:lineType/:lineId/cut',
+  requireRole(['manager', 'akuntansi']),
+  budgetCutController.cutLine
+);
+router.delete(
+  '/budget-docs/:id/lines/:lineType/:lineId/cut',
+  requireRole(['manager', 'akuntansi']),
+  budgetCutController.cancelCut
+);
+router.get(
+  '/budget-docs/:id/cuts',
+  budgetCutController.getCuts
+);
 
 module.exports = router;

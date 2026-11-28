@@ -89,6 +89,13 @@ const findByDocId = async (docId, filters = {}) => {
       0 AS real_amount,
       el.qty,
       el.amount,
+      el.approved_amount,
+      COALESCE(el.approved_amount, el.amount) AS effective_amount,
+      (el.amount - COALESCE(el.approved_amount, el.amount)) AS cut_amount,
+      el.cut_reason,
+      el.cut_by,
+      u_cut.name AS cut_by_name,
+      el.cut_at,
       el.version,
       el.note,
       el.created_at,
@@ -97,6 +104,7 @@ const findByDocId = async (docId, filters = {}) => {
     JOIN items i ON i.id = el.item_id
     JOIN coas c ON c.id = i.coa_id
     LEFT JOIN coa_groups cg ON cg.id = c.group_id
+    LEFT JOIN users u_cut ON u_cut.id = el.cut_by
     ${whereStr}
     ORDER BY c.code ASC, i.name ASC, el.id ASC
     LIMIT $${paramIdx} OFFSET $${paramIdx + 1}
@@ -110,6 +118,9 @@ const findByDocId = async (docId, filters = {}) => {
       ...r,
       price: parseInt(r.price, 10),
       amount: parseInt(r.amount, 10),
+      approved_amount: r.approved_amount !== null ? parseInt(r.approved_amount, 10) : null,
+      effective_amount: parseInt(r.effective_amount, 10),
+      cut_amount: parseInt(r.cut_amount, 10),
       qty: parseInt(r.qty, 10),
       version: parseInt(r.version, 10),
     })),
@@ -198,10 +209,46 @@ const updateLine = async (lineId, updateData, client = db) => {
          amount = $3,
          note = $4,
          version = $5,
+         approved_amount = NULL,
+         cut_reason = NULL,
+         cut_by = NULL,
+         cut_at = NULL,
          updated_at = NOW()
      WHERE id = $6
      RETURNING *`,
     [qty, price_snapshot, amount, note, version, parseInt(lineId, 10)]
+  );
+  return res.rows[0];
+};
+
+const cutLine = async (lineId, { approved_amount, reason, userId }, client = db) => {
+  const res = await client.query(
+    `UPDATE expense_lines
+     SET approved_amount = $1,
+         cut_reason = $2,
+         cut_by = $3,
+         cut_at = NOW(),
+         version = version + 1,
+         updated_at = NOW()
+     WHERE id = $4
+     RETURNING *`,
+    [approved_amount, reason, userId, parseInt(lineId, 10)]
+  );
+  return res.rows[0];
+};
+
+const cancelCut = async (lineId, client = db) => {
+  const res = await client.query(
+    `UPDATE expense_lines
+     SET approved_amount = NULL,
+         cut_reason = NULL,
+         cut_by = NULL,
+         cut_at = NULL,
+         version = version + 1,
+         updated_at = NOW()
+     WHERE id = $1
+     RETURNING *`,
+    [parseInt(lineId, 10)]
   );
   return res.rows[0];
 };
@@ -346,7 +393,9 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
     SELECT 
       COUNT(el.id)::int AS total_lines,
       COUNT(DISTINCT bd.unit_id)::int AS total_units,
-      COALESCE(SUM(el.amount), 0)::bigint AS total_rkap,
+      COALESCE(SUM(COALESCE(el.approved_amount, el.amount)), 0)::bigint AS total_rkap,
+      COALESCE(SUM(el.amount), 0)::bigint AS total_proposed,
+      COALESCE(SUM(el.amount - COALESCE(el.approved_amount, el.amount)), 0)::bigint AS total_cut,
       COALESCE(SUM(real_sub.item_realization), 0)::bigint AS total_realization
     ${fromJoinClause}
   `;
@@ -356,6 +405,8 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
     total_lines: 0,
     total_units: 0,
     total_rkap: 0,
+    total_proposed: 0,
+    total_cut: 0,
     total_realization: 0,
   };
 
@@ -382,6 +433,12 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
       el.price_snapshot AS price,
       el.qty,
       el.amount,
+      el.approved_amount,
+      COALESCE(el.approved_amount, el.amount) AS effective_amount,
+      (el.amount - COALESCE(el.approved_amount, el.amount)) AS cut_amount,
+      el.cut_reason,
+      el.cut_by,
+      el.cut_at,
       c.id AS coa_id,
       c.code AS coa_code,
       c.name AS coa_name,
@@ -403,10 +460,13 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
   return {
     data: dataRes.rows.map((r) => {
       const amountNum = r.amount != null ? Number(r.amount) : 0;
+      const effectiveNum = r.effective_amount != null ? Number(r.effective_amount) : amountNum;
+      const approvedNum = r.approved_amount != null ? Number(r.approved_amount) : null;
+      const cutNum = r.cut_amount != null ? Number(r.cut_amount) : 0;
       const realNum = r.realization != null ? Number(r.realization) : null;
       let pct = null;
-      if (realNum !== null && amountNum > 0) {
-        pct = Math.round((realNum / amountNum) * 100);
+      if (realNum !== null && effectiveNum > 0) {
+        pct = Math.round((realNum / effectiveNum) * 100);
       }
       return {
         id: r.id,
@@ -427,6 +487,12 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
         price: r.price != null ? Number(r.price) : 0,
         qty: Number(r.qty) || 0,
         amount: amountNum,
+        approved_amount: approvedNum,
+        effective_amount: effectiveNum,
+        cut_amount: cutNum,
+        cut_reason: r.cut_reason,
+        cut_by: r.cut_by ? Number(r.cut_by) : null,
+        cut_at: r.cut_at,
         coa: {
           id: r.coa_id,
           code: r.coa_code,
@@ -450,6 +516,8 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
     },
     totals: {
       total_rkap: Number(totalRow.total_rkap),
+      total_proposed: Number(totalRow.total_proposed),
+      total_cut: Number(totalRow.total_cut),
       total_realization: Number(totalRow.total_realization),
       total_units: parseInt(totalRow.total_units, 10),
       total_lines: totalLines,
@@ -464,6 +532,8 @@ module.exports = {
   getItemMasterPrice,
   insertLine,
   updateLine,
+  cutLine,
+  cancelCut,
   deleteById,
   findAllCrossUnit,
 };

@@ -91,6 +91,13 @@ const findByDocId = async (docId, filters = {}, user = null, client = db) => {
       il.qty,
       il.price,
       il.amount,
+      il.approved_amount,
+      COALESCE(il.approved_amount, il.amount) AS effective_amount,
+      (il.amount - COALESCE(il.approved_amount, il.amount)) AS cut_amount,
+      il.cut_reason,
+      il.cut_by,
+      u_cut.name AS cut_by_name,
+      il.cut_at,
       il.plan_month,
       il.useful_life_months,
       il.depreciation_amount,
@@ -109,6 +116,7 @@ const findByDocId = async (docId, filters = {}, user = null, client = db) => {
     LEFT JOIN priorities p ON p.id = il.priority_id
     LEFT JOIN coas c ON c.id = il.coa_id
     LEFT JOIN users u ON u.id = il.created_by
+    LEFT JOIN users u_cut ON u_cut.id = il.cut_by
     ${whereClause}
     ORDER BY il.plan_month ASC, il.id ASC
     LIMIT $${paramIdx} OFFSET $${paramIdx + 1}
@@ -123,6 +131,9 @@ const findByDocId = async (docId, filters = {}, user = null, client = db) => {
       qty: parseInt(r.qty, 10),
       price: parseInt(r.price, 10),
       amount: parseInt(r.amount, 10),
+      approved_amount: r.approved_amount !== null ? parseInt(r.approved_amount, 10) : null,
+      effective_amount: parseInt(r.effective_amount, 10),
+      cut_amount: parseInt(r.cut_amount, 10),
       useful_life_months: parseInt(r.useful_life_months, 10),
       depreciation_amount: parseInt(r.depreciation_amount, 10),
       version: parseInt(r.version, 10),
@@ -287,6 +298,10 @@ const update = async (lineId, updateData, client = db) => {
         work_program = $13,
         strategic_action = $14,
         note = $15,
+        approved_amount = NULL,
+        cut_reason = NULL,
+        cut_by = NULL,
+        cut_at = NULL,
         version = version + 1,
         updated_at = NOW()
     WHERE id = $16
@@ -320,6 +335,75 @@ const update = async (lineId, updateData, client = db) => {
     qty: parseInt(row.qty, 10),
     price: parseInt(row.price, 10),
     amount: parseInt(row.amount, 10),
+    approved_amount: row.approved_amount !== null ? parseInt(row.approved_amount, 10) : null,
+    effective_amount: row.approved_amount !== null ? parseInt(row.approved_amount, 10) : parseInt(row.amount, 10),
+    cut_amount: row.approved_amount !== null ? parseInt(row.amount, 10) - parseInt(row.approved_amount, 10) : 0,
+    useful_life_months: parseInt(row.useful_life_months, 10),
+    depreciation_amount: parseInt(row.depreciation_amount, 10),
+    version: parseInt(row.version, 10),
+  };
+};
+
+const cutLine = async (lineId, { approved_amount, reason, userId, depreciation_amount }, client = db) => {
+  const query = `
+    UPDATE investment_lines
+    SET approved_amount = $1,
+        cut_reason = $2,
+        cut_by = $3,
+        cut_at = NOW(),
+        depreciation_amount = $4,
+        version = version + 1,
+        updated_at = NOW()
+    WHERE id = $5
+    RETURNING *
+  `;
+  const res = await client.query(query, [
+    approved_amount,
+    reason,
+    userId,
+    depreciation_amount,
+    parseInt(lineId, 10),
+  ]);
+  const row = res.rows[0];
+  if (!row) return null;
+  return {
+    ...row,
+    qty: parseInt(row.qty, 10),
+    price: parseInt(row.price, 10),
+    amount: parseInt(row.amount, 10),
+    approved_amount: parseInt(row.approved_amount, 10),
+    effective_amount: parseInt(row.approved_amount, 10),
+    cut_amount: parseInt(row.amount, 10) - parseInt(row.approved_amount, 10),
+    useful_life_months: parseInt(row.useful_life_months, 10),
+    depreciation_amount: parseInt(row.depreciation_amount, 10),
+    version: parseInt(row.version, 10),
+  };
+};
+
+const cancelCut = async (lineId, { depreciation_amount }, client = db) => {
+  const query = `
+    UPDATE investment_lines
+    SET approved_amount = NULL,
+        cut_reason = NULL,
+        cut_by = NULL,
+        cut_at = NULL,
+        depreciation_amount = $1,
+        version = version + 1,
+        updated_at = NOW()
+    WHERE id = $2
+    RETURNING *
+  `;
+  const res = await client.query(query, [depreciation_amount, parseInt(lineId, 10)]);
+  const row = res.rows[0];
+  if (!row) return null;
+  return {
+    ...row,
+    qty: parseInt(row.qty, 10),
+    price: parseInt(row.price, 10),
+    amount: parseInt(row.amount, 10),
+    approved_amount: null,
+    effective_amount: parseInt(row.amount, 10),
+    cut_amount: 0,
     useful_life_months: parseInt(row.useful_life_months, 10),
     depreciation_amount: parseInt(row.depreciation_amount, 10),
     version: parseInt(row.version, 10),
@@ -518,7 +602,9 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
     SELECT 
       COUNT(il.id)::int AS total_lines,
       COUNT(DISTINCT bd.unit_id)::int AS total_units,
-      COALESCE(SUM(il.amount), 0)::bigint AS total_amount,
+      COALESCE(SUM(COALESCE(il.approved_amount, il.amount)), 0)::bigint AS total_amount,
+      COALESCE(SUM(il.amount), 0)::bigint AS total_proposed,
+      COALESCE(SUM(il.amount - COALESCE(il.approved_amount, il.amount)), 0)::bigint AS total_cut,
       COALESCE(SUM(il.depreciation_amount), 0)::bigint AS total_depreciation
     ${fromJoinClause}
   `;
@@ -528,6 +614,8 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
     total_lines: 0,
     total_units: 0,
     total_amount: 0,
+    total_proposed: 0,
+    total_cut: 0,
     total_depreciation: 0,
   };
 
@@ -562,6 +650,12 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
       il.qty,
       il.price,
       il.amount,
+      il.approved_amount,
+      COALESCE(il.approved_amount, il.amount) AS effective_amount,
+      (il.amount - COALESCE(il.approved_amount, il.amount)) AS cut_amount,
+      il.cut_reason,
+      il.cut_by,
+      il.cut_at,
       il.plan_month,
       il.useful_life_months,
       il.depreciation_amount,
@@ -582,52 +676,64 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
   const dataRes = await client.query(dataQuery, queryParams);
 
   return {
-    data: dataRes.rows.map((r) => ({
-      id: r.id,
-      doc_id: r.doc_id,
-      doc_status: r.doc_status,
-      unit: {
-        id: r.unit_id,
-        code: r.unit_code,
-        name: r.unit_name,
-        company_code: r.company_code,
-      },
-      name: r.name,
-      category: {
-        id: r.category_id,
-        name: r.category_name,
-      },
-      priority: {
-        id: r.priority_id,
-        name: r.priority_name || '—',
-      },
-      coa: {
-        id: r.coa_id,
-        code: r.coa_code,
-        name: r.coa_name,
-      },
-      qty: parseInt(r.qty, 10) || 0,
-      price: parseInt(r.price, 10) || 0,
-      amount: parseInt(r.amount, 10) || 0,
-      plan_month: parseInt(r.plan_month, 10) || 1,
-      useful_life_months: parseInt(r.useful_life_months, 10) || 0,
-      depreciation_amount: parseInt(r.depreciation_amount, 10) || 0,
-      strategic_objective: r.strategic_objective,
-      kpi: r.kpi,
-      work_program: r.work_program,
-      strategic_action: r.strategic_action,
-      note: r.note,
-      version: parseInt(r.version, 10) || 1,
-      created_at: r.created_at,
-      updated_at: r.updated_at,
-      // Flat properties untuk kompatibilitas ke belakang (LaptopPcPage)
-      unit_code: r.unit_code,
-      unit_name: r.unit_name,
-      category_name: r.category_name,
-      priority_name: r.priority_name,
-      coa_code: r.coa_code,
-      coa_name: r.coa_name,
-    })),
+    data: dataRes.rows.map((r) => {
+      const amountVal = parseInt(r.amount, 10) || 0;
+      const approvedVal = r.approved_amount !== null ? parseInt(r.approved_amount, 10) : null;
+      const effectiveVal = r.effective_amount !== null ? parseInt(r.effective_amount, 10) : amountVal;
+      const cutVal = r.cut_amount !== null ? parseInt(r.cut_amount, 10) : 0;
+      return {
+        id: r.id,
+        doc_id: r.doc_id,
+        doc_status: r.doc_status,
+        unit: {
+          id: r.unit_id,
+          code: r.unit_code,
+          name: r.unit_name,
+          company_code: r.company_code,
+        },
+        name: r.name,
+        category: {
+          id: r.category_id,
+          name: r.category_name,
+        },
+        priority: {
+          id: r.priority_id,
+          name: r.priority_name || '—',
+        },
+        coa: {
+          id: r.coa_id,
+          code: r.coa_code,
+          name: r.coa_name,
+        },
+        qty: parseInt(r.qty, 10) || 0,
+        price: parseInt(r.price, 10) || 0,
+        amount: amountVal,
+        approved_amount: approvedVal,
+        effective_amount: effectiveVal,
+        cut_amount: cutVal,
+        cut_reason: r.cut_reason,
+        cut_by: r.cut_by ? parseInt(r.cut_by, 10) : null,
+        cut_at: r.cut_at,
+        plan_month: parseInt(r.plan_month, 10) || 1,
+        useful_life_months: parseInt(r.useful_life_months, 10) || 0,
+        depreciation_amount: parseInt(r.depreciation_amount, 10) || 0,
+        strategic_objective: r.strategic_objective,
+        kpi: r.kpi,
+        work_program: r.work_program,
+        strategic_action: r.strategic_action,
+        note: r.note,
+        version: parseInt(r.version, 10) || 1,
+        created_at: r.created_at,
+        updated_at: r.updated_at,
+        // Flat properties untuk kompatibilitas ke belakang (LaptopPcPage)
+        unit_code: r.unit_code,
+        unit_name: r.unit_name,
+        category_name: r.category_name,
+        priority_name: r.priority_name,
+        coa_code: r.coa_code,
+        coa_name: r.coa_name,
+      };
+    }),
     meta: {
       page,
       per_page: perPage,
@@ -636,6 +742,8 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
     },
     totals: {
       total_amount: Number(totalRow.total_amount),
+      total_proposed: Number(totalRow.total_proposed),
+      total_cut: Number(totalRow.total_cut),
       total_depreciation: Number(totalRow.total_depreciation),
       total_units: parseInt(totalRow.total_units, 10),
       total_lines: totalLines,
@@ -649,6 +757,8 @@ module.exports = {
   findById,
   create,
   update,
+  cutLine,
+  cancelCut,
   deleteById,
   getSuggestions,
   getLastLineByDocId,

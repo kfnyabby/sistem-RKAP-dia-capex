@@ -4,6 +4,12 @@ const errorHandler = (err, req, res, next) => {
   let status = err.status || err.statusCode || 500;
   let message = err.message || 'Terjadi kesalahan pada server';
 
+  // Handle Zod validation errors
+  if (err.name === 'ZodError') {
+    status = err.status || err.statusCode || 400;
+    message = err.errors && err.errors[0] ? err.errors[0].message : 'Data masukan tidak valid';
+  }
+
   // Handle Multer upload errors
   if (err.name === 'MulterError') {
     status = 400;
