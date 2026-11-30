@@ -143,13 +143,22 @@ const getConsolidatedReport = async (
   type = 'ALL',
   targetUnitId = null,
   accessibleUnitIds = null,
+  basis = 'net',
   client = db
 ) => {
   if (accessibleUnitIds !== null && accessibleUnitIds.length === 0) {
     return {
       period_year: periodYear,
+      basis,
       companies: [],
-      grand_total: { rkap: null, realisasi: null },
+      grand_total: {
+        rkap: null,
+        realisasi: null,
+        total_submitted: 0,
+        cut_total: 0,
+        total_net: 0,
+        depreciation_total: 0,
+      },
     };
   }
 
@@ -167,7 +176,10 @@ const getConsolidatedReport = async (
         'BIAYA' AS kind,
         c.code AS coa_code,
         c.name AS line_name,
-        SUM(COALESCE(el.approved_amount, el.amount))::bigint AS rkap,
+        CASE 
+          WHEN $6 = 'submitted' THEN SUM(el.amount)::bigint 
+          ELSE SUM(COALESCE(el.approved_amount, el.amount))::bigint 
+        END AS rkap,
         -- Realisasi Biaya matching unit and coa in that year
         (
           SELECT SUM(jl.debit - jl.credit)::bigint
@@ -207,7 +219,10 @@ const getConsolidatedReport = async (
         'INVESTASI' AS kind,
         COALESCE(c.code, '—') AS coa_code,
         ic.name AS line_name,
-        SUM(COALESCE(il.approved_amount, il.amount))::bigint AS rkap,
+        CASE 
+          WHEN $6 = 'submitted' THEN SUM(il.amount)::bigint 
+          ELSE SUM(COALESCE(il.approved_amount, il.amount))::bigint 
+        END AS rkap,
         -- Realisasi Investasi matching unit and coa in that year
         (
           SELECT SUM(jl.debit)::bigint
@@ -262,7 +277,10 @@ const getConsolidatedReport = async (
       SELECT 
         cmp.id AS company_id,
         u.id AS unit_id,
-        SUM(COALESCE(el.approved_amount, el.amount))::bigint AS rkap,
+        (CASE WHEN $6 = 'submitted' THEN SUM(el.amount) ELSE SUM(COALESCE(el.approved_amount, el.amount)) END)::bigint AS rkap,
+        SUM(el.amount)::bigint AS submitted,
+        SUM(el.amount - COALESCE(el.approved_amount, el.amount))::bigint AS cut,
+        SUM(COALESCE(el.approved_amount, el.amount))::bigint AS net,
         (
           SELECT SUM(jl.debit - jl.credit)::bigint
           FROM journal_lines jl
@@ -292,7 +310,10 @@ const getConsolidatedReport = async (
       SELECT 
         cmp.id AS company_id,
         u.id AS unit_id,
-        SUM(COALESCE(il.approved_amount, il.amount))::bigint AS rkap,
+        (CASE WHEN $6 = 'submitted' THEN SUM(il.amount) ELSE SUM(COALESCE(il.approved_amount, il.amount)) END)::bigint AS rkap,
+        SUM(il.amount)::bigint AS submitted,
+        SUM(il.amount - COALESCE(il.approved_amount, il.amount))::bigint AS cut,
+        SUM(COALESCE(il.approved_amount, il.amount))::bigint AS net,
         (
           SELECT SUM(jl.debit)::bigint
           FROM journal_lines jl
@@ -321,6 +342,9 @@ const getConsolidatedReport = async (
       company_id,
       unit_id,
       SUM(rkap)::bigint AS subtotal_rkap,
+      SUM(submitted)::bigint AS total_submitted,
+      SUM(cut)::bigint AS cut_total,
+      SUM(net)::bigint AS total_net,
       CASE WHEN COUNT(realisasi) > 0 THEN SUM(realisasi)::bigint ELSE NULL END AS subtotal_realisasi
     FROM raw_lines
     GROUP BY GROUPING SETS (
@@ -330,40 +354,105 @@ const getConsolidatedReport = async (
     );
   `;
 
+  // Query Penyusutan Investasi tahun RKAP dari nilai efektif
+  const deprSql = `
+    SELECT
+      cmp.id AS company_id,
+      u.id AS unit_id,
+      SUM(il.depreciation_amount)::bigint AS depreciation_total
+    FROM investment_lines il
+    JOIN budget_docs bd ON il.doc_id = bd.id
+    JOIN periods p ON bd.period_id = p.id
+    JOIN units u ON bd.unit_id = u.id
+    JOIN companies cmp ON u.company_id = cmp.id
+    WHERE p.year = $1
+      AND bd.type = 'INVESTASI'
+      AND ($2::int[] IS NULL OR cmp.id = ANY($2::int[]))
+      AND ($3::int[] IS NULL OR u.id = ANY($3::int[]))
+      AND ($4::int IS NULL OR u.id = $4)
+    GROUP BY GROUPING SETS (
+      (),
+      (cmp.id),
+      (cmp.id, u.id)
+    );
+  `;
+
   const params = [
     periodYear,
     companyIds && companyIds.length > 0 ? companyIds : null,
     accessibleUnitIds,
     targetUnitId ? parseInt(targetUnitId, 10) : null,
     type || 'ALL',
+    basis || 'net',
   ];
 
-  const [linesRes, totalsRes] = await Promise.all([
+  const deprParams = [
+    periodYear,
+    companyIds && companyIds.length > 0 ? companyIds : null,
+    accessibleUnitIds,
+    targetUnitId ? parseInt(targetUnitId, 10) : null,
+  ];
+
+  const [linesRes, totalsRes, deprRes] = await Promise.all([
     client.query(sql, params),
     client.query(totalsSql, params),
+    client.query(deprSql, deprParams),
   ]);
+
+  let grandDeprTotal = 0;
+  const compDeprMap = new Map();
+  const unitDeprMap = new Map();
+
+  for (const row of deprRes.rows) {
+    const dVal = row.depreciation_total !== null ? Number(row.depreciation_total) : 0;
+    if (row.company_id === null && row.unit_id === null) {
+      grandDeprTotal = dVal;
+    } else if (row.company_id !== null && row.unit_id === null) {
+      compDeprMap.set(row.company_id, dVal);
+    } else if (row.company_id !== null && row.unit_id !== null) {
+      unitDeprMap.set(row.unit_id, dVal);
+    }
+  }
 
   // Ekstrak hasil perhitungan SQL ke peta subtotal
   let grandTotalRkap = null;
   let grandTotalRealisasi = null;
+  let grandTotalSubmitted = 0;
+  let grandTotalCut = 0;
+  let grandTotalNet = 0;
   const companyTotalsMap = new Map();
   const unitTotalsMap = new Map();
 
   for (const row of totalsRes.rows) {
     const rkapVal = row.subtotal_rkap !== null ? Number(row.subtotal_rkap) : null;
     const realisasiVal = row.subtotal_realisasi !== null ? Number(row.subtotal_realisasi) : null;
+    const subVal = row.total_submitted !== null ? Number(row.total_submitted) : 0;
+    const cutVal = row.cut_total !== null ? Number(row.cut_total) : 0;
+    const netVal = row.total_net !== null ? Number(row.total_net) : 0;
+
     if (row.company_id === null && row.unit_id === null) {
       grandTotalRkap = rkapVal;
       grandTotalRealisasi = realisasiVal;
+      grandTotalSubmitted = subVal;
+      grandTotalCut = cutVal;
+      grandTotalNet = netVal;
     } else if (row.company_id !== null && row.unit_id === null) {
       companyTotalsMap.set(row.company_id, {
         rkap: rkapVal,
         realisasi: realisasiVal,
+        total_submitted: subVal,
+        cut_total: cutVal,
+        total_net: netVal,
+        depreciation_total: compDeprMap.get(row.company_id) || 0,
       });
     } else if (row.company_id !== null && row.unit_id !== null) {
       unitTotalsMap.set(row.unit_id, {
         rkap: rkapVal,
         realisasi: realisasiVal,
+        total_submitted: subVal,
+        cut_total: cutVal,
+        total_net: netVal,
+        depreciation_total: unitDeprMap.get(row.unit_id) || 0,
       });
     }
   }
@@ -378,7 +467,14 @@ const getConsolidatedReport = async (
         company_code: row.company_code,
         company_name: row.company_name,
         units: [],
-        subtotal: companyTotalsMap.get(row.company_id) || { rkap: null, realisasi: null },
+        subtotal: companyTotalsMap.get(row.company_id) || {
+          rkap: null,
+          realisasi: null,
+          total_submitted: 0,
+          cut_total: 0,
+          total_net: 0,
+          depreciation_total: 0,
+        },
       });
     }
 
@@ -390,7 +486,14 @@ const getConsolidatedReport = async (
         code: row.unit_code,
         name: row.unit_name,
         lines: [],
-        subtotal: unitTotalsMap.get(row.unit_id) || { rkap: null, realisasi: null },
+        subtotal: unitTotalsMap.get(row.unit_id) || {
+          rkap: null,
+          realisasi: null,
+          total_submitted: 0,
+          cut_total: 0,
+          total_net: 0,
+          depreciation_total: 0,
+        },
       };
       comp.units.push(unitObj);
     }
@@ -407,10 +510,15 @@ const getConsolidatedReport = async (
 
   return {
     period_year: periodYear,
+    basis,
     companies: Array.from(companiesMap.values()),
     grand_total: {
       rkap: grandTotalRkap,
       realisasi: grandTotalRealisasi,
+      total_submitted: grandTotalSubmitted,
+      cut_total: grandTotalCut,
+      total_net: grandTotalNet,
+      depreciation_total: grandDeprTotal,
     },
   };
 };
@@ -428,13 +536,24 @@ const getMatrixReport = async (
   groupIds = null,
   hideEmpty = true,
   accessibleUnitIds = null,
+  basis = 'net',
   client = db
 ) => {
   if (accessibleUnitIds !== null && accessibleUnitIds.length === 0) {
     return {
+      period_year: periodYear,
+      basis,
       columns: [],
       companies: [],
-      grand_total: { values: {}, group_totals: {}, total: 0 },
+      grand_total: {
+        values: {},
+        group_totals: {},
+        total: 0,
+        total_submitted: 0,
+        cut_total: 0,
+        total_net: 0,
+        depreciation_total: 0,
+      },
     };
   }
 
@@ -456,7 +575,10 @@ const getMatrixReport = async (
         c.id AS coa_id,
         c.code AS coa_code,
         c.name AS coa_name,
-        SUM(COALESCE(el.approved_amount, el.amount))::bigint AS amount
+        CASE 
+          WHEN $5 = 'submitted' THEN SUM(el.amount)::bigint 
+          ELSE SUM(COALESCE(el.approved_amount, el.amount))::bigint 
+        END AS amount
       FROM expense_lines el
       JOIN budget_docs bd ON el.doc_id = bd.id
       JOIN periods p ON bd.period_id = p.id
@@ -491,7 +613,10 @@ const getMatrixReport = async (
         u.id AS unit_id,
         cg.name AS coa_group_name,
         c.code AS coa_code,
-        SUM(COALESCE(el.approved_amount, el.amount))::bigint AS amount
+        (CASE WHEN $5 = 'submitted' THEN SUM(el.amount) ELSE SUM(COALESCE(el.approved_amount, el.amount)) END)::bigint AS amount,
+        SUM(el.amount)::bigint AS submitted,
+        SUM(el.amount - COALESCE(el.approved_amount, el.amount))::bigint AS cut,
+        SUM(COALESCE(el.approved_amount, el.amount))::bigint AS net
       FROM expense_lines el
       JOIN budget_docs bd ON el.doc_id = bd.id
       JOIN periods p ON bd.period_id = p.id
@@ -512,9 +637,13 @@ const getMatrixReport = async (
     SELECT 
       company_id,
       group_id,
+      unit_id,
       coa_group_name,
       coa_code,
-      SUM(amount)::bigint AS amount
+      SUM(amount)::bigint AS amount,
+      SUM(submitted)::bigint AS total_submitted,
+      SUM(cut)::bigint AS cut_total,
+      SUM(net)::bigint AS total_net
     FROM cell_data
     GROUP BY GROUPING SETS (
       -- Grand total per coa & group
@@ -528,11 +657,38 @@ const getMatrixReport = async (
       -- Instalasi subtotal per coa & group
       (company_id, group_id, coa_code),
       (company_id, group_id, coa_group_name),
-      (company_id, group_id)
+      (company_id, group_id),
+      -- Unit summary totals
+      (company_id, group_id, unit_id)
     );
   `;
 
-  // 3. Query Daftar Kolom COA Aktif (dengan atau tanpa hideEmpty)
+  // 3. Query Penyusutan Investasi (depreciation_total dari nilai efektif) di Matriks
+  const deprSql = `
+    SELECT 
+      u.company_id,
+      u.group_id,
+      u.id AS unit_id,
+      SUM(il.depreciation_amount)::bigint AS depreciation_total
+    FROM investment_lines il
+    JOIN budget_docs bd ON il.doc_id = bd.id
+    JOIN periods p ON bd.period_id = p.id
+    JOIN units u ON bd.unit_id = u.id
+    JOIN companies cmp ON u.company_id = cmp.id
+    WHERE p.year = $1
+      AND bd.type = 'INVESTASI'
+      AND ($2::int[] IS NULL OR cmp.id = ANY($2::int[]))
+      AND ($3::int[] IS NULL OR u.group_id = ANY($3::int[]))
+      AND ($4::int[] IS NULL OR u.id = ANY($4::int[]))
+    GROUP BY GROUPING SETS (
+      (),
+      (u.company_id),
+      (u.company_id, u.group_id),
+      (u.company_id, u.group_id, u.id)
+    );
+  `;
+
+  // 4. Query Daftar Kolom COA Aktif (dengan atau tanpa hideEmpty)
   const columnsSql = hideEmpty
     ? `
       SELECT DISTINCT
@@ -573,12 +729,21 @@ const getMatrixReport = async (
     companyIds && companyIds.length > 0 ? companyIds : null,
     groupIds && groupIds.length > 0 ? groupIds : null,
     accessibleUnitIds,
+    basis || 'net',
   ];
 
-  const [cellsRes, totalsRes, colsRes] = await Promise.all([
+  const deprParams = [
+    periodYear,
+    companyIds && companyIds.length > 0 ? companyIds : null,
+    groupIds && groupIds.length > 0 ? groupIds : null,
+    accessibleUnitIds,
+  ];
+
+  const [cellsRes, totalsRes, deprRes, colsRes] = await Promise.all([
     client.query(matrixSql, params),
     client.query(subtotalSql, params),
-    client.query(columnsSql, hideEmpty ? params : []),
+    client.query(deprSql, deprParams),
+    client.query(columnsSql, hideEmpty ? deprParams : []),
   ]);
 
   // Susun Kolom Terkelompok (Columns Header)
@@ -600,34 +765,104 @@ const getMatrixReport = async (
   }
   const columns = Array.from(groupsMap.values());
 
+  // Ekstrak hasil penyusutan investasi
+  let grandDeprTotal = 0;
+  const compDeprMap = new Map();
+  const instDeprMap = new Map();
+  const unitDeprMap = new Map();
+
+  for (const r of deprRes.rows) {
+    const dVal = r.depreciation_total !== null ? Number(r.depreciation_total) : 0;
+    if (r.company_id === null && r.group_id === null && r.unit_id === null) {
+      grandDeprTotal = dVal;
+    } else if (r.company_id !== null && r.group_id === null && r.unit_id === null) {
+      compDeprMap.set(r.company_id, dVal);
+    } else if (r.company_id !== null && r.group_id !== null && r.unit_id === null) {
+      instDeprMap.set(`${r.company_id}_${r.group_id}`, dVal);
+    } else if (r.company_id !== null && r.group_id !== null && r.unit_id !== null) {
+      unitDeprMap.set(r.unit_id, dVal);
+    }
+  }
+
   // Susun Peta Subtotal SQL
-  const grandTotal = { values: {}, group_totals: {}, total: 0 };
+  const grandTotal = {
+    values: {},
+    group_totals: {},
+    total: 0,
+    total_submitted: 0,
+    cut_total: 0,
+    total_net: 0,
+    depreciation_total: grandDeprTotal,
+  };
   const compSubtotalsMap = new Map();
   const instSubtotalsMap = new Map();
+  const unitTotalsMap = new Map();
 
   for (const r of totalsRes.rows) {
     const amountVal = r.amount !== null ? Number(r.amount) : 0;
-    if (r.company_id === null && r.group_id === null) {
+    const subVal = r.total_submitted !== null ? Number(r.total_submitted) : 0;
+    const cutVal = r.cut_total !== null ? Number(r.cut_total) : 0;
+    const netVal = r.total_net !== null ? Number(r.total_net) : 0;
+
+    if (r.company_id === null && r.group_id === null && r.unit_id === null) {
       if (r.coa_code) grandTotal.values[r.coa_code] = amountVal;
       else if (r.coa_group_name) grandTotal.group_totals[r.coa_group_name] = amountVal;
-      else grandTotal.total = amountVal;
-    } else if (r.company_id !== null && r.group_id === null) {
+      else {
+        grandTotal.total = amountVal;
+        grandTotal.total_submitted = subVal;
+        grandTotal.cut_total = cutVal;
+        grandTotal.total_net = netVal;
+      }
+    } else if (r.company_id !== null && r.group_id === null && r.unit_id === null) {
       if (!compSubtotalsMap.has(r.company_id)) {
-        compSubtotalsMap.set(r.company_id, { values: {}, group_totals: {}, total: 0 });
+        compSubtotalsMap.set(r.company_id, {
+          values: {},
+          group_totals: {},
+          total: 0,
+          total_submitted: 0,
+          cut_total: 0,
+          total_net: 0,
+          depreciation_total: compDeprMap.get(r.company_id) || 0,
+        });
       }
       const cs = compSubtotalsMap.get(r.company_id);
       if (r.coa_code) cs.values[r.coa_code] = amountVal;
       else if (r.coa_group_name) cs.group_totals[r.coa_group_name] = amountVal;
-      else cs.total = amountVal;
-    } else if (r.company_id !== null && r.group_id !== null) {
+      else {
+        cs.total = amountVal;
+        cs.total_submitted = subVal;
+        cs.cut_total = cutVal;
+        cs.total_net = netVal;
+      }
+    } else if (r.company_id !== null && r.group_id !== null && r.unit_id === null) {
       const instKey = `${r.company_id}_${r.group_id}`;
       if (!instSubtotalsMap.has(instKey)) {
-        instSubtotalsMap.set(instKey, { values: {}, group_totals: {}, total: 0 });
+        instSubtotalsMap.set(instKey, {
+          values: {},
+          group_totals: {},
+          total: 0,
+          total_submitted: 0,
+          cut_total: 0,
+          total_net: 0,
+          depreciation_total: instDeprMap.get(instKey) || 0,
+        });
       }
       const is = instSubtotalsMap.get(instKey);
       if (r.coa_code) is.values[r.coa_code] = amountVal;
       else if (r.coa_group_name) is.group_totals[r.coa_group_name] = amountVal;
-      else is.total = amountVal;
+      else {
+        is.total = amountVal;
+        is.total_submitted = subVal;
+        is.cut_total = cutVal;
+        is.total_net = netVal;
+      }
+    } else if (r.company_id !== null && r.group_id !== null && r.unit_id !== null) {
+      unitTotalsMap.set(r.unit_id, {
+        total_submitted: subVal,
+        cut_total: cutVal,
+        total_net: netVal,
+        depreciation_total: unitDeprMap.get(r.unit_id) || 0,
+      });
     }
   }
 
@@ -640,7 +875,15 @@ const getMatrixReport = async (
         code: row.company_code,
         name: row.company_name,
         instalasi: [],
-        subtotal: compSubtotalsMap.get(row.company_id) || { values: {}, group_totals: {}, total: 0 },
+        subtotal: compSubtotalsMap.get(row.company_id) || {
+          values: {},
+          group_totals: {},
+          total: 0,
+          total_submitted: 0,
+          cut_total: 0,
+          total_net: 0,
+          depreciation_total: compDeprMap.get(row.company_id) || 0,
+        },
       });
     }
 
@@ -652,13 +895,22 @@ const getMatrixReport = async (
         name: row.group_name,
         group_id: row.group_id,
         units: [],
-        subtotal: instSubtotalsMap.get(instKey) || { values: {}, group_totals: {}, total: 0 },
+        subtotal: instSubtotalsMap.get(instKey) || {
+          values: {},
+          group_totals: {},
+          total: 0,
+          total_submitted: 0,
+          cut_total: 0,
+          total_net: 0,
+          depreciation_total: instDeprMap.get(instKey) || 0,
+        },
       };
       comp.instalasi.push(instObj);
     }
 
     let unitObj = instObj.units.find((u) => u.unit_id === row.unit_id);
     if (!unitObj) {
+      const uTotals = unitTotalsMap.get(row.unit_id) || {};
       unitObj = {
         unit_id: row.unit_id,
         code: row.unit_code,
@@ -667,6 +919,10 @@ const getMatrixReport = async (
         values: {},
         group_totals: {},
         total: 0,
+        total_submitted: uTotals.total_submitted !== undefined ? uTotals.total_submitted : 0,
+        cut_total: uTotals.cut_total !== undefined ? uTotals.cut_total : 0,
+        total_net: uTotals.total_net !== undefined ? uTotals.total_net : 0,
+        depreciation_total: unitDeprMap.get(row.unit_id) || 0,
       };
       instObj.units.push(unitObj);
     }
@@ -677,6 +933,8 @@ const getMatrixReport = async (
   }
 
   return {
+    period_year: periodYear,
+    basis,
     columns,
     companies: Array.from(companiesMap.values()),
     grand_total: grandTotal,

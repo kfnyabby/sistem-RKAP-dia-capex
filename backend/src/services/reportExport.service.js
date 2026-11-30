@@ -169,7 +169,7 @@ async function exportConsolidated(query, user) {
   const ws = workbook.addWorksheet('Rekap Gabungan');
 
   ws.addRow([`REKAPITULASI GABUNGAN RKAP DAN REALISASI TAHUN ${data.period_year}`]);
-  ws.addRow([`Perusahaan: PT Cipta Nirmala & Cipta Nirmala Husada`]);
+  ws.addRow([`Perusahaan: PT Cipta Nirmala & Cipta Nirmala Husada | Basis: ${data.basis === 'submitted' ? 'Usulan Awal (Submitted)' : 'Nilai Efektif (Net Pasca-Pemangkasan)'}`]);
   ws.addRow([]);
 
   const headerRow = ws.addRow([
@@ -213,10 +213,14 @@ async function exportConsolidated(query, user) {
       });
 
       // Subtotal Unit
+      const uSubmitted = Number(u.subtotal?.total_submitted || 0).toLocaleString('id-ID');
+      const uCut = Number(u.subtotal?.cut_total || 0).toLocaleString('id-ID');
+      const uNet = Number(u.subtotal?.total_net || 0).toLocaleString('id-ID');
+      const uDepr = Number(u.subtotal?.depreciation_total || 0).toLocaleString('id-ID');
       const uSub = ws.addRow([
         comp.company_code,
         u.code,
-        `Subtotal Unit ${u.name}`,
+        `Subtotal Unit ${u.name} [Usulan: Rp ${uSubmitted} | Potongan: Rp ${uCut} | Net: Rp ${uNet} | Susut Investasi: Rp ${uDepr}]`,
         '',
         '',
         '',
@@ -232,10 +236,14 @@ async function exportConsolidated(query, user) {
     });
 
     // Subtotal Perusahaan
+    const cSubmitted = Number(comp.subtotal?.total_submitted || 0).toLocaleString('id-ID');
+    const cCut = Number(comp.subtotal?.cut_total || 0).toLocaleString('id-ID');
+    const cNet = Number(comp.subtotal?.total_net || 0).toLocaleString('id-ID');
+    const cDepr = Number(comp.subtotal?.depreciation_total || 0).toLocaleString('id-ID');
     const cSub = ws.addRow([
       comp.company_code,
       '',
-      `SUBTOTAL ${comp.company_name}`,
+      `SUBTOTAL ${comp.company_name} [Usulan: Rp ${cSubmitted} | Potongan: Rp ${cCut} | Net: Rp ${cNet} | Susut Investasi: Rp ${cDepr}]`,
       '',
       '',
       '',
@@ -252,10 +260,14 @@ async function exportConsolidated(query, user) {
   });
 
   // Grand Total
+  const gtSubmitted = Number(data.grand_total?.total_submitted || 0).toLocaleString('id-ID');
+  const gtCut = Number(data.grand_total?.cut_total || 0).toLocaleString('id-ID');
+  const gtNet = Number(data.grand_total?.total_net || 0).toLocaleString('id-ID');
+  const gtDepr = Number(data.grand_total?.depreciation_total || 0).toLocaleString('id-ID');
   const gtRow = ws.addRow([
     'TOTAL',
     '',
-    'GRAND TOTAL GABUNGAN (CN & CNH)',
+    `GRAND TOTAL GABUNGAN (CN & CNH) [Usulan: Rp ${gtSubmitted} | Potongan: Rp ${gtCut} | Net: Rp ${gtNet} | Susut Investasi: Rp ${gtDepr}]`,
     '',
     '',
     '',
@@ -289,7 +301,7 @@ async function exportMatrix(query, user) {
 
   // Baris Judul
   ws.addRow([`MATRIKS ANGGARAN BIAYA RKAP UNIT X COA (FORMAT TEMPLATE ERP)`]);
-  ws.addRow([`Tahun: ${query.period_year || 2027}`]);
+  ws.addRow([`Tahun: ${data.period_year || query.period_year || 2027} | Basis: ${data.basis === 'submitted' ? 'Usulan Awal (Submitted)' : 'Nilai Efektif (Net Pasca-Pemangkasan)'}`]);
   ws.addRow([]);
 
   // Kumpulkan seluruh kolom COA
@@ -312,7 +324,7 @@ async function exportMatrix(query, user) {
     });
     groupRowValues.push(`TOTAL ${group.group}`);
   });
-  groupRowValues.push('GRAND TOTAL UNIT');
+  groupRowValues.push('TOTAL USULAN', 'TOTAL POTONGAN', 'TOTAL NET', 'SUSUT INVESTASI');
 
   const rowGroup = ws.addRow(groupRowValues);
   rowGroup.eachCell((cell) => {
@@ -329,7 +341,7 @@ async function exportMatrix(query, user) {
     });
     coaRowValues.push(`SUBTOTAL`);
   });
-  coaRowValues.push('TOTAL (RP)');
+  coaRowValues.push('TOTAL USULAN (RP)', 'TOTAL POTONGAN (RP)', 'TOTAL NET (RP)', 'BEBAN SUSUT (RP)');
 
   const rowCoa = ws.addRow(coaRowValues);
   rowCoa.eachCell((cell) => {
@@ -350,7 +362,12 @@ async function exportMatrix(query, user) {
           });
           rowVals.push(u.group_totals[group.group] !== undefined ? Number(u.group_totals[group.group]) : null);
         });
-        rowVals.push(u.total);
+        rowVals.push(
+          u.total_submitted !== undefined ? Number(u.total_submitted) : Number(u.total),
+          u.cut_total !== undefined ? Number(u.cut_total) : 0,
+          u.total_net !== undefined ? Number(u.total_net) : Number(u.total),
+          u.depreciation_total !== undefined ? Number(u.depreciation_total) : 0
+        );
 
         const r = ws.addRow(rowVals);
         r.getCell(1).alignment = { horizontal: 'center' };
@@ -368,7 +385,12 @@ async function exportMatrix(query, user) {
         });
         instRowVals.push(inst.subtotal?.group_totals?.[group.group] !== undefined ? Number(inst.subtotal.group_totals[group.group]) : null);
       });
-      instRowVals.push(inst.subtotal?.total || 0);
+      instRowVals.push(
+        inst.subtotal?.total_submitted !== undefined ? Number(inst.subtotal.total_submitted) : Number(inst.subtotal?.total || 0),
+        inst.subtotal?.cut_total !== undefined ? Number(inst.subtotal.cut_total) : 0,
+        inst.subtotal?.total_net !== undefined ? Number(inst.subtotal.total_net) : Number(inst.subtotal?.total || 0),
+        inst.subtotal?.depreciation_total !== undefined ? Number(inst.subtotal.depreciation_total) : 0
+      );
 
       const ir = ws.addRow(instRowVals);
       ir.eachCell((c) => {
@@ -387,7 +409,12 @@ async function exportMatrix(query, user) {
       });
       compRowVals.push(comp.subtotal?.group_totals?.[group.group] !== undefined ? Number(comp.subtotal.group_totals[group.group]) : null);
     });
-    compRowVals.push(comp.subtotal?.total || 0);
+    compRowVals.push(
+      comp.subtotal?.total_submitted !== undefined ? Number(comp.subtotal.total_submitted) : Number(comp.subtotal?.total || 0),
+      comp.subtotal?.cut_total !== undefined ? Number(comp.subtotal.cut_total) : 0,
+      comp.subtotal?.total_net !== undefined ? Number(comp.subtotal.total_net) : Number(comp.subtotal?.total || 0),
+      comp.subtotal?.depreciation_total !== undefined ? Number(comp.subtotal.depreciation_total) : 0
+    );
 
     const cr = ws.addRow(compRowVals);
     cr.eachCell((c) => {
@@ -407,7 +434,12 @@ async function exportMatrix(query, user) {
     });
     gtRowVals.push(data.grand_total?.group_totals?.[group.group] !== undefined ? Number(data.grand_total.group_totals[group.group]) : null);
   });
-  gtRowVals.push(data.grand_total?.total || 0);
+  gtRowVals.push(
+    data.grand_total?.total_submitted !== undefined ? Number(data.grand_total.total_submitted) : Number(data.grand_total?.total || 0),
+    data.grand_total?.cut_total !== undefined ? Number(data.grand_total.cut_total) : 0,
+    data.grand_total?.total_net !== undefined ? Number(data.grand_total.total_net) : Number(data.grand_total?.total || 0),
+    data.grand_total?.depreciation_total !== undefined ? Number(data.grand_total.depreciation_total) : 0
+  );
 
   const gtr = ws.addRow(gtRowVals);
   gtr.eachCell((c) => {

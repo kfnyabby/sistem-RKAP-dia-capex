@@ -29,6 +29,18 @@ function parseIdsArray(val) {
   return [parseInt(val, 10)].filter(Boolean);
 }
 
+function parseBasis(val) {
+  if (!val) return 'net';
+  const normalized = String(val).trim().toLowerCase();
+  if (normalized !== 'net' && normalized !== 'submitted') {
+    const error = new Error('Parameter basis harus bernilai "net" atau "submitted"');
+    error.status = 400;
+    error.statusCode = 400;
+    throw error;
+  }
+  return normalized;
+}
+
 /**
  * 1. GET /api/reports/expense-by-coa
  */
@@ -71,13 +83,15 @@ const getConsolidated = async (query = {}, user = null) => {
   const companyIds = parseIdsArray(query.company_ids);
   const type = query.type ? String(query.type).toUpperCase() : 'ALL';
   const targetUnitId = query.unit_id ? parseInt(query.unit_id, 10) : null;
+  const basis = parseBasis(query.basis);
 
   const result = await reportRepository.getConsolidatedReport(
     periodYear,
     companyIds,
     type,
     targetUnitId,
-    accessibleUnitIds
+    accessibleUnitIds,
+    basis
   );
 
   return result;
@@ -91,6 +105,7 @@ const getMatrix = async (query = {}, user = null) => {
   const periodYear = query.period_year ? parseInt(query.period_year, 10) : 2027;
   const companyIds = parseIdsArray(query.company_ids);
   const groupIds = parseIdsArray(query.group_ids);
+  const basis = parseBasis(query.basis);
 
   // Default hide_empty = true sesuai aturan pengguna
   const hideEmpty = query.hide_empty !== 'false' && query.hide_empty !== false;
@@ -100,7 +115,8 @@ const getMatrix = async (query = {}, user = null) => {
     companyIds,
     groupIds,
     hideEmpty,
-    accessibleUnitIds
+    accessibleUnitIds,
+    basis
   );
 
   return result;
