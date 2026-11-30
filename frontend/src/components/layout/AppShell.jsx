@@ -28,7 +28,7 @@ export default function AppShell() {
       <nav className="sb" aria-label="Menu utama">
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '0 10px 16px' }}>
           <img
-            src="/Rumah_Sakit_Semen_Gresik.webp"
+            src="/logo-rssg.webp"
             alt="RS Semen Gresik"
             style={{
               height: '28px',

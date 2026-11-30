@@ -137,7 +137,7 @@ export default function PageHeader({
     <div className="hd">
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
         <img
-          src="/Rumah_Sakit_Semen_Gresik.webp"
+          src="/logo-rssg.webp"
           alt="RS Semen Gresik"
           style={{ height: '32px', width: 'auto', objectFit: 'contain' }}
         />

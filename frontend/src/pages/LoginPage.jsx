@@ -41,7 +41,18 @@ export default function LoginPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#FAF7F2', padding: '24px' }}>
+    <div
+      style={{
+        minHeight: '100vh',
+        display: 'grid',
+        placeItems: 'center',
+        padding: '24px',
+        backgroundImage: "linear-gradient(rgba(35, 43, 74, 0.45), rgba(35, 43, 74, 0.65)), url('/gedung-rssg.svg')",
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
+      }}
+    >
       <div
         className="card"
         style={{
@@ -53,11 +64,13 @@ export default function LoginPage() {
           gap: '16px',
           borderRadius: '16px',
           boxSizing: 'border-box',
+          backgroundColor: '#ffffff',
+          boxShadow: '0 12px 36px rgba(0, 0, 0, 0.25)',
         }}
       >
         <div>
           <img
-            src="/Rumah_Sakit_Semen_Gresik.webp"
+            src="/logo-rssg.webp"
             alt="RS Semen Gresik"
             style={{
               height: '48px',
