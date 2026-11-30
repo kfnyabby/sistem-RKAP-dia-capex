@@ -56,9 +56,17 @@ export default function LoginPage() {
         }}
       >
         <div>
-          <div style={{ fontSize: '12px', letterSpacing: '.08em', color: '#3D4E9C', fontWeight: 700, textAlign: 'center' }}>
-            DIA CAPEX
-          </div>
+          <img
+            src="/Rumah_Sakit_Semen_Gresik.webp"
+            alt="RS Semen Gresik"
+            style={{
+              height: '48px',
+              width: 'auto',
+              objectFit: 'contain',
+              margin: '0 auto 12px',
+              display: 'block',
+            }}
+          />
           <h1 style={{ marginTop: '4px', textAlign: 'center' }}>Sistem RKAP</h1>
           <p style={{ margin: '6px 0 0', color: '#5E6070', textAlign: 'center' }}>
             Masuk untuk mengisi dan memonitor anggaran biaya dan investasi.

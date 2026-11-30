@@ -26,7 +26,21 @@ export default function AppShell() {
   return (
     <div className="app">
       <nav className="sb" aria-label="Menu utama">
-        <b>Sistem RKAP</b>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '0 10px 16px' }}>
+          <img
+            src="/Rumah_Sakit_Semen_Gresik.webp"
+            alt="RS Semen Gresik"
+            style={{
+              height: '28px',
+              width: 'auto',
+              objectFit: 'contain',
+              background: '#fff',
+              borderRadius: '4px',
+              padding: '2px',
+            }}
+          />
+          <b style={{ padding: 0, color: '#fff', fontSize: '15px' }}>Sistem RKAP</b>
+        </div>
 
         <NavLink
           to="/dashboard"

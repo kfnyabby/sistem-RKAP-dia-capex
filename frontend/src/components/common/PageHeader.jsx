@@ -135,7 +135,14 @@ export default function PageHeader({
 
   return (
     <div className="hd">
-      <h1>{title}</h1>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <img
+          src="/Rumah_Sakit_Semen_Gresik.webp"
+          alt="RS Semen Gresik"
+          style={{ height: '32px', width: 'auto', objectFit: 'contain' }}
+        />
+        <h1 style={{ margin: 0 }}>{title}</h1>
+      </div>
 
       <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
         {/* Pemilih Entitas Perusahaan Sah */}
