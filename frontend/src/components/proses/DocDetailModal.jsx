@@ -5,6 +5,7 @@ import budgetApi from '../../api/budget.api';
 import investmentApi from '../../api/investment.api';
 import { useAuth } from '../../auth/AuthContext';
 import Chip from '../common/Chip';
+import RupiahInput from '../common/RupiahInput';
 
 function formatRupiah(val) {
   if (val === null || val === undefined || isNaN(val)) return '0';
@@ -1197,10 +1198,7 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                 <label style={{ fontSize: 12, fontWeight: 600, color: '#1F2233', display: 'block', marginBottom: 4 }}>
                   Nilai Disetujui (Rp) *
                 </label>
-                <input
-                  type="number"
-                  min="0"
-                  max={activeCutLine.amount}
+                <RupiahInput
                   value={cutApprovedInput}
                   onChange={(e) => setCutApprovedInput(e.target.value)}
                   placeholder="0"
@@ -1212,7 +1210,14 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                     Nilai Selisih (Dipotong):
                   </span>
                   <span style={{ fontWeight: 600, color: '#8A1F1B' }}>
-                    −Rp {formatRupiah(Math.max(0, activeCutLine.amount - (parseInt(cutApprovedInput || 0, 10) || 0)))}
+                    {(() => {
+                      const approvedParsed = parseInt(String(cutApprovedInput || '').replace(/\D/g, ''), 10);
+                      const approvedVal = isNaN(approvedParsed) ? 0 : approvedParsed;
+                      const diff = activeCutLine.amount - approvedVal;
+                      if (diff > 0) return `−Rp ${formatRupiah(diff)}`;
+                      if (diff === 0) return 'Rp 0';
+                      return `Melebihi usulan (+Rp ${formatRupiah(Math.abs(diff))})`;
+                    })()}
                   </span>
                 </div>
               </div>
