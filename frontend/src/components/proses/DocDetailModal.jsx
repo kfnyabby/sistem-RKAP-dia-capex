@@ -40,12 +40,21 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
   const [activeCommentLine, setActiveCommentLine] = useState(null); // { id, name, lineType }
   const [newCommentText, setNewCommentText] = useState('');
 
+  // Pemangkasan per baris state (Fase 5b)
+  const [activeCutLine, setActiveCutLine] = useState(null); // { id, name, amount, approved_amount, cut_reason }
+  const [cutApprovedInput, setCutApprovedInput] = useState('');
+  const [cutReasonInput, setCutReasonInput] = useState('');
+  const [cutFormError, setCutFormError] = useState(null);
+
   const isExpense = doc?.type === 'BIAYA';
   const lineType = isExpense ? 'expense' : 'investment';
   const isSelfSubmitted = doc?.submitted_by === user?.id;
   const isAkuntansi = user?.role === 'akuntansi';
   const isManager = user?.role === 'manager';
   const canModify = isAkuntansi || isManager;
+  const canCut =
+    (doc?.status === 'DIAJUKAN' || doc?.status === 'DISETUJUI') &&
+    (isAkuntansi || (isManager && !isSelfSubmitted));
 
   // 1. Query Baris Dokumen
   const linesQuery = useQuery({
@@ -175,6 +184,101 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
     },
   });
 
+  // Mutasi Pemangkasan (Fase 5b)
+  const cutLineMutation = useMutation({
+    mutationFn: ({ lineId, approved_amount, reason }) =>
+      workflowApi.cutBudgetLine(doc.id, lineType, lineId, { approved_amount, reason }),
+    onSuccess: () => {
+      setSuccessMessage('Pemangkasan baris anggaran berhasil disimpan');
+      setErrorMessage(null);
+      setActiveCutLine(null);
+      queryClient.invalidateQueries({ queryKey: ['doc-lines', doc.id, doc.type] });
+      queryClient.invalidateQueries({ queryKey: ['review-queue'] });
+      queryClient.invalidateQueries({ queryKey: ['budget-docs'] });
+      queryClient.invalidateQueries({ queryKey: ['cross-unit-expense-lines'] });
+      queryClient.invalidateQueries({ queryKey: ['cross-unit-investment-lines'] });
+      onRefreshQueue?.();
+    },
+    onError: (err) => {
+      setCutFormError(err.response?.data?.message || 'Gagal menyimpan pemangkasan');
+    },
+  });
+
+  const cancelCutMutation = useMutation({
+    mutationFn: (lineId) => workflowApi.cancelCutBudgetLine(doc.id, lineType, lineId),
+    onSuccess: () => {
+      setSuccessMessage('Pemangkasan baris anggaran berhasil dibatalkan');
+      setErrorMessage(null);
+      queryClient.invalidateQueries({ queryKey: ['doc-lines', doc.id, doc.type] });
+      queryClient.invalidateQueries({ queryKey: ['review-queue'] });
+      queryClient.invalidateQueries({ queryKey: ['budget-docs'] });
+      queryClient.invalidateQueries({ queryKey: ['cross-unit-expense-lines'] });
+      queryClient.invalidateQueries({ queryKey: ['cross-unit-investment-lines'] });
+      onRefreshQueue?.();
+    },
+    onError: (err) => {
+      setErrorMessage(err.response?.data?.message || 'Gagal membatalkan pemangkasan');
+    },
+  });
+
+  const handleOpenCut = (line) => {
+    const rawAmt = Number(line.amount ?? line.total_amount ?? 0);
+    const currApproved = line.approved_amount !== null && line.approved_amount !== undefined
+      ? Number(line.approved_amount)
+      : rawAmt;
+    setActiveCutLine({
+      id: line.id,
+      name: line.item_name || line.name || `Baris #${line.id}`,
+      amount: rawAmt,
+      approved_amount: line.approved_amount,
+      cut_reason: line.cut_reason,
+    });
+    setCutApprovedInput(String(currApproved));
+    setCutReasonInput(line.cut_reason || '');
+    setCutFormError(null);
+  };
+
+  const handleSubmitCut = (e) => {
+    e.preventDefault();
+    if (!activeCutLine) return;
+
+    const approvedNum = parseInt(cutApprovedInput.replace(/\D/g, ''), 10);
+    const origNum = Number(activeCutLine.amount);
+
+    if (isNaN(approvedNum) || approvedNum < 0) {
+      setCutFormError('Nilai disetujui harus berupa angka valid (minimal Rp 0).');
+      return;
+    }
+    if (approvedNum > origNum) {
+      setCutFormError(
+        `Nilai disetujui (Rp ${formatRupiah(approvedNum)}) tidak boleh melebihi nilai usulan awal (Rp ${formatRupiah(origNum)}).`
+      );
+      return;
+    }
+    if (!cutReasonInput.trim() || cutReasonInput.trim().length < 5) {
+      setCutFormError('Alasan pemangkasan wajib diisi (minimal 5 karakter).');
+      return;
+    }
+
+    cutLineMutation.mutate({
+      lineId: activeCutLine.id,
+      approved_amount: approvedNum,
+      reason: cutReasonInput.trim(),
+    });
+  };
+
+  const handleCancelCut = (line) => {
+    const origAmount = Number(line.amount ?? line.total_amount ?? 0);
+    if (
+      !window.confirm(
+        `Batalkan pemangkasan untuk "${line.item_name || line.name}"?\nNilai efektif akan dikembalikan ke usulan awal (Rp ${formatRupiah(origAmount)}).`
+      )
+    ) {
+      return;
+    }
+    cancelCutMutation.mutate(line.id);
+  };
+
   // Action Handlers
   const handleApprove = () => {
     if (isSelfSubmitted) {
@@ -224,6 +328,17 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
 
   const lines = linesQuery.data || [];
   const historyList = historyQuery.data || [];
+
+  const lineTotalSubmitted = lines.reduce((acc, l) => acc + Number(l.amount ?? l.total_amount ?? 0), 0);
+  const lineTotalCut = lines.reduce(
+    (acc, l) =>
+      acc +
+      (l.approved_amount !== null && l.approved_amount !== undefined
+        ? Number(l.amount ?? l.total_amount ?? 0) - Number(l.approved_amount)
+        : 0),
+    0
+  );
+  const lineTotalEffective = lineTotalSubmitted - lineTotalCut;
 
   return (
     <div
@@ -386,68 +501,143 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                         <th className="r">Vol Total</th>
                         <th className="r">Harga Satuan</th>
                         <th className="r">Total Biaya</th>
-                        <th style={{ textAlign: 'center' }}>Komentar</th>
+                        <th style={{ textAlign: 'center', minWidth: 160 }}>Aksi / Telaah</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {lines.map((line, idx) => (
-                        <tr key={line.id || idx}>
-                          <td>{idx + 1}</td>
-                          <td>
-                            <div style={{ fontWeight: 600, color: '#1F2233' }}>
-                              {line.item_name || line.name || '—'}
-                            </div>
-                            <div style={{ fontSize: 11, color: '#5E6070' }}>
-                              Kode: {line.item_code || '—'}
-                            </div>
-                          </td>
-                          <td>
-                            <span style={{ fontSize: 12 }}>
-                              {line.coa_code ? `[${line.coa_code}] ${line.coa_name || ''}` : '—'}
-                            </span>
-                          </td>
-                          <td>{line.unit || 'pcs'}</td>
-                          <td className="r">
-                            {formatRupiah(line.total_qty ?? line.quantity ?? 0)}
-                          </td>
-                          <td className="r">
-                            Rp {formatRupiah(line.unit_price || 0)}
-                          </td>
-                          <td className="r" style={{ fontWeight: 600 }}>
-                            Rp {formatRupiah(line.total_amount || 0)}
-                          </td>
-                          <td style={{ textAlign: 'center' }}>
-                            <button
-                              type="button"
-                              className="btn b2"
-                              onClick={() =>
-                                setActiveCommentLine(
-                                  activeCommentLine?.id === line.id
-                                    ? null
-                                    : { id: line.id, name: line.item_name || line.name || `Baris #${idx + 1}` }
-                                )
-                              }
-                              style={{
-                                minHeight: '32px',
-                                padding: '0 10px',
-                                fontSize: 12,
-                                background: activeCommentLine?.id === line.id ? '#3A4577' : undefined,
-                                color: activeCommentLine?.id === line.id ? '#fff' : undefined,
-                              }}
-                            >
-                              💬 Komentar
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                      {lines.map((line, idx) => {
+                        const isCut = line.approved_amount !== null && line.approved_amount !== undefined;
+                        const origAmt = Number(line.amount ?? line.total_amount ?? 0);
+                        const appAmt = isCut ? Number(line.approved_amount) : origAmt;
+                        const cutAmt = origAmt - appAmt;
+
+                        return (
+                          <tr key={line.id || idx}>
+                            <td>{idx + 1}</td>
+                            <td>
+                              <div style={{ fontWeight: 600, color: '#1F2233' }}>
+                                {line.item_name || line.name || '—'}
+                              </div>
+                              <div style={{ fontSize: 11, color: '#5E6070' }}>
+                                Kode: {line.item_code || '—'}
+                              </div>
+                              {isCut && (
+                                <div style={{ marginTop: 4 }}>
+                                  <Chip variant="wn">Dipangkas</Chip>
+                                </div>
+                              )}
+                            </td>
+                            <td>
+                              <span style={{ fontSize: 12 }}>
+                                {line.coa_code ? `[${line.coa_code}] ${line.coa_name || ''}` : '—'}
+                              </span>
+                            </td>
+                            <td>{line.unit || line.uom || 'pcs'}</td>
+                            <td className="r">
+                              {formatRupiah(line.total_qty ?? line.quantity ?? line.qty ?? 0)}
+                            </td>
+                            <td className="r">
+                              Rp {formatRupiah(line.unit_price || line.price || 0)}
+                            </td>
+                            <td className="r">
+                              {isCut ? (
+                                <div>
+                                  <div style={{ textDecoration: 'line-through', color: '#8A1F1B', fontSize: 11 }}>
+                                    Rp {formatRupiah(origAmt)}
+                                  </div>
+                                  <div style={{ fontWeight: 600, color: '#14532D', fontSize: 13 }}>
+                                    Rp {formatRupiah(appAmt)}
+                                  </div>
+                                  <div style={{ fontSize: 11, color: '#8A1F1B', fontWeight: 500 }}>
+                                    Potongan: −Rp {formatRupiah(cutAmt)}
+                                  </div>
+                                  {line.cut_reason && (
+                                    <div
+                                      style={{
+                                        fontSize: 10,
+                                        color: '#5E6070',
+                                        fontStyle: 'italic',
+                                        marginTop: 2,
+                                        maxWidth: 200,
+                                        marginLeft: 'auto',
+                                      }}
+                                    >
+                                      &ldquo;{line.cut_reason}&rdquo; {line.cut_by_name ? `(${line.cut_by_name})` : ''}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <div style={{ fontWeight: 600, color: '#1F2233' }}>
+                                  Rp {formatRupiah(origAmt)}
+                                </div>
+                              )}
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+                                <button
+                                  type="button"
+                                  className="btn b2"
+                                  onClick={() =>
+                                    setActiveCommentLine(
+                                      activeCommentLine?.id === line.id
+                                        ? null
+                                        : { id: line.id, name: line.item_name || line.name || `Baris #${idx + 1}` }
+                                    )
+                                  }
+                                  style={{
+                                    minHeight: '28px',
+                                    padding: '0 8px',
+                                    fontSize: 11,
+                                    background: activeCommentLine?.id === line.id ? '#3A4577' : undefined,
+                                    color: activeCommentLine?.id === line.id ? '#fff' : undefined,
+                                  }}
+                                >
+                                  💬 Komentar
+                                </button>
+                                {canCut && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="btn b2"
+                                      onClick={() => handleOpenCut(line)}
+                                      style={{ minHeight: '28px', padding: '0 8px', fontSize: 11 }}
+                                    >
+                                      {isCut ? '✂ Ubah Pangkas' : '✂ Pangkas'}
+                                    </button>
+                                    {isCut && (
+                                      <button
+                                        type="button"
+                                        className="btn b3"
+                                        onClick={() => handleCancelCut(line)}
+                                        disabled={cancelCutMutation.isPending}
+                                        style={{ minHeight: '28px', padding: '0 8px', fontSize: 11 }}
+                                      >
+                                        ✕ Batal
+                                      </button>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                     <tfoot>
                       <tr style={{ background: '#FAF7F2', fontWeight: 600 }}>
                         <td colSpan={6} style={{ textAlign: 'right', padding: '10px 8px' }}>
-                          Total Anggaran Biaya:
+                          <div>Total Usulan (Diajukan):</div>
+                          {lineTotalCut > 0 && <div style={{ color: '#8A1F1B' }}>Total Pemangkasan:</div>}
+                          <div style={{ color: '#14532D' }}>Total Disetujui (Efektif):</div>
                         </td>
-                        <td className="r" style={{ padding: '10px 8px', color: '#1F2233' }}>
-                          Rp {formatRupiah(doc.total_amount || 0)}
+                        <td className="r" style={{ padding: '10px 8px' }}>
+                          <div>Rp {formatRupiah(lineTotalSubmitted)}</div>
+                          {lineTotalCut > 0 && (
+                            <div style={{ color: '#8A1F1B' }}>−Rp {formatRupiah(lineTotalCut)}</div>
+                          )}
+                          <div style={{ color: '#14532D', fontSize: 14 }}>
+                            Rp {formatRupiah(lineTotalEffective)}
+                          </div>
                         </td>
                         <td></td>
                       </tr>
@@ -462,94 +652,169 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                         <th>Nama Barang / Aset</th>
                         <th>Kategori</th>
                         <th className="r">Susut (bln)</th>
-                        <th className="r">Penyusutan</th>
+                        <th className="r">Beban Susut</th>
                         <th className="r">Vol</th>
                         <th>Sat</th>
                         <th className="r">Harga Satuan</th>
                         <th className="r">Total Nilai</th>
                         <th style={{ textAlign: 'center' }}>Bln</th>
                         <th style={{ textAlign: 'center' }}>Prioritas</th>
-                        <th style={{ textAlign: 'center' }}>Komentar</th>
+                        <th style={{ textAlign: 'center', minWidth: 160 }}>Aksi / Telaah</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {lines.map((line, idx) => (
-                        <tr key={line.id || idx}>
-                          <td>{idx + 1}</td>
-                          <td>
-                            <details style={{ cursor: 'pointer' }}>
-                              <summary style={{ fontWeight: 600, color: '#1F2233' }}>
-                                {line.name}
-                              </summary>
-                              <div
-                                style={{
-                                  marginTop: 6,
-                                  padding: 8,
-                                  background: '#FAF7F2',
-                                  borderRadius: 4,
-                                  border: '1px solid #E6E0D6',
-                                  fontSize: 12,
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  gap: 4,
-                                }}
-                              >
-                                <div><b>Spesifikasi:</b> {line.specification || '—'}</div>
-                                <div><b>Urgensi & Dampak:</b> {line.urgency_reason || '—'}</div>
-                                <div><b>Program Kerja:</b> {line.work_program || '—'}</div>
-                                <div><b>Lokasi:</b> {line.target_location || '—'}</div>
+                      {lines.map((line, idx) => {
+                        const isCut = line.approved_amount !== null && line.approved_amount !== undefined;
+                        const origAmt = Number(line.amount ?? line.total_amount ?? 0);
+                        const appAmt = isCut ? Number(line.approved_amount) : origAmt;
+                        const cutAmt = origAmt - appAmt;
+
+                        return (
+                          <tr key={line.id || idx}>
+                            <td>{idx + 1}</td>
+                            <td>
+                              <details style={{ cursor: 'pointer' }}>
+                                <summary style={{ fontWeight: 600, color: '#1F2233' }}>
+                                  {line.name}
+                                </summary>
+                                <div
+                                  style={{
+                                    marginTop: 6,
+                                    padding: 8,
+                                    background: '#FAF7F2',
+                                    borderRadius: 4,
+                                    border: '1px solid #E6E0D6',
+                                    fontSize: 12,
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: 4,
+                                  }}
+                                >
+                                  <div><b>Spesifikasi:</b> {line.specification || '—'}</div>
+                                  <div><b>Urgensi & Dampak:</b> {line.urgency_reason || '—'}</div>
+                                  <div><b>Program Kerja:</b> {line.work_program || '—'}</div>
+                                  <div><b>Lokasi:</b> {line.target_location || '—'}</div>
+                                </div>
+                              </details>
+                              {isCut && (
+                                <div style={{ marginTop: 4 }}>
+                                  <Chip variant="wn">Dipangkas</Chip>
+                                </div>
+                              )}
+                            </td>
+                            <td>{line.category_name || '—'}</td>
+                            <td className="r">{line.useful_life_months || 0}</td>
+                            <td className="r">
+                              Rp {formatRupiah(line.depreciation_cost_annual ?? line.depreciation_amount ?? 0)}
+                            </td>
+                            <td className="r">{line.quantity ?? line.qty ?? 0}</td>
+                            <td>{line.unit || 'Unit'}</td>
+                            <td className="r">Rp {formatRupiah(line.unit_price || line.price || 0)}</td>
+                            <td className="r">
+                              {isCut ? (
+                                <div>
+                                  <div style={{ textDecoration: 'line-through', color: '#8A1F1B', fontSize: 11 }}>
+                                    Rp {formatRupiah(origAmt)}
+                                  </div>
+                                  <div style={{ fontWeight: 600, color: '#14532D', fontSize: 13 }}>
+                                    Rp {formatRupiah(appAmt)}
+                                  </div>
+                                  <div style={{ fontSize: 11, color: '#8A1F1B', fontWeight: 500 }}>
+                                    Potongan: −Rp {formatRupiah(cutAmt)}
+                                  </div>
+                                  {line.cut_reason && (
+                                    <div
+                                      style={{
+                                        fontSize: 10,
+                                        color: '#5E6070',
+                                        fontStyle: 'italic',
+                                        marginTop: 2,
+                                        maxWidth: 200,
+                                        marginLeft: 'auto',
+                                      }}
+                                    >
+                                      &ldquo;{line.cut_reason}&rdquo; {line.cut_by_name ? `(${line.cut_by_name})` : ''}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <div style={{ fontWeight: 600, color: '#1F2233' }}>
+                                  Rp {formatRupiah(origAmt)}
+                                </div>
+                              )}
+                            </td>
+                            <td style={{ textAlign: 'center' }}>Bln {line.plan_month || 1}</td>
+                            <td style={{ textAlign: 'center' }}>
+                              <Chip variant={line.priority === 'HIGH' ? 'bd' : line.priority === 'MEDIUM' ? 'wn' : 'ok'}>
+                                {line.priority || 'NORMAL'}
+                              </Chip>
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+                                <button
+                                  type="button"
+                                  className="btn b2"
+                                  onClick={() =>
+                                    setActiveCommentLine(
+                                      activeCommentLine?.id === line.id
+                                        ? null
+                                        : { id: line.id, name: line.name || `Baris #${idx + 1}` }
+                                    )
+                                  }
+                                  style={{
+                                    minHeight: '28px',
+                                    padding: '0 8px',
+                                    fontSize: 11,
+                                    background: activeCommentLine?.id === line.id ? '#3A4577' : undefined,
+                                    color: activeCommentLine?.id === line.id ? '#fff' : undefined,
+                                  }}
+                                >
+                                  💬 Komentar
+                                </button>
+                                {canCut && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="btn b2"
+                                      onClick={() => handleOpenCut(line)}
+                                      style={{ minHeight: '28px', padding: '0 8px', fontSize: 11 }}
+                                    >
+                                      {isCut ? '✂ Ubah Pangkas' : '✂ Pangkas'}
+                                    </button>
+                                    {isCut && (
+                                      <button
+                                        type="button"
+                                        className="btn b3"
+                                        onClick={() => handleCancelCut(line)}
+                                        disabled={cancelCutMutation.isPending}
+                                        style={{ minHeight: '28px', padding: '0 8px', fontSize: 11 }}
+                                      >
+                                        ✕ Batal
+                                      </button>
+                                    )}
+                                  </>
+                                )}
                               </div>
-                            </details>
-                          </td>
-                          <td>{line.category_name || '—'}</td>
-                          <td className="r">{line.useful_life_months || 0}</td>
-                          <td className="r">
-                            Rp {formatRupiah(line.depreciation_cost_annual || 0)}
-                          </td>
-                          <td className="r">{line.quantity || 0}</td>
-                          <td>{line.unit || 'Unit'}</td>
-                          <td className="r">Rp {formatRupiah(line.unit_price || 0)}</td>
-                          <td className="r" style={{ fontWeight: 600 }}>
-                            Rp {formatRupiah(line.total_amount || 0)}
-                          </td>
-                          <td style={{ textAlign: 'center' }}>Bln {line.plan_month || 1}</td>
-                          <td style={{ textAlign: 'center' }}>
-                            <Chip variant={line.priority === 'HIGH' ? 'bd' : line.priority === 'MEDIUM' ? 'wn' : 'ok'}>
-                              {line.priority || 'NORMAL'}
-                            </Chip>
-                          </td>
-                          <td style={{ textAlign: 'center' }}>
-                            <button
-                              type="button"
-                              className="btn b2"
-                              onClick={() =>
-                                setActiveCommentLine(
-                                  activeCommentLine?.id === line.id
-                                    ? null
-                                    : { id: line.id, name: line.name || `Baris #${idx + 1}` }
-                                )
-                              }
-                              style={{
-                                minHeight: '32px',
-                                padding: '0 10px',
-                                fontSize: 12,
-                                background: activeCommentLine?.id === line.id ? '#3A4577' : undefined,
-                                color: activeCommentLine?.id === line.id ? '#fff' : undefined,
-                              }}
-                            >
-                              💬 Komentar
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                     <tfoot>
                       <tr style={{ background: '#FAF7F2', fontWeight: 600 }}>
                         <td colSpan={8} style={{ textAlign: 'right', padding: '10px 8px' }}>
-                          Total Nilai Investasi:
+                          <div>Total Usulan (Diajukan):</div>
+                          {lineTotalCut > 0 && <div style={{ color: '#8A1F1B' }}>Total Pemangkasan:</div>}
+                          <div style={{ color: '#14532D' }}>Total Disetujui (Efektif):</div>
                         </td>
-                        <td className="r" style={{ padding: '10px 8px', color: '#1F2233' }}>
-                          Rp {formatRupiah(doc.total_amount || 0)}
+                        <td className="r" style={{ padding: '10px 8px' }}>
+                          <div>Rp {formatRupiah(lineTotalSubmitted)}</div>
+                          {lineTotalCut > 0 && (
+                            <div style={{ color: '#8A1F1B' }}>−Rp {formatRupiah(lineTotalCut)}</div>
+                          )}
+                          <div style={{ color: '#14532D', fontSize: 14 }}>
+                            Rp {formatRupiah(lineTotalEffective)}
+                          </div>
                         </td>
                         <td colSpan={3}></td>
                       </tr>
@@ -781,7 +1046,7 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
             <>
               {isSelfSubmitted && (
                 <div style={{ color: '#8A1F1B', fontSize: 12, fontWeight: 600 }}>
-                  ⚠️ Perhatian: Anda adalah pengaju dokumen ini. Sesuai prinsip Maker-Checker (BR-07), Anda tidak dapat menyetujui dokumen yang Anda ajukan sendiri.
+                  ⚠️ Perhatian: Anda adalah pengaju dokumen ini. Sesuai prinsip Maker-Checker (BR-07), Anda tidak dapat menyetujui atau memangkas dokumen yang Anda ajukan sendiri.
                 </div>
               )}
 
@@ -864,6 +1129,130 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
           )}
         </div>
       </div>
+
+      {/* Modal Dialog Pemangkasan Anggaran (Fase 5b) */}
+      {activeCutLine && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1100,
+            padding: '16px',
+          }}
+        >
+          <div
+            className="card"
+            style={{
+              background: '#fff',
+              borderRadius: 8,
+              border: '1px solid #E6E0D6',
+              width: '100%',
+              maxWidth: '480px',
+              padding: '20px',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h3 style={{ margin: 0, fontSize: 16, color: '#1F2233' }}>
+                ✂ Pangkas Anggaran Baris
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveCutLine(null)}
+                style={{ background: 'none', border: 'none', color: '#5E6070', cursor: 'pointer', fontSize: 18 }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ fontSize: 13, color: '#1F2233', fontWeight: 600, marginBottom: 4 }}>
+              {activeCutLine.name}
+            </div>
+            <div style={{ fontSize: 12, color: '#5E6070', marginBottom: 16 }}>
+              Nilai Usulan Awal (Diajukan):{' '}
+              <b style={{ color: '#1F2233' }}>Rp {formatRupiah(activeCutLine.amount)}</b>
+            </div>
+
+            {cutFormError && (
+              <div
+                style={{
+                  padding: '8px 12px',
+                  background: '#F8D9D6',
+                  color: '#8A1F1B',
+                  borderRadius: 4,
+                  fontSize: 12,
+                  marginBottom: 12,
+                }}
+              >
+                ✕ {cutFormError}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmitCut} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: '#1F2233', display: 'block', marginBottom: 4 }}>
+                  Nilai Disetujui (Rp) *
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max={activeCutLine.amount}
+                  value={cutApprovedInput}
+                  onChange={(e) => setCutApprovedInput(e.target.value)}
+                  placeholder="0"
+                  style={{ width: '100%', fontSize: 14, padding: '8px 10px' }}
+                  required
+                />
+                <div style={{ fontSize: 12, marginTop: 4, display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: '#5E6070' }}>
+                    Nilai Selisih (Dipotong):
+                  </span>
+                  <span style={{ fontWeight: 600, color: '#8A1F1B' }}>
+                    −Rp {formatRupiah(Math.max(0, activeCutLine.amount - (parseInt(cutApprovedInput || 0, 10) || 0)))}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: '#1F2233', display: 'block', marginBottom: 4 }}>
+                  Alasan Pemangkasan * (Minimal 5 karakter)
+                </label>
+                <textarea
+                  rows={3}
+                  value={cutReasonInput}
+                  onChange={(e) => setCutReasonInput(e.target.value)}
+                  placeholder="Tuliskan alasan pemangkasan anggaran (misal: efisiensi belanja unit, penyesuaian plafon)..."
+                  style={{ width: '100%', fontSize: 12, padding: 8 }}
+                  required
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
+                <button
+                  type="button"
+                  className="btn b2"
+                  onClick={() => setActiveCutLine(null)}
+                  style={{ minHeight: '36px', padding: '0 14px' }}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="btn"
+                  disabled={cutLineMutation.isPending}
+                  style={{ minHeight: '36px', padding: '0 16px' }}
+                >
+                  {cutLineMutation.isPending ? 'Menyimpan...' : 'Simpan Pemangkasan'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -306,9 +306,22 @@ export default function DisplayBiayaPage() {
       {/* 4 Kartu Ringkasan (.g4) */}
       <div className="g4">
         <div className="card">
-          <div className="lb">Total RKAP (hasil filter)</div>
-          <div className="vl">
+          <div className="lb">Total Disetujui (hasil filter)</div>
+          <div className="vl" style={{ color: '#14532D' }}>
             {totals.total_rkap > 0 ? `Rp ${formatRupiah(totals.total_rkap)}` : 'Rp 0'}
+          </div>
+          {(totals.total_cut || 0) > 0 && (
+            <div style={{ fontSize: 11, color: '#8A1F1B', marginTop: 4 }}>
+              Potongan: −Rp {formatRupiah(totals.total_cut)}
+            </div>
+          )}
+        </div>
+        <div className="card">
+          <div className="lb">Total Usulan Diajukan</div>
+          <div className="vl">
+            {(totals.total_submitted || totals.total_rkap) > 0
+              ? `Rp ${formatRupiah(totals.total_submitted || totals.total_rkap)}`
+              : 'Rp 0'}
           </div>
         </div>
         <div className="card">
@@ -320,12 +333,10 @@ export default function DisplayBiayaPage() {
           </div>
         </div>
         <div className="card">
-          <div className="lb">Unit</div>
-          <div className="vl">{totals.total_units || 0}</div>
-        </div>
-        <div className="card">
-          <div className="lb">Baris</div>
-          <div className="vl">{totals.total_lines || 0}</div>
+          <div className="lb">Cakupan Data</div>
+          <div className="vl" style={{ fontSize: 18 }}>
+            {totals.total_units || 0} <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6070' }}>unit</span> · {totals.total_lines || 0} <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6070' }}>baris</span>
+          </div>
         </div>
       </div>
 
@@ -340,7 +351,9 @@ export default function DisplayBiayaPage() {
               <th>Satuan</th>
               <th className="r">Harga</th>
               <th className="r">Qty RKAP</th>
-              <th className="r">Jumlah</th>
+              <th className="r">Diajukan</th>
+              <th className="r">Pemangkasan</th>
+              <th className="r">Disetujui</th>
               <th className="r">Real (Jan s.d. Okt)</th>
               <th>Pemakaian</th>
               <th>COA</th>
@@ -350,20 +363,20 @@ export default function DisplayBiayaPage() {
           <tbody>
             {expenseLinesQuery.isLoading ? (
               <tr>
-                <td colSpan={11} style={{ textAlign: 'center', padding: '40px', color: '#5E6070' }}>
+                <td colSpan={13} style={{ textAlign: 'center', padding: '40px', color: '#5E6070' }}>
                   Memuat data anggaran biaya...
                 </td>
               </tr>
             ) : expenseLinesQuery.isError ? (
               <tr>
-                <td colSpan={11} style={{ textAlign: 'center', padding: '40px', color: '#8A1F1B' }}>
+                <td colSpan={13} style={{ textAlign: 'center', padding: '40px', color: '#8A1F1B' }}>
                   {expenseLinesQuery.error?.response?.data?.message ||
                     'Gagal memuat data anggaran biaya. Silakan coba kembali.'}
                 </td>
               </tr>
             ) : lines.length === 0 ? (
               <tr>
-                <td colSpan={11} style={{ textAlign: 'center', padding: '40px', color: '#5E6070' }}>
+                <td colSpan={13} style={{ textAlign: 'center', padding: '40px', color: '#5E6070' }}>
                   Tidak ada baris anggaran biaya yang cocok dengan kriteria filter.
                 </td>
               </tr>
@@ -384,6 +397,9 @@ export default function DisplayBiayaPage() {
                   else if (pct >= 80) pctChipClass = 'wn';
                 }
 
+                const cutAmt = Number(row.cut_amount || 0);
+                const approvedAmt = Number(row.effective_amount ?? row.approved_amount ?? row.amount);
+
                 return (
                   <tr key={row.id}>
                     <td>{(page - 1) * perPage + idx + 1}</td>
@@ -400,8 +416,16 @@ export default function DisplayBiayaPage() {
                     <td>{row.uom || '—'}</td>
                     <td className="r">{formatRupiah(row.price)}</td>
                     <td className="r">{formatRupiah(row.qty)}</td>
-                    <td className="r" style={{ fontWeight: 600 }}>
-                      {formatRupiah(row.amount)}
+                    <td className="r">{formatRupiah(row.amount)}</td>
+                    <td className="r">
+                      {cutAmt > 0 ? (
+                        <span style={{ color: '#8A1F1B', fontWeight: 500 }}>−{formatRupiah(cutAmt)}</span>
+                      ) : (
+                        <span style={{ color: '#9A97A8' }}>0</span>
+                      )}
+                    </td>
+                    <td className="r" style={{ fontWeight: 600, color: cutAmt > 0 ? '#14532D' : undefined }}>
+                      {formatRupiah(approvedAmt)}
                     </td>
                     <td className="r">
                       {realNum !== null ? formatRupiah(realNum) : <span style={{ color: '#5E6070' }}>—</span>}

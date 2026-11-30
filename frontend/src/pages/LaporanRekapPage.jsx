@@ -18,6 +18,7 @@ export default function LaporanRekapPage() {
   const [companyFilter, setCompanyFilter] = useState('ALL'); // 'ALL' | 'CN' | 'CNH'
   const [typeFilter, setTypeFilter] = useState('ALL'); // 'ALL' | 'BIAYA' | 'INVESTASI'
   const [unitFilter, setUnitFilter] = useState('');
+  const [basis, setBasis] = useState('net'); // 'net' | 'submitted'
   const [isExporting, setIsExporting] = useState(false);
 
   // 1. Load Periods
@@ -58,12 +59,13 @@ export default function LaporanRekapPage() {
 
   // 3. Load Consolidated Report Data
   const consolidatedQuery = useQuery({
-    queryKey: ['report-consolidated', activeYear, companyFilter, typeFilter, unitFilter],
+    queryKey: ['report-consolidated', activeYear, companyFilter, typeFilter, unitFilter, basis],
     queryFn: async () => {
       if (!activeYear) return null;
       const params = {
         period_year: activeYear,
         type: typeFilter,
+        basis,
       };
       if (companyFilter === 'CN') params.company_code = 'CN';
       if (companyFilter === 'CNH') params.company_code = 'CNH';
@@ -84,6 +86,7 @@ export default function LaporanRekapPage() {
       const params = {
         period_year: activeYear,
         type: typeFilter,
+        basis,
       };
       if (companyFilter === 'CN') params.company_code = 'CN';
       if (companyFilter === 'CNH') params.company_code = 'CNH';
@@ -207,6 +210,18 @@ export default function LaporanRekapPage() {
             </select>
           </label>
 
+          <label htmlFor="fd" style={{ minWidth: 190 }}>
+            Dasar angka
+            <select
+              id="fd"
+              value={basis}
+              onChange={(e) => setBasis(e.target.value)}
+            >
+              <option value="net">Setelah pemangkasan (net)</option>
+              <option value="submitted">Sebelum pemangkasan (diajukan)</option>
+            </select>
+          </label>
+
           <button
             type="button"
             className="btn b2"
@@ -252,7 +267,15 @@ export default function LaporanRekapPage() {
               {/* Baris Grand Total Gabungan CN + CNH */}
               <tr className="t">
                 <td colSpan={2}>TOTAL CN + CNH</td>
-                <td className="r">Rp {formatRupiah(grandTotal.rkap)}</td>
+                <td className="r">
+                  <div>Rp {formatRupiah(grandTotal.rkap)}</div>
+                  {(grandTotal.cut_total || 0) > 0 && (
+                    <div style={{ fontSize: 11, color: '#8A1F1B' }}>Potongan: −Rp {formatRupiah(grandTotal.cut_total)}</div>
+                  )}
+                  {(grandTotal.depreciation_total || 0) > 0 && (
+                    <div style={{ fontSize: 11, color: '#3A3F63' }}>Susut Inv: Rp {formatRupiah(grandTotal.depreciation_total)}</div>
+                  )}
+                </td>
                 <td className="r">{grandTotal.realisasi !== null ? `Rp ${formatRupiah(grandTotal.realisasi)}` : '—'}</td>
                 <td style={{ textAlign: 'center' }}>
                   {grandTotal.rkap && grandTotal.realisasi !== null ? (
@@ -294,7 +317,15 @@ function CompanyRows({ comp }) {
       {/* Subtotal Perusahaan */}
       <tr className="s">
         <td colSpan={2}>SUBTOTAL {comp.company_code}</td>
-        <td className="r">Rp {formatRupiah(comp.subtotal?.rkap)}</td>
+        <td className="r">
+          <div>Rp {formatRupiah(comp.subtotal?.rkap)}</div>
+          {(comp.subtotal?.cut_total || 0) > 0 && (
+            <div style={{ fontSize: 11, color: '#8A1F1B' }}>Potongan: −Rp {formatRupiah(comp.subtotal.cut_total)}</div>
+          )}
+          {(comp.subtotal?.depreciation_total || 0) > 0 && (
+            <div style={{ fontSize: 11, color: '#3A3F63' }}>Susut Inv: Rp {formatRupiah(comp.subtotal.depreciation_total)}</div>
+          )}
+        </td>
         <td className="r">{comp.subtotal?.realisasi !== null ? `Rp ${formatRupiah(comp.subtotal?.realisasi)}` : '—'}</td>
         <td style={{ textAlign: 'center' }}>
           {comp.subtotal?.rkap && comp.subtotal?.realisasi !== null ? (
@@ -358,7 +389,15 @@ function UnitRows({ unit }) {
       {/* Subtotal Unit */}
       <tr className="s">
         <td colSpan={2} style={{ paddingLeft: 24 }}>Subtotal unit</td>
-        <td className="r">{unit.subtotal?.rkap !== null ? formatRupiah(unit.subtotal?.rkap) : '—'}</td>
+        <td className="r">
+          <div>{unit.subtotal?.rkap !== null ? formatRupiah(unit.subtotal?.rkap) : '—'}</div>
+          {(unit.subtotal?.cut_total || 0) > 0 && (
+            <div style={{ fontSize: 11, color: '#8A1F1B' }}>Potongan: −Rp {formatRupiah(unit.subtotal.cut_total)}</div>
+          )}
+          {(unit.subtotal?.depreciation_total || 0) > 0 && (
+            <div style={{ fontSize: 11, color: '#3A3F63' }}>Susut Inv: Rp {formatRupiah(unit.subtotal.depreciation_total)}</div>
+          )}
+        </td>
         <td className="r">{unit.subtotal?.realisasi !== null ? formatRupiah(unit.subtotal?.realisasi) : '—'}</td>
         <td style={{ textAlign: 'center' }}>
           {unit.subtotal?.rkap && unit.subtotal?.realisasi !== null ? (

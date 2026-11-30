@@ -510,6 +510,21 @@ export default function EntryInvestasiPage() {
     return lines.reduce((acc, l) => acc + (parseInt(l.amount, 10) || 0), 0);
   }, [lines]);
 
+  const grandTotalSubmitted = grandTotalAmount;
+
+  const grandTotalCut = useMemo(() => {
+    return lines.reduce(
+      (acc, l) =>
+        acc +
+        (l.approved_amount !== null && l.approved_amount !== undefined
+          ? Math.max(0, (parseInt(l.amount, 10) || 0) - (parseInt(l.approved_amount, 10) || 0))
+          : 0),
+      0
+    );
+  }, [lines]);
+
+  const grandTotalEffective = grandTotalSubmitted - grandTotalCut;
+
   const grandTotalDepreciation = useMemo(() => {
     return lines.reduce((acc, l) => acc + (parseInt(l.depreciation_amount, 10) || 0), 0);
   }, [lines]);
@@ -727,6 +742,11 @@ export default function EntryInvestasiPage() {
                         {line.specification && (
                           <div className="lb">Spek: {line.specification}</div>
                         )}
+                        {line.approved_amount !== null && line.approved_amount !== undefined && (
+                          <div style={{ marginTop: '4px' }}>
+                            <span className="chip wn">Dipangkas</span>
+                          </div>
+                        )}
                         {/* Baris Detail Expandable Accordion */}
                         <div style={{ marginTop: '6px' }}>
                           <details>
@@ -756,7 +776,37 @@ export default function EntryInvestasiPage() {
                       </td>
                       <td className="r" style={{ verticalAlign: 'top' }}>{line.qty}</td>
                       <td className="r" style={{ verticalAlign: 'top' }}>{formatRupiah(line.price)}</td>
-                      <td className="r" style={{ verticalAlign: 'top', fontWeight: 600 }}>{formatRupiah(line.amount)}</td>
+                      <td className="r" style={{ verticalAlign: 'top' }}>
+                        {line.approved_amount !== null && line.approved_amount !== undefined ? (
+                          <div>
+                            <div style={{ textDecoration: 'line-through', color: '#8A1F1B', fontSize: 11 }}>
+                              Rp {formatRupiah(line.amount)}
+                            </div>
+                            <div style={{ fontWeight: 700, color: '#14532D', fontSize: 13 }}>
+                              Rp {formatRupiah(line.approved_amount)}
+                            </div>
+                            <div style={{ fontSize: 11, color: '#8A1F1B', fontWeight: 500 }}>
+                              Potongan: −Rp {formatRupiah(Math.max(0, (Number(line.amount) || 0) - Number(line.approved_amount)))}
+                            </div>
+                            {line.cut_reason && (
+                              <div
+                                style={{
+                                  fontSize: 10,
+                                  color: '#5E6070',
+                                  fontStyle: 'italic',
+                                  marginTop: '2px',
+                                  maxWidth: '180px',
+                                  marginLeft: 'auto',
+                                }}
+                              >
+                                &ldquo;{line.cut_reason}&rdquo; {line.cut_by_name ? `(${line.cut_by_name})` : ''}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span style={{ fontWeight: 600 }}>{formatRupiah(line.amount)}</span>
+                        )}
+                      </td>
                       <td style={{ verticalAlign: 'top' }}>{monthLabel}</td>
                       <td className="r" style={{ verticalAlign: 'top', color: '#14532D', fontWeight: 600 }}>
                         {formatRupiah(line.depreciation_amount)}
@@ -797,12 +847,20 @@ export default function EntryInvestasiPage() {
             {lines.length > 0 && (
               <tfoot>
                 <tr style={{ fontWeight: 700, backgroundColor: '#F3F1EA' }}>
-                  <td colSpan="8" style={{ textAlign: 'right', padding: '12px 8px' }}>Total</td>
-                  <td className="r" style={{ padding: '12px 8px', fontSize: '15px' }}>
-                    {formatRupiah(grandTotalAmount)}
+                  <td colSpan="8" style={{ textAlign: 'right', padding: '12px 8px' }}>
+                    <div>Total Usulan (Diajukan):</div>
+                    {grandTotalCut > 0 && <div style={{ color: '#8A1F1B' }}>Total Pemangkasan:</div>}
+                    <div style={{ color: '#14532D' }}>Total Disetujui (Efektif):</div>
+                  </td>
+                  <td className="r" style={{ padding: '12px 8px' }}>
+                    <div style={{ fontSize: '13px' }}>{formatRupiah(grandTotalSubmitted)}</div>
+                    {grandTotalCut > 0 && (
+                      <div style={{ color: '#8A1F1B', fontSize: '13px' }}>−{formatRupiah(grandTotalCut)}</div>
+                    )}
+                    <div style={{ fontSize: '15px', color: '#14532D' }}>{formatRupiah(grandTotalEffective)}</div>
                   </td>
                   <td></td>
-                  <td className="r" style={{ padding: '12px 8px', fontSize: '15px', color: '#14532D' }}>
+                  <td className="r" style={{ padding: '12px 8px', fontSize: '15px', color: '#14532D', verticalAlign: 'bottom' }}>
                     {formatRupiah(grandTotalDepreciation)}
                   </td>
                   {!isReadOnly && <td></td>}

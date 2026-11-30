@@ -65,6 +65,25 @@ export const budgetApi = {
     const res = await api.get('/expense-lines', { params });
     return res.data;
   },
+
+  // --- PEMANGKASAN ANGGARAN (FASE 5B) ---
+  cutLine: async (docId, lineType, lineId, { approved_amount, reason }) => {
+    const res = await api.put(`/budget-docs/${docId}/lines/${lineType}/${lineId}/cut`, {
+      approved_amount,
+      reason,
+    });
+    return res.data;
+  },
+
+  cancelCut: async (docId, lineType, lineId) => {
+    const res = await api.delete(`/budget-docs/${docId}/lines/${lineType}/${lineId}/cut`);
+    return res.data;
+  },
+
+  getDocCuts: async (docId) => {
+    const res = await api.get(`/budget-docs/${docId}/cuts`);
+    return res.data;
+  },
 };
 
 export default budgetApi;

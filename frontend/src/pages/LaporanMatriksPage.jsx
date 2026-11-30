@@ -17,6 +17,7 @@ export default function LaporanMatriksPage() {
   const [selectedYear, setSelectedYear] = useState('');
   const [companyFilter, setCompanyFilter] = useState('ALL'); // 'ALL' | 'CN' | 'CNH'
   const [selectedGroupId, setSelectedGroupId] = useState('');
+  const [basis, setBasis] = useState('net'); // 'net' | 'submitted'
   const [hideEmpty, setHideEmpty] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -62,12 +63,13 @@ export default function LaporanMatriksPage() {
 
   // 4. Load Matrix Report Data
   const matrixQuery = useQuery({
-    queryKey: ['report-matrix', activeYear, companyFilter, selectedGroupId, hideEmpty, refCompanies],
+    queryKey: ['report-matrix', activeYear, companyFilter, selectedGroupId, hideEmpty, basis, refCompanies],
     queryFn: async () => {
       if (!activeYear) return null;
       const params = {
         period_year: activeYear,
         hide_empty: hideEmpty,
+        basis,
       };
       if (companyFilter !== 'ALL') {
         const found = refCompanies.find((c) => c.code === companyFilter);
@@ -100,6 +102,7 @@ export default function LaporanMatriksPage() {
       const params = {
         period_year: activeYear,
         hide_empty: hideEmpty,
+        basis,
       };
       if (companyFilter !== 'ALL') {
         const found = refCompanies.find((c) => c.code === companyFilter);
@@ -226,6 +229,18 @@ export default function LaporanMatriksPage() {
             </select>
           </label>
 
+          <label htmlFor="fd" style={{ minWidth: 200 }}>
+            Dasar angka kolom COA
+            <select
+              id="fd"
+              value={basis}
+              onChange={(e) => setBasis(e.target.value)}
+            >
+              <option value="net">Setelah pemangkasan</option>
+              <option value="submitted">Sebelum pemangkasan (diajukan)</option>
+            </select>
+          </label>
+
           <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 6, cursor: 'pointer', height: '44px' }}>
             <input
               type="checkbox"
@@ -289,6 +304,9 @@ export default function LaporanMatriksPage() {
                   </th>
                 ))}
                 <th className="tt2" rowSpan={3}>TOTAL BIAYA</th>
+                <th className="tt2" rowSpan={3}>PEMANGKASAN</th>
+                <th className="tt2" rowSpan={3}>SETELAH PEMANGKASAN</th>
+                <th className="tt2" rowSpan={3}>SUSUT {activeYear}</th>
               </tr>
 
               {/* Header Baris 2: Nama COA (.cn), Subtotal Kelompok (.tt2) */}
@@ -319,7 +337,14 @@ export default function LaporanMatriksPage() {
                 {columns.map((grp) => (
                   <GroupGrandTotalCells key={`gt_${grp.group_id || grp.group}`} grp={grp} grandTotal={grandTotal} />
                 ))}
-                <td className="tt">Rp {formatRupiah(grandTotal.total || 0)}</td>
+                <td className="tt">Rp {formatRupiah(grandTotal.total_submitted ?? grandTotal.total ?? 0)}</td>
+                <td className="tot" style={{ color: (grandTotal.cut_total || 0) > 0 ? '#8A1F1B' : undefined }}>
+                  {(grandTotal.cut_total || 0) > 0 ? `−${formatRupiah(grandTotal.cut_total)}` : '0'}
+                </td>
+                <td className="tt">Rp {formatRupiah(grandTotal.total_net ?? grandTotal.total ?? 0)}</td>
+                <td className="tot">
+                  {(grandTotal.depreciation_total || 0) > 0 ? formatRupiah(grandTotal.depreciation_total) : '0'}
+                </td>
               </tr>
             </tbody>
           </table>
@@ -327,7 +352,7 @@ export default function LaporanMatriksPage() {
       </div>
 
       <p style={{ margin: '12px 0 0', fontSize: 13, color: '#5E6070' }}>
-        Kelompok COA mengikuti Jenis COA di master data. Klasifikasi unit menjadi atribut unit kerja.
+        Kelompok COA mengikuti Jenis COA di master data. Nama kelompok mengikuti sheet BIAYA CN. PEMANGKASAN = selisih nilai diajukan dan nilai disetujui oleh Manager atau Akuntansi (ditampilkan negatif). SUSUT {activeYear} = penyusutan investasi tahun RKAP, informasi tambahan yang tidak dijumlahkan ke TOTAL BIAYA. Klasifikasi unit (Penunjang Intermediate, Pusat Laba) menjadi atribut unit.
       </p>
     </>
   );
@@ -385,7 +410,14 @@ function CompanyMatrixRows({ comp, columns }) {
             />
           );
         })}
-        <td className="tt">Rp {formatRupiah(comp.subtotal?.total || 0)}</td>
+        <td className="tt">Rp {formatRupiah(comp.subtotal?.total_submitted ?? comp.subtotal?.total ?? 0)}</td>
+        <td className="tot" style={{ color: (comp.subtotal?.cut_total || 0) > 0 ? '#8A1F1B' : undefined }}>
+          {(comp.subtotal?.cut_total || 0) > 0 ? `−${formatRupiah(comp.subtotal.cut_total)}` : '0'}
+        </td>
+        <td className="tt">Rp {formatRupiah(comp.subtotal?.total_net ?? comp.subtotal?.total ?? 0)}</td>
+        <td className="tot">
+          {(comp.subtotal?.depreciation_total || 0) > 0 ? formatRupiah(comp.subtotal.depreciation_total) : '0'}
+        </td>
       </tr>
     </>
   );
@@ -418,7 +450,14 @@ function InstalasiMatrixRows({ comp, inst, columns }) {
             );
           })}
 
-          <td className="tt">Rp {formatRupiah(unit.total || 0)}</td>
+          <td className="tt">Rp {formatRupiah(unit.total_submitted ?? unit.total ?? 0)}</td>
+          <td className={(unit.cut_total || 0) > 0 ? 'n' : 'n z'} style={{ color: (unit.cut_total || 0) > 0 ? '#8A1F1B' : undefined }}>
+            {(unit.cut_total || 0) > 0 ? `−${formatRupiah(unit.cut_total)}` : '0'}
+          </td>
+          <td className="tt">Rp {formatRupiah(unit.total_net ?? unit.total ?? 0)}</td>
+          <td className={(unit.depreciation_total || 0) > 0 ? 'n' : 'n z'}>
+            {(unit.depreciation_total || 0) > 0 ? formatRupiah(unit.depreciation_total) : '0'}
+          </td>
         </tr>
       ))}
 
@@ -442,7 +481,14 @@ function InstalasiMatrixRows({ comp, inst, columns }) {
           );
         })}
 
-        <td className="gb gt">Rp {formatRupiah(inst.subtotal?.total || 0)}</td>
+        <td className="gb gt">Rp {formatRupiah(inst.subtotal?.total_submitted ?? inst.subtotal?.total ?? 0)}</td>
+        <td className="gb" style={{ color: (inst.subtotal?.cut_total || 0) > 0 ? '#8A1F1B' : undefined }}>
+          {(inst.subtotal?.cut_total || 0) > 0 ? `−${formatRupiah(inst.subtotal.cut_total)}` : '0'}
+        </td>
+        <td className="gb gt">Rp {formatRupiah(inst.subtotal?.total_net ?? inst.subtotal?.total ?? 0)}</td>
+        <td className="gb">
+          {(inst.subtotal?.depreciation_total || 0) > 0 ? formatRupiah(inst.subtotal.depreciation_total) : '0'}
+        </td>
       </tr>
     </>
   );

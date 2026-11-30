@@ -64,6 +64,25 @@ export const workflowApi = {
     const res = await api.delete(`/line-comments/${commentId}`);
     return res.data;
   },
+
+  // Pemangkasan Anggaran per Baris (Fase 5b)
+  cutBudgetLine: async (docId, lineType, lineId, { approved_amount, reason }) => {
+    const res = await api.put(`/budget-docs/${docId}/lines/${lineType}/${lineId}/cut`, {
+      approved_amount,
+      reason,
+    });
+    return res.data;
+  },
+
+  cancelCutBudgetLine: async (docId, lineType, lineId) => {
+    const res = await api.delete(`/budget-docs/${docId}/lines/${lineType}/${lineId}/cut`);
+    return res.data;
+  },
+
+  getDocCuts: async (docId) => {
+    const res = await api.get(`/budget-docs/${docId}/cuts`);
+    return res.data;
+  },
 };
 
 export default workflowApi;

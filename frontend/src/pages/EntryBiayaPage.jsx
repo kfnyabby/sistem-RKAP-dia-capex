@@ -407,6 +407,19 @@ export default function EntryBiayaPage() {
     }, 0);
   }, [lines, lineQtys]);
 
+  const totalCutAmount = useMemo(() => {
+    return lines.reduce((sum, l) => {
+      if (l.approved_amount !== null && l.approved_amount !== undefined) {
+        const q = lineQtys[l.id] !== undefined ? parseInt(lineQtys[l.id], 10) || 0 : l.qty;
+        const sub = (l.price || 0) * q;
+        return sum + Math.max(0, sub - Number(l.approved_amount));
+      }
+      return sum;
+    }, 0);
+  }, [lines, lineQtys]);
+
+  const totalEffectiveAmount = totalDocAmount - totalCutAmount;
+
   const activeUnitObj = unitsData.find(
     (u) => String(u.unit_id || u.id) === String(selectedUnitId)
   );
@@ -750,6 +763,11 @@ export default function EntryBiayaPage() {
                       <td>
                         <b>{line.item_name}</b>
                         {line.item_code && <div className="lb">{line.item_code}</div>}
+                        {line.approved_amount !== null && line.approved_amount !== undefined && (
+                          <div style={{ marginTop: '4px' }}>
+                            <Chip variant="wn">Dipangkas</Chip>
+                          </div>
+                        )}
                       </td>
                       <td>{line.uom}</td>
                       <td className="r">{formatRupiah(line.price)}</td>
@@ -771,7 +789,37 @@ export default function EntryBiayaPage() {
                           }}
                         />
                       </td>
-                      <td className="r font-bold">{formatRupiah(subtotal)}</td>
+                      <td className="r">
+                        {line.approved_amount !== null && line.approved_amount !== undefined ? (
+                          <div>
+                            <div style={{ textDecoration: 'line-through', color: '#8A1F1B', fontSize: 11 }}>
+                              Rp {formatRupiah(subtotal)}
+                            </div>
+                            <div style={{ fontWeight: 700, color: '#14532D', fontSize: 13 }}>
+                              Rp {formatRupiah(line.approved_amount)}
+                            </div>
+                            <div style={{ fontSize: 11, color: '#8A1F1B', fontWeight: 500 }}>
+                              Potongan: −Rp {formatRupiah(Math.max(0, subtotal - Number(line.approved_amount)))}
+                            </div>
+                            {line.cut_reason && (
+                              <div
+                                style={{
+                                  fontSize: 10,
+                                  color: '#5E6070',
+                                  fontStyle: 'italic',
+                                  marginTop: '2px',
+                                  maxWidth: '180px',
+                                  marginLeft: 'auto',
+                                }}
+                              >
+                                &ldquo;{line.cut_reason}&rdquo; {line.cut_by_name ? `(${line.cut_by_name})` : ''}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="font-bold">{formatRupiah(subtotal)}</div>
+                        )}
+                      </td>
                       <td>
                         <b>{line.coa_code}</b> {line.coa_name}
                         <div className="lb">Jenis: {line.group_name || 'Biaya Operasional'}</div>
@@ -802,10 +850,16 @@ export default function EntryBiayaPage() {
               <tfoot>
                 <tr style={{ backgroundColor: '#FAF7F2', fontWeight: 'bold' }}>
                   <td colSpan="6" style={{ textAlign: 'right', padding: '12px 8px' }}>
-                    TOTAL ANGGARAN BIAYA UNIT:
+                    <div>TOTAL USULAN DIAJUKAN:</div>
+                    {totalCutAmount > 0 && <div style={{ color: '#8A1F1B' }}>TOTAL PEMANGKASAN:</div>}
+                    <div style={{ color: '#14532D' }}>TOTAL DISETUJUI (EFEKTIF):</div>
                   </td>
-                  <td className="r" style={{ padding: '12px 8px', fontSize: '15px', color: '#14532D' }}>
-                    Rp {formatRupiah(totalDocAmount)}
+                  <td className="r" style={{ padding: '12px 8px' }}>
+                    <div style={{ fontSize: '13px' }}>Rp {formatRupiah(totalDocAmount)}</div>
+                    {totalCutAmount > 0 && (
+                      <div style={{ color: '#8A1F1B', fontSize: '13px' }}>−Rp {formatRupiah(totalCutAmount)}</div>
+                    )}
+                    <div style={{ fontSize: '15px', color: '#14532D' }}>Rp {formatRupiah(totalEffectiveAmount)}</div>
                   </td>
                   <td colSpan={isReadOnly ? 1 : 2}></td>
                 </tr>
