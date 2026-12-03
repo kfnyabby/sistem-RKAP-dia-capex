@@ -70,19 +70,43 @@ export default function DashboardPage() {
   }, [periodsQuery.data]);
 
   // Cari ID Perusahaan dan Periode yang sesuai secara dinamis (Aturan B9)
+  const effectiveCompanyCode = useMemo(() => {
+    const userCompanies = user?.companies || [];
+    if (userCompanies.length === 0) return companyCode;
+    const matched = userCompanies.find(
+      (c) => String(c.code || '').toUpperCase() === String(companyCode).toUpperCase()
+    );
+    return matched ? matched.code : userCompanies[0].code;
+  }, [user, companyCode]);
+
   const targetCompany = useMemo(() => {
-    return companies.find((c) => c.code === companyCode) || companies[0] || null;
-  }, [companies, companyCode]);
+    return (
+      companies.find(
+        (c) => String(c.code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
+      ) ||
+      companies[0] ||
+      null
+    );
+  }, [companies, effectiveCompanyCode]);
 
   const targetPeriod = useMemo(() => {
     if (!periods || periods.length === 0) return null;
-    const byYear = periods.find((p) => String(p.year) === String(periodYear));
-    return byYear || periods[0];
-  }, [periods, periodYear]);
+    return (
+      periods.find(
+        (p) =>
+          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase() &&
+          String(p.year) === String(periodYear)
+      ) ||
+      periods.find(
+        (p) => String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
+      ) ||
+      periods.find((p) => String(p.year) === String(periodYear)) ||
+      periods[0]
+    );
+  }, [periods, effectiveCompanyCode, periodYear]);
 
-  const companyId = targetCompany?.id || 1;
-  const periodId = targetPeriod?.id || 1;
-  const activeYear = targetPeriod ? String(targetPeriod.year) : periodYear;
+  const companyId = targetCompany?.id || null;
+  const periodId = targetPeriod?.id || null;
 
   // 3. Query Ringkasan Dashboard (Summary)
   const summaryQuery = useQuery({
@@ -95,6 +119,7 @@ export default function DashboardPage() {
       return data || null;
     },
     enabled: Boolean(companyId && periodId),
+    refetchOnMount: 'always',
   });
 
   // 4. Query Progres Pengisian Unit (Progress)
@@ -108,6 +133,7 @@ export default function DashboardPage() {
       return data || null;
     },
     enabled: Boolean(companyId && periodId),
+    refetchOnMount: 'always',
   });
 
   // 5. Query RKAP vs Realisasi per COA (Budget vs Realization)
@@ -122,6 +148,7 @@ export default function DashboardPage() {
       return Array.isArray(data) ? data : (data?.data || []);
     },
     enabled: Boolean(companyId && periodId),
+    refetchOnMount: 'always',
   });
 
   const summary = summaryQuery.data;
@@ -167,7 +194,6 @@ export default function DashboardPage() {
     <>
       <PageHeader
         title={pageTitle}
-        chips={<Chip variant="nt">{companyCode} · RKAP {activeYear}</Chip>}
         onCompanyChange={(c) => {
           setCompanyCode(c);
           localStorage.setItem('rkap_selected_company', c);

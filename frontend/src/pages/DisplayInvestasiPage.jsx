@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../auth/AuthContext';
 import budgetApi from '../api/budget.api';
 import investmentApi from '../api/investment.api';
 import masterApi from '../api/master.api';
@@ -34,6 +35,7 @@ function formatMonth(m) {
 }
 
 export default function DisplayInvestasiPage() {
+  const { user } = useAuth();
   // 1. Konteks Periode & Perusahaan Aktif
   const [page, setPage] = useState(1);
   const perPage = 20;
@@ -44,6 +46,18 @@ export default function DisplayInvestasiPage() {
   const [selectedCompany, setSelectedCompany] = useState(() => {
     return localStorage.getItem('rkap_selected_company') || 'CN';
   });
+
+  const effectiveCompanyCode = useMemo(() => {
+    const companies = user?.companies || [];
+    if (companies.length === 0) return selectedCompany;
+    const matched = companies.find(
+      (c) => String(c.code || '').toUpperCase() === String(selectedCompany).toUpperCase()
+    );
+    return matched ? matched.code : companies[0].code;
+  }, [user, selectedCompany]);
+
+  const currentUserId = user?.user_id || user?.id;
+  const userRole = (user?.role || '').toLowerCase();
 
   useEffect(() => {
     const handleContextChange = (e) => {
@@ -66,9 +80,20 @@ export default function DisplayInvestasiPage() {
 
   const activePeriodObj = useMemo(() => {
     const list = periodsQuery.data || [];
-    const matched = list.find((p) => String(p.year) === String(selectedPeriodYear));
-    return matched || list[0] || null;
-  }, [periodsQuery.data, selectedPeriodYear]);
+    if (list.length === 0) return null;
+    return (
+      list.find(
+        (p) =>
+          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase() &&
+          String(p.year) === String(selectedPeriodYear)
+      ) ||
+      list.find(
+        (p) => String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
+      ) ||
+      list.find((p) => String(p.year) === String(selectedPeriodYear)) ||
+      list[0]
+    );
+  }, [periodsQuery.data, effectiveCompanyCode, selectedPeriodYear]);
 
   // 3. State Filter
   const [unitFilter, setUnitFilter] = useState('');
@@ -108,11 +133,15 @@ export default function DisplayInvestasiPage() {
 
   // 4. Load Master References
   const unitsQuery = useQuery({
-    queryKey: ['units', selectedCompany],
+    queryKey: ['units', currentUserId, userRole, effectiveCompanyCode],
     queryFn: async () => {
-      const res = await masterApi.getUnits({ company_code: selectedCompany });
+      const res = await masterApi.getUnits({
+        is_active: true,
+        company_code: effectiveCompanyCode,
+      });
       return Array.isArray(res) ? res : res?.data || [];
     },
+    enabled: !!user,
   });
   const units = unitsQuery.data || [];
 
@@ -138,6 +167,7 @@ export default function DisplayInvestasiPage() {
   const investmentLinesQuery = useQuery({
     queryKey: [
       'display-investment-lines',
+      effectiveCompanyCode,
       activePeriodObj?.id,
       unitFilter,
       docStatusFilter,
@@ -150,6 +180,7 @@ export default function DisplayInvestasiPage() {
     queryFn: async () => {
       if (!activePeriodObj?.id) return { data: [], meta: { total: 0, total_pages: 0 }, totals: {} };
       const params = {
+        company_code: effectiveCompanyCode,
         period_id: activePeriodObj.id,
         page,
         per_page: perPage,
@@ -163,6 +194,7 @@ export default function DisplayInvestasiPage() {
       return await investmentApi.listCrossUnitLines(params);
     },
     enabled: !!activePeriodObj?.id,
+    refetchOnMount: 'always',
   });
 
   const lines = investmentLinesQuery.data?.data || [];
@@ -183,7 +215,7 @@ export default function DisplayInvestasiPage() {
   const handleExportExcel = async () => {
     try {
       setIsExporting(true);
-      const params = {};
+      const params = { company_code: effectiveCompanyCode };
       if (activePeriodObj?.id) params.period_id = activePeriodObj.id;
       if (unitFilter) params.unit_id = unitFilter;
       if (docStatusFilter && docStatusFilter !== 'ALL') params.doc_status = docStatusFilter;
@@ -237,7 +269,18 @@ export default function DisplayInvestasiPage() {
 
   return (
     <>
-      <PageHeader title="Display · Anggaran Investasi" />
+      <PageHeader
+        title="Display · Anggaran Investasi"
+        onCompanyChange={(code) => {
+          setSelectedCompany(code);
+          setUnitFilter('');
+          setPage(1);
+        }}
+        onPeriodChange={(yr) => {
+          setSelectedPeriodYear(String(yr));
+          setPage(1);
+        }}
+      />
       <DisplaySubNav />
 
       {/* Banner Informasi Sesuai Mockup */}
