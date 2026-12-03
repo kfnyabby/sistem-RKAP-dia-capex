@@ -396,6 +396,7 @@ export default function EntryBiayaPage() {
       alert('Dokumen anggaran biaya berhasil diajukan ke Manager.');
       queryClient.invalidateQueries({ queryKey: ['budgetDocActive'] });
       queryClient.invalidateQueries({ queryKey: ['docAccess', docId] });
+      queryClient.invalidateQueries({ queryKey: ['review-queue'] });
     },
     onError: (err) => {
       alert(err.response?.data?.message || 'Gagal mengajukan dokumen ke Manager.');

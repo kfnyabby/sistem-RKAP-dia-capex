@@ -36,12 +36,28 @@ export default function ValidasiPage() {
   const isManager = user?.role === 'manager';
   const isPic = user?.role === 'pic';
   const canModify = isAkuntansi || isManager;
+  const currentUserId = user?.user_id || user?.id;
 
-  // Filters
+  // Filters & Konteks Header
+  const [selectedCompanyCode, setSelectedCompanyCode] = useState(() => {
+    return localStorage.getItem('rkap_selected_company') || 'CN';
+  });
+  const [selectedPeriodYear, setSelectedPeriodYear] = useState(() => {
+    return localStorage.getItem('rkap_selected_period') || '2027';
+  });
   const [selectedPeriodId, setSelectedPeriodId] = useState('');
   const [typeFilter, setTypeFilter] = useState(''); // '' (Semua) | 'BIAYA' | 'INVESTASI'
   const [statusFilter, setStatusFilter] = useState('DIAJUKAN'); // 'DIAJUKAN' | 'DISETUJUI' | 'FINAL' | 'DIKEMBALIKAN' | 'ALL'
   const [searchQuery, setSearchQuery] = useState('');
+
+  const effectiveCompanyCode = useMemo(() => {
+    const companies = user?.companies || [];
+    if (companies.length === 0) return selectedCompanyCode;
+    const matched = companies.find(
+      (c) => String(c.code || '').toUpperCase() === String(selectedCompanyCode).toUpperCase()
+    );
+    return matched ? matched.code : companies[0].code;
+  }, [user, selectedCompanyCode]);
 
   // Selected document for right panel
   const [selectedDocId, setSelectedDocId] = useState(null);
@@ -60,12 +76,33 @@ export default function ValidasiPage() {
     queryKey: ['periods'],
     queryFn: async () => {
       const data = await budgetApi.getPeriods();
-      return data || [];
+      return Array.isArray(data) ? data : (data?.data || []);
     },
   });
 
-  const periods = periodsQuery.data || [];
-  const currentPeriodId = selectedPeriodId || (periods.length > 0 ? String(periods[0].id) : '');
+  const periods = useMemo(() => {
+    const raw = periodsQuery.data;
+    return Array.isArray(raw) ? raw : (raw?.data || []);
+  }, [periodsQuery.data]);
+
+  const currentPeriodId = useMemo(() => {
+    if (periods.length === 0) return '';
+    if (selectedPeriodId && periods.some((p) => String(p.id) === String(selectedPeriodId))) {
+      return String(selectedPeriodId);
+    }
+    const targetPeriod =
+      periods.find(
+        (p) =>
+          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase() &&
+          String(p.year) === String(selectedPeriodYear)
+      ) ||
+      periods.find(
+        (p) => String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
+      ) ||
+      periods.find((p) => String(p.year) === String(selectedPeriodYear)) ||
+      periods[0];
+    return targetPeriod ? String(targetPeriod.id) : '';
+  }, [periods, selectedPeriodId, effectiveCompanyCode, selectedPeriodYear]);
 
   // 2. Load Review Queue
   const queueQuery = useQuery({
@@ -107,7 +144,11 @@ export default function ValidasiPage() {
     return filteredDocs[0];
   }, [filteredDocs, selectedDocId]);
 
-  const isSelfSubmitted = activeDoc?.submitted_by === user?.id;
+  const isSelfSubmitted = Boolean(
+    activeDoc?.submitted_by &&
+      currentUserId &&
+      Number(activeDoc.submitted_by) === Number(currentUserId)
+  );
 
   // Mutations
   const approveMutation = useMutation({
@@ -261,21 +302,37 @@ export default function ValidasiPage() {
     <>
       <PageHeader
         title="Proses · Antrian Validasi"
+        onCompanyChange={(code) => {
+          setSelectedCompanyCode(code);
+          setSelectedPeriodId('');
+          setSelectedDocId(null);
+          setSelectedBulkDocIds([]);
+        }}
+        onPeriodChange={(yr) => {
+          setSelectedPeriodYear(String(yr));
+          setSelectedPeriodId('');
+          setSelectedDocId(null);
+          setSelectedBulkDocIds([]);
+        }}
         chips={<Chip variant="nt">{userChipText}</Chip>}
       />
 
       {/* Filter Bar */}
       <div className="card" style={{ padding: '12px 16px', marginBottom: 16 }}>
         <div className="row" style={{ alignItems: 'flex-end' }}>
-          <label style={{ minWidth: 150 }}>
+          <label style={{ minWidth: 180 }}>
             Periode RKAP
             <select
               value={currentPeriodId}
-              onChange={(e) => setSelectedPeriodId(e.target.value)}
+              onChange={(e) => {
+                setSelectedPeriodId(e.target.value);
+                setSelectedDocId(null);
+                setSelectedBulkDocIds([]);
+              }}
             >
               {periods.map((p) => (
                 <option key={p.id} value={String(p.id)}>
-                  Tahun {p.year} ({p.status})
+                  {p.company_code ? `${p.company_code} — ` : ''}Tahun {p.year} ({p.status})
                 </option>
               ))}
             </select>
@@ -411,7 +468,11 @@ export default function ValidasiPage() {
               </thead>
               <tbody>
                 {filteredDocs.map((doc, idx) => {
-                  const isSelf = doc.submitted_by === user?.id;
+                  const isSelf = Boolean(
+                    doc.submitted_by &&
+                      currentUserId &&
+                      Number(doc.submitted_by) === Number(currentUserId)
+                  );
                   const isSelected = activeDoc?.id === doc.id;
                   const isChecked = selectedBulkDocIds.includes(doc.id);
 

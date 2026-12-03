@@ -477,6 +477,7 @@ export default function EntryInvestasiPage() {
       alert('Dokumen usulan belanja modal investasi berhasil diajukan ke Manager.');
       queryClient.invalidateQueries({ queryKey: ['investDocActive'] });
       queryClient.invalidateQueries({ queryKey: ['docAccess', docId] });
+      queryClient.invalidateQueries({ queryKey: ['review-queue'] });
     },
     onError: (err) => {
       alert(err.response?.data?.message || 'Gagal mengajukan dokumen ke Manager.');

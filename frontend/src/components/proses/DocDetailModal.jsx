@@ -49,7 +49,12 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
 
   const isExpense = doc?.type === 'BIAYA';
   const lineType = isExpense ? 'expense' : 'investment';
-  const isSelfSubmitted = doc?.submitted_by === user?.id;
+  const currentUserId = user?.user_id || user?.id;
+  const isSelfSubmitted = Boolean(
+    doc?.submitted_by &&
+      currentUserId &&
+      Number(doc.submitted_by) === Number(currentUserId)
+  );
   const isAkuntansi = user?.role === 'akuntansi';
   const isManager = user?.role === 'manager';
   const canModify = isAkuntansi || isManager;
@@ -689,12 +694,14 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                                     display: 'flex',
                                     flexDirection: 'column',
                                     gap: 4,
+                                    whiteSpace: 'pre-wrap',
+                                    wordBreak: 'break-word',
                                   }}
                                 >
-                                  <div><b>Spesifikasi:</b> {line.specification || '—'}</div>
-                                  <div><b>Urgensi & Dampak:</b> {line.urgency_reason || '—'}</div>
-                                  <div><b>Program Kerja:</b> {line.work_program || '—'}</div>
-                                  <div><b>Lokasi:</b> {line.target_location || '—'}</div>
+                                  <div><b>Strategi objektif:</b> {line.strategic_objective || '—'}</div>
+                                  <div><b>Counter measure (KPI):</b> {line.kpi || '—'}</div>
+                                  <div><b>Program kerja / inisiatif strategis:</b> {line.work_program || '—'}</div>
+                                  <div><b>Strategic action:</b> {line.strategic_action || '—'}</div>
                                 </div>
                               </details>
                               {isCut && (
@@ -746,8 +753,8 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                             </td>
                             <td style={{ textAlign: 'center' }}>Bln {line.plan_month || 1}</td>
                             <td style={{ textAlign: 'center' }}>
-                              <Chip variant={line.priority === 'HIGH' ? 'bd' : line.priority === 'MEDIUM' ? 'wn' : 'ok'}>
-                                {line.priority || 'NORMAL'}
+                              <Chip variant="nt">
+                                {line.priority_name || line.priority || '—'}
                               </Chip>
                             </td>
                             <td style={{ textAlign: 'center' }}>
