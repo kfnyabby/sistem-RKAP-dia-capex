@@ -34,12 +34,29 @@ export default function LaptopPcPage() {
   const navigate = useNavigate();
 
   // State Filter
+  const [selectedCompanyCode, setSelectedCompanyCode] = useState(() => {
+    return localStorage.getItem('rkap_selected_company') || 'CN';
+  });
   const [selectedUnitId, setSelectedUnitId] = useState('');
   const [selectedPriorityId, setSelectedPriorityId] = useState('');
-  const [selectedPeriodYear, setSelectedPeriodYear] = useState('2027');
+  const [selectedPeriodYear, setSelectedPeriodYear] = useState(() => {
+    return localStorage.getItem('rkap_selected_period') || '2027';
+  });
 
   // 1. Otorisasi Peran: Hanya Akuntansi & Manager
   const isAuthorized = user?.role === 'akuntansi' || user?.role === 'manager';
+
+  const effectiveCompanyCode = useMemo(() => {
+    const companies = user?.companies || [];
+    if (companies.length === 0) return selectedCompanyCode;
+    const matched = companies.find(
+      (c) => String(c.code || '').toUpperCase() === String(selectedCompanyCode).toUpperCase()
+    );
+    return matched ? matched.code : companies[0].code;
+  }, [user, selectedCompanyCode]);
+
+  const currentUserId = user?.user_id || user?.id;
+  const userRole = (user?.role || '').toLowerCase();
 
   // 2. Ambil Daftar Periode
   const { data: periodsData = [] } = useQuery({
@@ -51,25 +68,41 @@ export default function LaptopPcPage() {
     enabled: isAuthorized,
   });
 
+  const companyPeriods = useMemo(() => {
+    if (!periodsData || periodsData.length === 0) return [];
+    const matched = periodsData.filter(
+      (p) => String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
+    );
+    return matched.length > 0 ? matched : periodsData;
+  }, [periodsData, effectiveCompanyCode]);
+
   const selectedPeriod = useMemo(() => {
     if (!periodsData || periodsData.length === 0) return null;
     return (
+      periodsData.find(
+        (p) =>
+          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase() &&
+          String(p.year) === String(selectedPeriodYear)
+      ) ||
+      periodsData.find(
+        (p) => String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
+      ) ||
       periodsData.find((p) => String(p.year) === String(selectedPeriodYear)) ||
       periodsData[0]
     );
-  }, [periodsData, selectedPeriodYear]);
+  }, [periodsData, effectiveCompanyCode, selectedPeriodYear]);
 
-  // 3. Ambil Daftar Unit untuk Filter
+  // 3. Ambil Daftar Unit untuk Filter (sesuai PT aktif & penugasan server)
   const { data: unitsData = [] } = useQuery({
-    queryKey: ['units', user?.id],
+    queryKey: ['units', currentUserId, userRole, effectiveCompanyCode],
     queryFn: async () => {
-      if (user?.role === 'akuntansi') {
-        const res = await masterApi.getUnits({ is_active: true });
-        return Array.isArray(res) ? res : (res?.data || []);
-      }
-      return user?.units || [];
+      const res = await masterApi.getUnits({
+        is_active: true,
+        company_code: effectiveCompanyCode,
+      });
+      return Array.isArray(res) ? res : (res?.data || []);
     },
-    enabled: isAuthorized,
+    enabled: isAuthorized && !!user,
   });
 
   // 4. Ambil Daftar Prioritas
@@ -91,12 +124,16 @@ export default function LaptopPcPage() {
   } = useQuery({
     queryKey: [
       'laptopPcCrossUnit',
+      effectiveCompanyCode,
       selectedPeriod?.id,
       selectedUnitId,
       selectedPriorityId,
     ],
     queryFn: async () => {
-      const params = { is_laptop_pc: true };
+      const params = {
+        is_laptop_pc: true,
+        company_code: effectiveCompanyCode,
+      };
       if (selectedPeriod?.id) params.period_id = selectedPeriod.id;
       if (selectedUnitId) params.unit_id = selectedUnitId;
       if (selectedPriorityId) params.priority_id = selectedPriorityId;
@@ -205,6 +242,11 @@ export default function LaptopPcPage() {
       {/* 1. Header F0 */}
       <PageHeader
         title="Entry · Investasi: Laptop & PC"
+        onCompanyChange={(code) => {
+          setSelectedCompanyCode(code);
+          setSelectedUnitId('');
+        }}
+        onPeriodChange={(yr) => setSelectedPeriodYear(String(yr))}
         chips={
           <>
             <Chip variant="nt">Jenis: PC/Laptop</Chip>
@@ -261,7 +303,7 @@ export default function LaptopPcPage() {
             value={selectedPeriodYear}
             onChange={(e) => setSelectedPeriodYear(e.target.value)}
           >
-            {periodsData.map((p) => (
+            {companyPeriods.map((p) => (
               <option key={p.id} value={String(p.year)}>
                 {p.name || `RKAP ${p.year}`}
               </option>

@@ -343,6 +343,7 @@ export default function EntryInvestasiPage() {
       resetForm();
       queryClient.invalidateQueries({ queryKey: ['investmentLines', docId] });
       queryClient.invalidateQueries({ queryKey: ['investDocActive'] });
+      queryClient.invalidateQueries({ queryKey: ['laptopPcCrossUnit'] });
     },
     onError: (err) => {
       setSaveStatus('error');
@@ -445,6 +446,7 @@ export default function EntryInvestasiPage() {
       setFormSuccess('Baris investasi berhasil dihapus.');
       queryClient.invalidateQueries({ queryKey: ['investmentLines', docId] });
       queryClient.invalidateQueries({ queryKey: ['investDocActive'] });
+      queryClient.invalidateQueries({ queryKey: ['laptopPcCrossUnit'] });
     },
     onError: (err) => {
       alert(err.response?.data?.message || 'Gagal menghapus baris investasi.');
