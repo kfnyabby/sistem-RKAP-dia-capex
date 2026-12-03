@@ -29,17 +29,22 @@ const importItems = async (fileBuffer, filename = 'Master_Barang.xlsx', options 
     throw err;
   }
 
-  // Validasi Perusahaan (ID dicari dari tabel companies)
-  const companyRes = await db.query(
-    'SELECT id, code, name FROM companies WHERE UPPER(code) = UPPER($1)',
-    [String(company_code).trim()]
-  );
+  // Validasi Perusahaan (ID dicari dari tabel companies; mendukung 'ALL' untuk CN & CNH sekaligus)
+  const normalizedCompanyCode = String(company_code || 'CN').trim().toUpperCase();
+  const isAllCompanies = normalizedCompanyCode === 'ALL';
+  const companyRes = isAllCompanies
+    ? await db.query('SELECT id, code, name FROM companies ORDER BY id ASC')
+    : await db.query(
+        'SELECT id, code, name FROM companies WHERE UPPER(code) = UPPER($1)',
+        [normalizedCompanyCode]
+      );
   if (companyRes.rows.length === 0) {
     const err = new Error(`Perusahaan dengan kode '${company_code}' tidak ditemukan`);
     err.status = 422;
     throw err;
   }
-  const company = companyRes.rows[0];
+  const targetCompanies = companyRes.rows;
+  const targetCompanyIds = targetCompanies.map((c) => c.id);
 
   // Cari worksheet MASTER_BARANG atau worksheet pertama
   let sheet = workbook.worksheets.find((ws) =>
@@ -96,14 +101,14 @@ const importItems = async (fileBuffer, filename = 'Master_Barang.xlsx', options 
     existingNameMap.set(String(item.name).trim().toLowerCase(), item);
   });
 
-  // Siapkan map harga barang eksisting untuk perusahaan terkait
+  // Siapkan map harga barang eksisting untuk perusahaan target
   const existingPricesRes = await db.query(
-    'SELECT item_id, price FROM item_prices WHERE company_id = $1',
-    [company.id]
+    'SELECT item_id, company_id, price FROM item_prices WHERE company_id = ANY($1::int[])',
+    [targetCompanyIds]
   );
   const existingPriceMap = new Map();
   existingPricesRes.rows.forEach((p) => {
-    existingPriceMap.set(p.item_id, Number(p.price));
+    existingPriceMap.set(`${p.item_id}_${p.company_id}`, Number(p.price));
   });
 
   let totalRead = 0;
@@ -190,22 +195,31 @@ const importItems = async (fileBuffer, filename = 'Master_Barang.xlsx', options 
     let isNew = !existing;
     let oldPrice = null;
     let willPriceChange = false;
+    const companyPriceChanges = [];
 
     if (existing) {
       matchedExisting++;
       if (coaId && existing.coa_id && existing.coa_id !== coaId) {
         coaChanged++;
       }
-      if (existingPriceMap.has(existing.id)) {
-        oldPrice = existingPriceMap.get(existing.id);
-        if (oldPrice !== hppNum) {
+      for (const comp of targetCompanies) {
+        const priceKey = `${existing.id}_${comp.id}`;
+        if (existingPriceMap.has(priceKey)) {
+          const compOldPrice = existingPriceMap.get(priceKey);
+          if (compOldPrice !== hppNum) {
+            companyPriceChanges.push({ company_id: comp.id, old_price: compOldPrice });
+            willPriceChange = true;
+            pricesToUpdate++;
+          }
+        } else if (hppNum > 0) {
+          // Barang lama tapi belum pernah punya harga di perusahaan ini
+          companyPriceChanges.push({ company_id: comp.id, old_price: 0 });
           willPriceChange = true;
           pricesToUpdate++;
         }
-      } else if (hppNum > 0) {
-        // Barang lama tapi belum pernah punya harga di perusahaan ini
-        willPriceChange = true;
-        pricesToUpdate++;
+      }
+      if (companyPriceChanges.length > 0) {
+        oldPrice = companyPriceChanges[0].old_price;
       }
     } else {
       newItems++;
@@ -229,6 +243,7 @@ const importItems = async (fileBuffer, filename = 'Master_Barang.xlsx', options 
       is_new: isNew,
       old_price: oldPrice,
       will_price_change: willPriceChange,
+      company_price_changes: companyPriceChanges,
     };
 
     parsedRows.push(itemRecord);
@@ -267,31 +282,35 @@ const importItems = async (fileBuffer, filename = 'Master_Barang.xlsx', options 
           client
         );
 
-        // Update harga:
+        // Update harga untuk seluruh perusahaan target:
         // 1. Barang baru: SELALU simpan harga dan catat history (old_price = 0)
         if (row.is_new) {
-          await itemRepository.upsertPrice(savedItem.id, company.id, row.price, actorId, client);
-          await itemRepository.recordPriceHistory(
-            savedItem.id,
-            company.id,
-            0,
-            row.price,
-            'import',
-            actorId,
-            client
-          );
-        } else if (update_prices && row.will_price_change) {
-          // 2. Barang lama: hanya simpan jika update_prices = true dan harga berubah
-          await itemRepository.upsertPrice(savedItem.id, company.id, row.price, actorId, client);
-          await itemRepository.recordPriceHistory(
-            savedItem.id,
-            company.id,
-            row.old_price ?? 0,
-            row.price,
-            'import',
-            actorId,
-            client
-          );
+          for (const comp of targetCompanies) {
+            await itemRepository.upsertPrice(savedItem.id, comp.id, row.price, actorId, client);
+            await itemRepository.recordPriceHistory(
+              savedItem.id,
+              comp.id,
+              0,
+              row.price,
+              'import',
+              actorId,
+              client
+            );
+          }
+        } else if (update_prices && row.company_price_changes.length > 0) {
+          // 2. Barang lama: hanya simpan jika update_prices = true dan harga pada perusahaan terkait berubah/belum ada
+          for (const change of row.company_price_changes) {
+            await itemRepository.upsertPrice(savedItem.id, change.company_id, row.price, actorId, client);
+            await itemRepository.recordPriceHistory(
+              savedItem.id,
+              change.company_id,
+              change.old_price,
+              row.price,
+              'import',
+              actorId,
+              client
+            );
+          }
         }
       }
 
@@ -307,7 +326,11 @@ const importItems = async (fileBuffer, filename = 'Master_Barang.xlsx', options 
           hpp_zero: summary.hpp_zero,
           missing_coa: summary.missing_coa,
           unknown_coa: summary.unknown_coa,
-          raw_summary: summary,
+          raw_summary: {
+            ...summary,
+            company_code: normalizedCompanyCode,
+            target_companies: targetCompanies.map((c) => c.code),
+          },
           created_by: actorId,
         },
         client
@@ -319,7 +342,12 @@ const importItems = async (fileBuffer, filename = 'Master_Barang.xlsx', options 
         null,
         'import_items',
         null,
-        { filename, ...summary },
+        {
+          filename,
+          company_code: normalizedCompanyCode,
+          target_companies: targetCompanies.map((c) => c.code),
+          ...summary,
+        },
         client
       );
 

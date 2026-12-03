@@ -240,15 +240,19 @@ export default function MasterImportDialog({ isOpen, onClose, type = 'items', on
 
               {isItems && (
                 <div className="row" style={{ alignItems: 'flex-end' }}>
-                  <label style={{ flex: 1, minWidth: '160px' }}>
+                  <label style={{ flex: 1, minWidth: '180px' }}>
                     Entitas Perusahaan Target HPP
                     <select
                       value={companyCode}
-                      onChange={(e) => setCompanyCode(e.target.value)}
+                      onChange={(e) => {
+                        setCompanyCode(e.target.value);
+                        setDryRunResult(null);
+                      }}
                       disabled={loading}
                     >
                       <option value="CN">PT CN (Rumah Sakit)</option>
                       <option value="CNH">PT CNH (Klinik & Holding)</option>
+                      <option value="ALL">PT CN &amp; PT CNH (Sekaligus)</option>
                     </select>
                   </label>
 
@@ -256,7 +260,10 @@ export default function MasterImportDialog({ isOpen, onClose, type = 'items', on
                     <input
                       type="checkbox"
                       checked={updatePrices}
-                      onChange={(e) => setUpdatePrices(e.target.checked)}
+                      onChange={(e) => {
+                        setUpdatePrices(e.target.checked);
+                        setDryRunResult(null);
+                      }}
                       disabled={loading}
                       style={{ minHeight: 'auto', width: '16px', height: '16px', margin: 0 }}
                     />
