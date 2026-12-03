@@ -1,6 +1,8 @@
 // Centralized error handler middleware
-// eslint-disable-next-line no-unused-vars
 const errorHandler = (err, req, res, next) => {
+  if (res.headersSent) {
+    return next(err);
+  }
   let status = err.status || err.statusCode || 500;
   let message = err.message || 'Terjadi kesalahan pada server';
 

@@ -30,11 +30,14 @@ export default function LoginPage() {
           : typeof err.response?.data === 'string'
             ? err.response.data
             : null;
+      const status = err.response?.status;
       const msg =
         serverMsg ||
-        (err.response?.status === 500
-          ? 'Terjadi kendala koneksi server backend atau database (HTTP 500). Periksa pengaturan lingkungan server.'
-          : err.message || 'Login gagal. Periksa email dan kata sandi Anda.');
+        (status === 502 || status === 503 || status === 504
+          ? `Server backend tidak dapat dijangkau (HTTP ${status}). Pastikan server backend sedang berjalan atau muat ulang beberapa saat lagi.`
+          : status === 500
+            ? 'Terjadi kendala koneksi server backend atau database (HTTP 500). Periksa pengaturan lingkungan server.'
+            : err.message || 'Login gagal. Periksa email dan kata sandi Anda.');
       setError(msg);
     } finally {
       setIsSubmitting(false);

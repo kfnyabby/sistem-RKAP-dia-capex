@@ -5,6 +5,7 @@ import PageHeader from '../components/common/PageHeader';
 import Chip from '../components/common/Chip';
 import PengaturanSubNav from '../components/pengaturan/PengaturanSubNav';
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal';
+import BulkDeleteModal from '../components/common/BulkDeleteModal';
 import masterApi from '../api/master.api';
 import MasterImportDialog from '../components/master/MasterImportDialog';
 import ItemPriceHistoryModal from '../components/master/ItemPriceHistoryModal';
@@ -77,6 +78,74 @@ export default function PengaturanMasterPage() {
   const [coaGroupModal, setCoaGroupModal] = useState({ open: false, group: null });
   const [coaModal, setCoaModal] = useState({ open: false, coa: null });
   const [unitModal, setUnitModal] = useState({ open: false, unit: null });
+
+  // Multi-select & Bulk Delete State (khusus Akuntansi)
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkDeleteModal, setBulkDeleteModal] = useState({
+    open: false,
+    entity: 'items',
+    entityLabel: 'Barang',
+    mode: 'selected', // 'selected' | 'all'
+    ids: [],
+    totalCount: 0,
+  });
+
+  const checkboxStyle = {
+    width: '16px',
+    height: '16px',
+    minHeight: 'auto',
+    padding: 0,
+    margin: 0,
+    cursor: 'pointer',
+    verticalAlign: 'middle',
+  };
+
+  const handleTabChange = (nextTab) => {
+    setActiveTab(nextTab);
+    setSelectedIds([]);
+  };
+
+  const toggleSelectOne = (id) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectVisible = (visibleIds) => {
+    if (visibleIds.length === 0) return;
+    const allSelected = visibleIds.every((id) => selectedIds.includes(id));
+    if (allSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+    }
+  };
+
+  const openBulkDelete = (entity, entityLabel, mode, visibleIds = [], totalCount = 0) => {
+    const idsToUse =
+      mode === 'selected'
+        ? selectedIds.filter((id) => visibleIds.includes(id))
+        : [];
+    setBulkDeleteModal({
+      open: true,
+      entity,
+      entityLabel,
+      mode,
+      ids: idsToUse,
+      totalCount,
+    });
+  };
+
+  const handleBulkDeleteSuccess = () => {
+    setSelectedIds([]);
+    queryClient.invalidateQueries({ queryKey: ['items'] });
+    queryClient.invalidateQueries({ queryKey: ['coas'] });
+    queryClient.invalidateQueries({ queryKey: ['coaGroups'] });
+    queryClient.invalidateQueries({ queryKey: ['investmentCategories'] });
+    queryClient.invalidateQueries({ queryKey: ['units'] });
+    queryClient.invalidateQueries({ queryKey: ['qualityReport'] });
+    queryClient.invalidateQueries({ queryKey: ['references'] });
+  };
 
   // Delete Modal State
   const [deleteModal, setDeleteModal] = useState({
@@ -306,7 +375,7 @@ export default function PengaturanMasterPage() {
       <div className="row" style={{ marginBottom: '8px' }}>
         <button
           type="button"
-          onClick={() => setActiveTab('barang')}
+          onClick={() => handleTabChange('barang')}
           className={`chip ${activeTab === 'barang' ? 'ok' : 'nt'}`}
           style={{ padding: '10px 16px', border: 0, cursor: 'pointer', font: 'inherit' }}
         >
@@ -314,7 +383,7 @@ export default function PengaturanMasterPage() {
         </button>
         <button
           type="button"
-          onClick={() => setActiveTab('coa')}
+          onClick={() => handleTabChange('coa')}
           className={`chip ${activeTab === 'coa' ? 'ok' : 'nt'}`}
           style={{ padding: '10px 16px', border: 0, cursor: 'pointer', font: 'inherit' }}
         >
@@ -322,7 +391,7 @@ export default function PengaturanMasterPage() {
         </button>
         <button
           type="button"
-          onClick={() => setActiveTab('kategori_biaya')}
+          onClick={() => handleTabChange('kategori_biaya')}
           className={`chip ${activeTab === 'kategori_biaya' ? 'ok' : 'nt'}`}
           style={{ padding: '10px 16px', border: 0, cursor: 'pointer', font: 'inherit' }}
         >
@@ -330,7 +399,7 @@ export default function PengaturanMasterPage() {
         </button>
         <button
           type="button"
-          onClick={() => setActiveTab('kategori_investasi')}
+          onClick={() => handleTabChange('kategori_investasi')}
           className={`chip ${activeTab === 'kategori_investasi' ? 'ok' : 'nt'}`}
           style={{ padding: '10px 16px', border: 0, cursor: 'pointer', font: 'inherit' }}
         >
@@ -338,7 +407,7 @@ export default function PengaturanMasterPage() {
         </button>
         <button
           type="button"
-          onClick={() => setActiveTab('unit')}
+          onClick={() => handleTabChange('unit')}
           className={`chip ${activeTab === 'unit' ? 'ok' : 'nt'}`}
           style={{ padding: '10px 16px', border: 0, cursor: 'pointer', font: 'inherit' }}
         >
@@ -346,7 +415,7 @@ export default function PengaturanMasterPage() {
         </button>
         <button
           type="button"
-          onClick={() => setActiveTab('referensi')}
+          onClick={() => handleTabChange('referensi')}
           className={`chip ${activeTab === 'referensi' ? 'ok' : 'nt'}`}
           style={{ padding: '10px 16px', border: 0, cursor: 'pointer', font: 'inherit' }}
         >
@@ -545,15 +614,80 @@ export default function PengaturanMasterPage() {
                 >
                   Tambah barang
                 </button>
+
+                <button
+                  type="button"
+                  className="btn b3"
+                  disabled={totalItems === 0}
+                  onClick={() => openBulkDelete('items', 'Barang', 'all', [], totalItems)}
+                  title="Hapus seluruh master barang (seluruh halaman)"
+                >
+                  Hapus Semua
+                </button>
               </>
             )}
           </div>
+
+          {/* Bar Aksi Pilihan Massal Barang */}
+          {isAkuntansi && (() => {
+            const visibleIds = items.map((it) => it.id);
+            const selectedVisibleCount = selectedIds.filter((id) => visibleIds.includes(id)).length;
+            if (selectedVisibleCount === 0) return null;
+            return (
+              <div
+                className="card"
+                style={{
+                  background: '#FDF2F1',
+                  borderColor: '#E59B96',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                  padding: '10px 16px',
+                }}
+              >
+                <span style={{ fontSize: '13px', color: '#8A1F1B', fontWeight: 600 }}>
+                  {selectedVisibleCount} barang dipilih di halaman ini
+                </span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className="btn b2"
+                    onClick={() => setSelectedIds([])}
+                    style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px' }}
+                  >
+                    Batal pilih
+                  </button>
+                  <button
+                    type="button"
+                    className="btn b3"
+                    onClick={() => openBulkDelete('items', 'Barang', 'selected', visibleIds, totalItems)}
+                    style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px', background: '#8A1F1B', color: '#fff' }}
+                  >
+                    Hapus Terpilih ({selectedVisibleCount})
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Tabel Barang Bernomor dengan Paginasi dari Server */}
           <div className="card sc" style={{ padding: 0 }}>
             <table>
               <thead>
                 <tr>
+                  {isAkuntansi && (
+                    <th style={{ width: '36px', textAlign: 'center' }}>
+                      <input
+                        type="checkbox"
+                        style={checkboxStyle}
+                        aria-label="Pilih semua barang di halaman ini"
+                        checked={items.length > 0 && items.every((it) => selectedIds.includes(it.id))}
+                        onChange={() => toggleSelectVisible(items.map((it) => it.id))}
+                      />
+                    </th>
+                  )}
                   <th style={{ width: '40px' }}>No.</th>
                   <th>ID</th>
                   <th>Kode produk</th>
@@ -570,13 +704,13 @@ export default function PengaturanMasterPage() {
               <tbody>
                 {loadingItems ? (
                   <tr>
-                    <td colSpan={isAkuntansi ? 11 : 10} style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}>
+                    <td colSpan={isAkuntansi ? 12 : 10} style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}>
                       Memuat katalog data barang...
                     </td>
                   </tr>
                 ) : items.length === 0 ? (
                   <tr>
-                    <td colSpan={isAkuntansi ? 11 : 10} style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}>
+                    <td colSpan={isAkuntansi ? 12 : 10} style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}>
                       Tidak ada barang yang sesuai dengan filter pencarian.
                     </td>
                   </tr>
@@ -585,6 +719,17 @@ export default function PengaturanMasterPage() {
                     const rowNum = (itemPage - 1) * itemLimit + idx + 1;
                     return (
                       <tr key={item.id}>
+                        {isAkuntansi && (
+                          <td style={{ textAlign: 'center' }}>
+                            <input
+                              type="checkbox"
+                              style={checkboxStyle}
+                              aria-label={`Pilih ${item.name}`}
+                              checked={selectedIds.includes(item.id)}
+                              onChange={() => toggleSelectOne(item.id)}
+                            />
+                          </td>
+                        )}
                         <td>{rowNum}</td>
                         <td style={{ fontWeight: 600 }}>{item.code}</td>
                         <td>{item.product_code || '—'}</td>
@@ -653,6 +798,7 @@ export default function PengaturanMasterPage() {
                   onChange={(e) => {
                     setItemLimit(Number(e.target.value));
                     setItemPage(1);
+                    setSelectedIds([]);
                   }}
                   style={{ minHeight: '36px', padding: '4px 8px' }}
                 >
@@ -666,7 +812,10 @@ export default function PengaturanMasterPage() {
                 type="button"
                 className="btn b2"
                 disabled={itemPage <= 1 || loadingItems}
-                onClick={() => setItemPage((p) => Math.max(1, p - 1))}
+                onClick={() => {
+                  setItemPage((p) => Math.max(1, p - 1));
+                  setSelectedIds([]);
+                }}
                 style={{ minHeight: '36px', padding: '0 12px' }}
               >
                 &larr; Sebelumnya
@@ -680,7 +829,10 @@ export default function PengaturanMasterPage() {
                 type="button"
                 className="btn b2"
                 disabled={itemPage >= totalPages || loadingItems}
-                onClick={() => setItemPage((p) => Math.min(totalPages, p + 1))}
+                onClick={() => {
+                  setItemPage((p) => Math.min(totalPages, p + 1));
+                  setSelectedIds([]);
+                }}
                 style={{ minHeight: '36px', padding: '0 12px' }}
               >
                 Selanjutnya &rarr;
@@ -756,14 +908,78 @@ export default function PengaturanMasterPage() {
                 >
                   Tambah COA
                 </button>
+
+                <button
+                  type="button"
+                  className="btn b3"
+                  disabled={coaList.length === 0}
+                  onClick={() => openBulkDelete('coas', 'Akun COA', 'all', [], coaList.length)}
+                  title="Hapus seluruh akun COA"
+                >
+                  Hapus Semua
+                </button>
               </>
             )}
           </div>
+
+          {isAkuntansi && (() => {
+            const visibleIds = filteredCoas.map((c) => c.id);
+            const selectedVisibleCount = selectedIds.filter((id) => visibleIds.includes(id)).length;
+            if (selectedVisibleCount === 0) return null;
+            return (
+              <div
+                className="card"
+                style={{
+                  background: '#FDF2F1',
+                  borderColor: '#E59B96',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                  padding: '10px 16px',
+                }}
+              >
+                <span style={{ fontSize: '13px', color: '#8A1F1B', fontWeight: 600 }}>
+                  {selectedVisibleCount} akun COA dipilih
+                </span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className="btn b2"
+                    onClick={() => setSelectedIds([])}
+                    style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px' }}
+                  >
+                    Batal pilih
+                  </button>
+                  <button
+                    type="button"
+                    className="btn b3"
+                    onClick={() => openBulkDelete('coas', 'Akun COA', 'selected', visibleIds, coaList.length)}
+                    style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px', background: '#8A1F1B', color: '#fff' }}
+                  >
+                    Hapus Terpilih ({selectedVisibleCount})
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="card sc" style={{ padding: 0 }}>
             <table>
               <thead>
                 <tr>
+                  {isAkuntansi && (
+                    <th style={{ width: '36px', textAlign: 'center' }}>
+                      <input
+                        type="checkbox"
+                        style={checkboxStyle}
+                        aria-label="Pilih semua COA yang tampil"
+                        checked={filteredCoas.length > 0 && filteredCoas.every((c) => selectedIds.includes(c.id))}
+                        onChange={() => toggleSelectVisible(filteredCoas.map((c) => c.id))}
+                      />
+                    </th>
+                  )}
                   <th style={{ width: '40px' }}>No.</th>
                   <th>Kode COA</th>
                   <th>Nama Akun</th>
@@ -776,13 +992,24 @@ export default function PengaturanMasterPage() {
               <tbody>
                 {filteredCoas.length === 0 ? (
                   <tr>
-                    <td colSpan={isAkuntansi ? 7 : 6} style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
+                    <td colSpan={isAkuntansi ? 8 : 6} style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
                       Tidak ada akun COA yang terdaftar sesuai filter.
                     </td>
                   </tr>
                 ) : (
                   filteredCoas.map((coa, idx) => (
                     <tr key={coa.id}>
+                      {isAkuntansi && (
+                        <td style={{ textAlign: 'center' }}>
+                          <input
+                            type="checkbox"
+                            style={checkboxStyle}
+                            aria-label={`Pilih ${coa.code} ${coa.name}`}
+                            checked={selectedIds.includes(coa.id)}
+                            onChange={() => toggleSelectOne(coa.id)}
+                          />
+                        </td>
+                      )}
                       <td>{idx + 1}</td>
                       <td style={{ fontWeight: 600 }}>{coa.code}</td>
                       <td>{coa.name}</td>
@@ -860,13 +1087,76 @@ export default function PengaturanMasterPage() {
                     >
                       Tambah kategori biaya
                     </button>
+                    <button
+                      type="button"
+                      className="btn b3"
+                      disabled={coaGroups.length === 0}
+                      onClick={() => openBulkDelete('coa-groups', 'Kategori Biaya', 'all', [], coaGroups.length)}
+                      title="Hapus seluruh kategori biaya"
+                    >
+                      Hapus Semua
+                    </button>
                   </>
                 )}
               </div>
             </div>
+            {isAkuntansi && (() => {
+              const visibleIds = coaGroups.map((g) => g.id).filter(Boolean);
+              const selectedVisibleCount = selectedIds.filter((id) => visibleIds.includes(id)).length;
+              if (selectedVisibleCount === 0) return null;
+              return (
+                <div
+                  style={{
+                    margin: '8px 16px',
+                    padding: '10px 14px',
+                    borderRadius: '6px',
+                    background: '#FDF2F1',
+                    border: '1px solid #E59B96',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '10px',
+                  }}
+                >
+                  <span style={{ fontSize: '13px', color: '#8A1F1B', fontWeight: 600 }}>
+                    {selectedVisibleCount} kategori biaya dipilih
+                  </span>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      className="btn b2"
+                      onClick={() => setSelectedIds([])}
+                      style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px' }}
+                    >
+                      Batal pilih
+                    </button>
+                    <button
+                      type="button"
+                      className="btn b3"
+                      onClick={() => openBulkDelete('coa-groups', 'Kategori Biaya', 'selected', visibleIds, coaGroups.length)}
+                      style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px', background: '#8A1F1B', color: '#fff' }}
+                    >
+                      Hapus Terpilih ({selectedVisibleCount})
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
             <table>
               <thead>
                 <tr>
+                  {isAkuntansi && (
+                    <th style={{ width: '36px', textAlign: 'center' }}>
+                      <input
+                        type="checkbox"
+                        style={checkboxStyle}
+                        aria-label="Pilih semua kategori biaya"
+                        checked={coaGroups.length > 0 && coaGroups.every((g) => selectedIds.includes(g.id))}
+                        onChange={() => toggleSelectVisible(coaGroups.map((g) => g.id).filter(Boolean))}
+                      />
+                    </th>
+                  )}
                   <th style={{ width: '40px' }}>No.</th>
                   <th>Kode</th>
                   <th>Kelompok</th>
@@ -877,13 +1167,24 @@ export default function PengaturanMasterPage() {
               <tbody>
                 {coaGroups.length === 0 ? (
                   <tr>
-                    <td colSpan={isAkuntansi ? 5 : 4} style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
+                    <td colSpan={isAkuntansi ? 6 : 4} style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
                       Belum ada kelompok biaya yang terdaftar.
                     </td>
                   </tr>
                 ) : (
                   coaGroups.map((grp, idx) => (
                     <tr key={grp.id || idx}>
+                      {isAkuntansi && (
+                        <td style={{ textAlign: 'center' }}>
+                          <input
+                            type="checkbox"
+                            style={checkboxStyle}
+                            aria-label={`Pilih ${grp.code} ${grp.name}`}
+                            checked={selectedIds.includes(grp.id)}
+                            onChange={() => toggleSelectOne(grp.id)}
+                          />
+                        </td>
+                      )}
                       <td>{idx + 1}</td>
                       <td style={{ fontWeight: 600 }}>{grp.code}</td>
                       <td>{grp.name}</td>
@@ -954,13 +1255,95 @@ export default function PengaturanMasterPage() {
                     >
                       Tambah kategori investasi
                     </button>
+                    <button
+                      type="button"
+                      className="btn b3"
+                      disabled={investmentCategories.length === 0}
+                      onClick={() =>
+                        openBulkDelete(
+                          'investment-categories',
+                          'Kategori Investasi',
+                          'all',
+                          [],
+                          investmentCategories.length
+                        )
+                      }
+                      title="Hapus seluruh kategori investasi"
+                    >
+                      Hapus Semua
+                    </button>
                   </>
                 )}
               </div>
             </div>
+            {isAkuntansi && (() => {
+              const visibleIds = investmentCategories.map((c) => c.id);
+              const selectedVisibleCount = selectedIds.filter((id) => visibleIds.includes(id)).length;
+              if (selectedVisibleCount === 0) return null;
+              return (
+                <div
+                  style={{
+                    margin: '8px 16px',
+                    padding: '10px 14px',
+                    borderRadius: '6px',
+                    background: '#FDF2F1',
+                    border: '1px solid #E59B96',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '10px',
+                  }}
+                >
+                  <span style={{ fontSize: '13px', color: '#8A1F1B', fontWeight: 600 }}>
+                    {selectedVisibleCount} kategori investasi dipilih
+                  </span>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      className="btn b2"
+                      onClick={() => setSelectedIds([])}
+                      style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px' }}
+                    >
+                      Batal pilih
+                    </button>
+                    <button
+                      type="button"
+                      className="btn b3"
+                      onClick={() =>
+                        openBulkDelete(
+                          'investment-categories',
+                          'Kategori Investasi',
+                          'selected',
+                          visibleIds,
+                          investmentCategories.length
+                        )
+                      }
+                      style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px', background: '#8A1F1B', color: '#fff' }}
+                    >
+                      Hapus Terpilih ({selectedVisibleCount})
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
             <table>
               <thead>
                 <tr>
+                  {isAkuntansi && (
+                    <th style={{ width: '36px', textAlign: 'center' }}>
+                      <input
+                        type="checkbox"
+                        style={checkboxStyle}
+                        aria-label="Pilih semua kategori investasi"
+                        checked={
+                          investmentCategories.length > 0 &&
+                          investmentCategories.every((c) => selectedIds.includes(c.id))
+                        }
+                        onChange={() => toggleSelectVisible(investmentCategories.map((c) => c.id))}
+                      />
+                    </th>
+                  )}
                   <th style={{ width: '40px' }}>No.</th>
                   <th>Kategori investasi</th>
                   <th className="r">Masa manfaat (bulan)</th>
@@ -972,13 +1355,24 @@ export default function PengaturanMasterPage() {
               <tbody>
                 {investmentCategories.length === 0 ? (
                   <tr>
-                    <td colSpan={isAkuntansi ? 6 : 5} style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
+                    <td colSpan={isAkuntansi ? 7 : 5} style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
                       Belum ada kategori investasi yang terdaftar.
                     </td>
                   </tr>
                 ) : (
                   investmentCategories.map((cat, idx) => (
                     <tr key={cat.id}>
+                      {isAkuntansi && (
+                        <td style={{ textAlign: 'center' }}>
+                          <input
+                            type="checkbox"
+                            style={checkboxStyle}
+                            aria-label={`Pilih ${cat.name}`}
+                            checked={selectedIds.includes(cat.id)}
+                            onChange={() => toggleSelectOne(cat.id)}
+                          />
+                        </td>
+                      )}
                       <td>{idx + 1}</td>
                       <td style={{ fontWeight: 600 }}>{cat.name}</td>
                       <td className="r" style={{ fontWeight: 600 }}>{cat.useful_life_months}</td>
@@ -1085,14 +1479,78 @@ export default function PengaturanMasterPage() {
                 >
                   Tambah unit
                 </button>
+
+                <button
+                  type="button"
+                  className="btn b3"
+                  disabled={unitList.length === 0}
+                  onClick={() => openBulkDelete('units', 'Unit Kerja', 'all', [], unitList.length)}
+                  title="Hapus seluruh unit kerja"
+                >
+                  Hapus Semua
+                </button>
               </>
             )}
           </div>
+
+          {isAkuntansi && (() => {
+            const visibleIds = filteredUnits.map((u) => u.id);
+            const selectedVisibleCount = selectedIds.filter((id) => visibleIds.includes(id)).length;
+            if (selectedVisibleCount === 0) return null;
+            return (
+              <div
+                className="card"
+                style={{
+                  background: '#FDF2F1',
+                  borderColor: '#E59B96',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                  padding: '10px 16px',
+                }}
+              >
+                <span style={{ fontSize: '13px', color: '#8A1F1B', fontWeight: 600 }}>
+                  {selectedVisibleCount} unit kerja dipilih
+                </span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className="btn b2"
+                    onClick={() => setSelectedIds([])}
+                    style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px' }}
+                  >
+                    Batal pilih
+                  </button>
+                  <button
+                    type="button"
+                    className="btn b3"
+                    onClick={() => openBulkDelete('units', 'Unit Kerja', 'selected', visibleIds, unitList.length)}
+                    style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px', background: '#8A1F1B', color: '#fff' }}
+                  >
+                    Hapus Terpilih ({selectedVisibleCount})
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="card sc" style={{ padding: 0 }}>
             <table>
               <thead>
                 <tr>
+                  {isAkuntansi && (
+                    <th style={{ width: '36px', textAlign: 'center' }}>
+                      <input
+                        type="checkbox"
+                        style={checkboxStyle}
+                        aria-label="Pilih semua unit kerja yang tampil"
+                        checked={filteredUnits.length > 0 && filteredUnits.every((u) => selectedIds.includes(u.id))}
+                        onChange={() => toggleSelectVisible(filteredUnits.map((u) => u.id))}
+                      />
+                    </th>
+                  )}
                   <th style={{ width: '40px' }}>No.</th>
                   <th>Perusahaan</th>
                   <th>ID Draf</th>
@@ -1109,13 +1567,24 @@ export default function PengaturanMasterPage() {
               <tbody>
                 {filteredUnits.length === 0 ? (
                   <tr>
-                    <td colSpan={isAkuntansi ? 11 : 10} style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
+                    <td colSpan={isAkuntansi ? 12 : 10} style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
                       Tidak ada unit kerja yang sesuai dengan filter.
                     </td>
                   </tr>
                 ) : (
                   filteredUnits.map((u, idx) => (
                     <tr key={u.id}>
+                      {isAkuntansi && (
+                        <td style={{ textAlign: 'center' }}>
+                          <input
+                            type="checkbox"
+                            style={checkboxStyle}
+                            aria-label={`Pilih ${u.name}`}
+                            checked={selectedIds.includes(u.id)}
+                            onChange={() => toggleSelectOne(u.id)}
+                          />
+                        </td>
+                      )}
                       <td>{idx + 1}</td>
                       <td>
                         <span className={`chip ${u.company_code === 'CN' ? 'nt' : 'ok'}`}>
@@ -1336,6 +1805,29 @@ export default function PengaturanMasterPage() {
           queryClient.invalidateQueries({ queryKey: ['units'] });
         }}
       />
+
+      {/* Modal Konfirmasi Hapus Massal Master Data */}
+      {bulkDeleteModal.open && (
+        <BulkDeleteModal
+          isOpen={bulkDeleteModal.open}
+          onClose={() =>
+            setBulkDeleteModal({
+              open: false,
+              entity: 'items',
+              entityLabel: 'Barang',
+              mode: 'selected',
+              ids: [],
+              totalCount: 0,
+            })
+          }
+          entity={bulkDeleteModal.entity}
+          entityLabel={bulkDeleteModal.entityLabel}
+          mode={bulkDeleteModal.mode}
+          selectedIds={bulkDeleteModal.ids}
+          totalCount={bulkDeleteModal.totalCount}
+          onSuccess={handleBulkDeleteSuccess}
+        />
+      )}
 
       {/* Modal Konfirmasi Hapus Master Data */}
       <ConfirmDeleteModal

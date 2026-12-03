@@ -805,6 +805,273 @@ const deleteUnit = async (id, actorId) => {
   }
 };
 
+// --- BULK DELETE MASTER DATA (SET-BASED, SKIP REFERENCED, TRANSACTIONAL + AUDIT) ---
+const BULK_DELETE_CONFIG = {
+  items: {
+    table: 'items',
+    auditEntity: 'items',
+    auditAction: 'bulk_delete_items',
+    label: 'barang',
+    selectSql: (whereClause) => `
+      SELECT
+        i.id,
+        i.code,
+        i.name,
+        COALESCE(el.cnt, 0)::int AS expense_lines,
+        COALESCE(jl.cnt, 0)::int AS journal_lines,
+        COALESCE(nir.cnt, 0)::int AS new_item_requests
+      FROM items i
+      LEFT JOIN (SELECT item_id, COUNT(*)::int AS cnt FROM expense_lines GROUP BY item_id) el ON el.item_id = i.id
+      LEFT JOIN (SELECT item_id, COUNT(*)::int AS cnt FROM journal_lines WHERE item_id IS NOT NULL GROUP BY item_id) jl ON jl.item_id = i.id
+      LEFT JOIN (SELECT item_id, COUNT(*)::int AS cnt FROM new_item_requests WHERE item_id IS NOT NULL GROUP BY item_id) nir ON nir.item_id = i.id
+      ${whereClause ? `WHERE i.id = ANY($1::int[])` : ''}
+      ORDER BY i.id ASC
+    `,
+    buildReason: (row) => {
+      const details = [];
+      if (row.expense_lines > 0) details.push(`${row.expense_lines} baris anggaran biaya`);
+      if (row.journal_lines > 0) details.push(`${row.journal_lines} baris jurnal realisasi`);
+      if (row.new_item_requests > 0) details.push(`${row.new_item_requests} usulan barang baru`);
+      return details.length > 0 ? `masih digunakan (${details.join(', ')})` : null;
+    },
+  },
+  coas: {
+    table: 'coas',
+    auditEntity: 'coas',
+    auditAction: 'bulk_delete_coas',
+    label: 'akun COA',
+    selectSql: (whereClause) => `
+      SELECT
+        c.id,
+        c.code,
+        c.name,
+        COALESCE(it.cnt, 0)::int AS items,
+        COALESCE(il.cnt, 0)::int AS investment_lines,
+        COALESCE(ic.cnt, 0)::int AS categories,
+        COALESCE(jl.cnt, 0)::int AS journal_lines,
+        COALESCE(nir.cnt, 0)::int AS new_item_requests
+      FROM coas c
+      LEFT JOIN (
+        SELECT cid, COUNT(*)::int AS cnt FROM (
+          SELECT id, coa_id AS cid FROM items WHERE coa_id IS NOT NULL
+          UNION
+          SELECT id, inventory_coa_id AS cid FROM items WHERE inventory_coa_id IS NOT NULL
+        ) u GROUP BY cid
+      ) it ON it.cid = c.id
+      LEFT JOIN (SELECT coa_id, COUNT(*)::int AS cnt FROM investment_lines WHERE coa_id IS NOT NULL GROUP BY coa_id) il ON il.coa_id = c.id
+      LEFT JOIN (SELECT depreciation_coa_id, COUNT(*)::int AS cnt FROM investment_categories WHERE depreciation_coa_id IS NOT NULL GROUP BY depreciation_coa_id) ic ON ic.depreciation_coa_id = c.id
+      LEFT JOIN (SELECT coa_id, COUNT(*)::int AS cnt FROM journal_lines WHERE coa_id IS NOT NULL GROUP BY coa_id) jl ON jl.coa_id = c.id
+      LEFT JOIN (SELECT assigned_coa_id, COUNT(*)::int AS cnt FROM new_item_requests WHERE assigned_coa_id IS NOT NULL GROUP BY assigned_coa_id) nir ON nir.assigned_coa_id = c.id
+      ${whereClause ? `WHERE c.id = ANY($1::int[])` : ''}
+      ORDER BY c.id ASC
+    `,
+    buildReason: (row) => {
+      const details = [];
+      if (row.items > 0) details.push(`${row.items} master barang`);
+      if (row.investment_lines > 0) details.push(`${row.investment_lines} baris anggaran investasi`);
+      if (row.categories > 0) details.push(`${row.categories} kategori investasi`);
+      if (row.journal_lines > 0) details.push(`${row.journal_lines} baris jurnal realisasi`);
+      if (row.new_item_requests > 0) details.push(`${row.new_item_requests} usulan barang`);
+      return details.length > 0 ? `masih digunakan (${details.join(', ')})` : null;
+    },
+  },
+  'coa-groups': {
+    table: 'coa_groups',
+    auditEntity: 'coa_groups',
+    auditAction: 'bulk_delete_coa_groups',
+    label: 'kategori biaya',
+    selectSql: (whereClause) => `
+      SELECT
+        cg.id,
+        cg.code,
+        cg.name,
+        COALESCE(c.cnt, 0)::int AS coas
+      FROM coa_groups cg
+      LEFT JOIN (SELECT group_id, COUNT(*)::int AS cnt FROM coas WHERE group_id IS NOT NULL GROUP BY group_id) c ON c.group_id = cg.id
+      ${whereClause ? `WHERE cg.id = ANY($1::int[])` : ''}
+      ORDER BY cg.id ASC
+    `,
+    buildReason: (row) =>
+      row.coas > 0 ? `masih digunakan oleh ${row.coas} akun COA` : null,
+  },
+  'investment-categories': {
+    table: 'investment_categories',
+    auditEntity: 'investment_categories',
+    auditAction: 'bulk_delete_investment_categories',
+    label: 'kategori investasi',
+    selectSql: (whereClause) => `
+      SELECT
+        ic.id,
+        NULL::text AS code,
+        ic.name,
+        COALESCE(il.cnt, 0)::int AS investment_lines
+      FROM investment_categories ic
+      LEFT JOIN (SELECT category_id, COUNT(*)::int AS cnt FROM investment_lines WHERE category_id IS NOT NULL GROUP BY category_id) il ON il.category_id = ic.id
+      ${whereClause ? `WHERE ic.id = ANY($1::int[])` : ''}
+      ORDER BY ic.id ASC
+    `,
+    buildReason: (row) =>
+      row.investment_lines > 0 ? `masih digunakan pada ${row.investment_lines} baris anggaran investasi` : null,
+  },
+  units: {
+    table: 'units',
+    auditEntity: 'units',
+    auditAction: 'bulk_delete_units',
+    label: 'unit kerja',
+    selectSql: (whereClause) => `
+      SELECT
+        u.id,
+        u.code,
+        u.name,
+        COALESCE(bd.cnt, 0)::int AS budget_docs,
+        COALESCE(jl.cnt, 0)::int AS journal_lines,
+        COALESCE(uua.cnt, 0)::int AS user_units,
+        COALESCE(nir.cnt, 0)::int AS new_item_requests
+      FROM units u
+      LEFT JOIN (SELECT unit_id, COUNT(*)::int AS cnt FROM budget_docs GROUP BY unit_id) bd ON bd.unit_id = u.id
+      LEFT JOIN (SELECT unit_id, COUNT(*)::int AS cnt FROM journal_lines WHERE unit_id IS NOT NULL GROUP BY unit_id) jl ON jl.unit_id = u.id
+      LEFT JOIN (SELECT unit_id, COUNT(*)::int AS cnt FROM user_unit_access GROUP BY unit_id) uua ON uua.unit_id = u.id
+      LEFT JOIN (SELECT unit_id, COUNT(*)::int AS cnt FROM new_item_requests GROUP BY unit_id) nir ON nir.unit_id = u.id
+      ${whereClause ? `WHERE u.id = ANY($1::int[])` : ''}
+      ORDER BY u.id ASC
+    `,
+    buildReason: (row) => {
+      const details = [];
+      if (row.budget_docs > 0) details.push(`${row.budget_docs} dokumen anggaran`);
+      if (row.journal_lines > 0) details.push(`${row.journal_lines} baris jurnal realisasi`);
+      if (row.user_units > 0) details.push(`${row.user_units} penugasan pengguna`);
+      if (row.new_item_requests > 0) details.push(`${row.new_item_requests} usulan barang`);
+      return details.length > 0 ? `masih digunakan (${details.join(', ')})` : null;
+    },
+  },
+};
+
+const bulkDeleteMaster = async (entity, payload = {}, actorId) => {
+  const normEntity = String(entity || '').trim().toLowerCase();
+  const cfg = BULK_DELETE_CONFIG[normEntity];
+  if (!cfg) {
+    const error = new Error(
+      `Jenis master data '${entity}' tidak valid. Pilihan: items, coas, coa-groups, investment-categories, units.`
+    );
+    error.status = 400;
+    throw error;
+  }
+
+  const mode = String(payload?.mode || 'selected').trim().toLowerCase();
+  if (mode !== 'selected' && mode !== 'all') {
+    const error = new Error("Mode hapus harus bernilai 'selected' atau 'all'");
+    error.status = 422;
+    throw error;
+  }
+
+  let normalizedIds = [];
+  if (mode === 'selected') {
+    if (!Array.isArray(payload?.ids) || payload.ids.length === 0) {
+      const error = new Error(`Pilih minimal 1 ${cfg.label} yang akan dihapus`);
+      error.status = 422;
+      throw error;
+    }
+    normalizedIds = [
+      ...new Set(
+        payload.ids
+          .map((v) => parseInt(v, 10))
+          .filter((n) => Number.isInteger(n) && n > 0)
+      ),
+    ];
+    if (normalizedIds.length === 0) {
+      const error = new Error('Daftar ID yang dipilih tidak valid');
+      error.status = 422;
+      throw error;
+    }
+  } else {
+    const confirmText = String(payload?.confirm_text || '').trim();
+    if (confirmText !== 'HAPUS SEMUA') {
+      const error = new Error('Untuk menghapus semua data, ketik persis "HAPUS SEMUA" pada kolom konfirmasi');
+      error.status = 422;
+      throw error;
+    }
+  }
+
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const rowsRes =
+      mode === 'selected'
+        ? await client.query(cfg.selectSql(true), [normalizedIds])
+        : await client.query(cfg.selectSql(false));
+
+    const rows = rowsRes.rows || [];
+    const deletableIds = [];
+    const skipped = [];
+
+    for (const row of rows) {
+      const reason = cfg.buildReason(row);
+      if (reason) {
+        skipped.push({
+          id: row.id,
+          code: row.code || null,
+          name: row.name,
+          reason,
+        });
+      } else {
+        deletableIds.push(row.id);
+      }
+    }
+
+    let deletedCount = 0;
+    if (deletableIds.length > 0) {
+      const delRes = await client.query(
+        `DELETE FROM ${cfg.table} WHERE id = ANY($1::int[])`,
+        [deletableIds]
+      );
+      deletedCount = delRes.rowCount ?? deletableIds.length;
+
+      await auditService.log(
+        actorId,
+        cfg.auditEntity,
+        null,
+        cfg.auditAction,
+        null,
+        {
+          mode,
+          requested_count: rows.length,
+          deleted_count: deletedCount,
+          skipped_count: skipped.length,
+          deleted_ids_sample: deletableIds.slice(0, 200),
+        },
+        client
+      );
+    }
+
+    await client.query('COMMIT');
+
+    let message;
+    if (rows.length === 0) {
+      message = `Tidak ada data ${cfg.label} untuk dihapus.`;
+    } else if (deletedCount > 0 && skipped.length > 0) {
+      message = `${deletedCount} ${cfg.label} berhasil dihapus permanen, ${skipped.length} dilewati karena masih digunakan.`;
+    } else if (deletedCount > 0) {
+      message = `${deletedCount} ${cfg.label} berhasil dihapus permanen.`;
+    } else {
+      message = `Tidak ada ${cfg.label} yang dapat dihapus karena seluruh ${skipped.length} data masih digunakan.`;
+    }
+
+    return {
+      success: true,
+      message,
+      deleted_count: deletedCount,
+      skipped_count: skipped.length,
+      skipped: skipped.slice(0, 100),
+    };
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+};
+
 module.exports = {
   listItems,
   getItemDetail,
@@ -831,6 +1098,7 @@ module.exports = {
   createUnit,
   updateUnit,
   deleteUnit,
+  bulkDeleteMaster,
   getReferenceData,
 };
 

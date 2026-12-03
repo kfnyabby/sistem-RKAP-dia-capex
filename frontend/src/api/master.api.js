@@ -168,6 +168,12 @@ export const masterApi = {
     return res.data;
   },
 
+  // --- BULK DELETE MASTER DATA ---
+  bulkDelete: async (entity, payload) => {
+    const res = await api.post(`/master/${entity}/bulk-delete`, payload);
+    return res.data;
+  },
+
   // --- REFERENCE DATA ---
   getReferenceData: async () => {
     const res = await api.get('/reference-data');

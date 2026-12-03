@@ -77,6 +77,13 @@ router.post('/units', requireRole(['akuntansi']), masterController.createUnit);
 router.put('/units/:id', requireRole(['akuntansi']), masterController.updateUnit);
 router.delete('/units/:id', requireRole(['akuntansi']), masterController.deleteUnit);
 
+// --- BULK DELETE MASTER DATA (KHUSUS AKUNTANSI) ---
+router.post(
+  '/master/:entity/bulk-delete',
+  requireRole(['akuntansi']),
+  masterController.bulkDeleteMaster
+);
+
 // --- REFERENCE DATA ---
 router.get('/reference-data', masterController.getReferenceData);
 

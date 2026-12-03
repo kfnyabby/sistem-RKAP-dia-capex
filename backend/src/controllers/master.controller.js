@@ -274,6 +274,19 @@ const deleteUnit = async (req, res, next) => {
   }
 };
 
+const bulkDeleteMaster = async (req, res, next) => {
+  try {
+    const result = await masterDataService.bulkDeleteMaster(
+      req.params.entity,
+      req.body,
+      req.user.id
+    );
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getItems,
   getItemDetail,
@@ -301,6 +314,7 @@ module.exports = {
   createUnit,
   updateUnit,
   deleteUnit,
+  bulkDeleteMaster,
   getReferenceData,
 };
 
