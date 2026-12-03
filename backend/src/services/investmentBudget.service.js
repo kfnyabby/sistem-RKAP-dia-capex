@@ -10,6 +10,27 @@ function formatRupiah(num) {
   return new Intl.NumberFormat('id-ID').format(num);
 }
 
+function _validateInvestmentTextFields(textFields, maxLen) {
+  const validated = {};
+  for (const field of textFields) {
+    const trimmed = typeof field.val === 'string' ? field.val.trim() : '';
+    if (!trimmed) {
+      const error = new Error(`Isian ${field.label} wajib diisi.`);
+      error.statusCode = 422;
+      throw error;
+    }
+    if (trimmed.length > maxLen) {
+      const error = new Error(
+        `Isian ${field.label} melebihi batas maksimum ${maxLen} karakter (saat ini ${trimmed.length} karakter).`
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+    validated[field.key] = trimmed;
+  }
+  return validated;
+}
+
 const listInvestmentLines = async (docId, filters = {}, user) => {
   const doc = await budgetDocRepository.findById(docId, user);
   if (!doc) {
@@ -115,26 +136,19 @@ const createInvestmentLine = async (docId, payload, user) => {
     throw error;
   }
 
-  // 2. Validasi Batas Maksimal 4 Kotak Teks
+  // 2. Validasi Wajib & Batas Maksimal 4 Kotak Teks
   const rawMaxLen = await settingRepository.getSetting('investment_text_max_length', 300);
   const maxLen = parseInt(rawMaxLen, 10);
 
-  const textFields = [
-    { key: 'strategic_objective', label: 'Strategi Objektif', val: payload.strategic_objective },
-    { key: 'kpi', label: 'Counter Measure (KPI)', val: payload.kpi },
-    { key: 'work_program', label: 'Program Kerja / Inisiatif Strategis', val: payload.work_program },
-    { key: 'strategic_action', label: 'Strategic Action', val: payload.strategic_action },
-  ];
-
-  for (const field of textFields) {
-    if (field.val && field.val.trim().length > maxLen) {
-      const error = new Error(
-        `Isian ${field.label} melebihi batas maksimum ${maxLen} karakter (saat ini ${field.val.trim().length} karakter).`
-      );
-      error.statusCode = 400;
-      throw error;
-    }
-  }
+  const validatedTexts = _validateInvestmentTextFields(
+    [
+      { key: 'strategic_objective', label: 'Strategi Objektif', val: payload.strategic_objective },
+      { key: 'kpi', label: 'Counter Measure (KPI)', val: payload.kpi },
+      { key: 'work_program', label: 'Program Kerja / Inisiatif Strategis', val: payload.work_program },
+      { key: 'strategic_action', label: 'Strategic Action', val: payload.strategic_action },
+    ],
+    maxLen
+  );
 
   // 3. Otomasi COA & Masa Manfaat (BR-15)
   const usefulLifeMonths = parseInt(category.useful_life_months || 0, 10);
@@ -164,10 +178,10 @@ const createInvestmentLine = async (docId, payload, user) => {
         plan_month: planMonth,
         useful_life_months: usefulLifeMonths,
         depreciation_amount: depreciationAmount,
-        strategic_objective: payload.strategic_objective,
-        kpi: payload.kpi,
-        work_program: payload.work_program,
-        strategic_action: payload.strategic_action,
+        strategic_objective: validatedTexts.strategic_objective,
+        kpi: validatedTexts.kpi,
+        work_program: validatedTexts.work_program,
+        strategic_action: validatedTexts.strategic_action,
         note: payload.note,
         created_by: user.id,
       },
@@ -300,42 +314,35 @@ const updateInvestmentLine = async (lineId, payload, user) => {
     throw error;
   }
 
-  // 2. Validasi Batas Maksimal 4 Kotak Teks
+  // 2. Validasi Wajib & Batas Maksimal 4 Kotak Teks
   const rawMaxLen = await settingRepository.getSetting('investment_text_max_length', 300);
   const maxLen = parseInt(rawMaxLen, 10);
 
-  const textFields = [
-    {
-      key: 'strategic_objective',
-      label: 'Strategi Objektif',
-      val: payload.strategic_objective !== undefined ? payload.strategic_objective : currentLine.strategic_objective,
-    },
-    {
-      key: 'kpi',
-      label: 'Counter Measure (KPI)',
-      val: payload.kpi !== undefined ? payload.kpi : currentLine.kpi,
-    },
-    {
-      key: 'work_program',
-      label: 'Program Kerja / Inisiatif Strategis',
-      val: payload.work_program !== undefined ? payload.work_program : currentLine.work_program,
-    },
-    {
-      key: 'strategic_action',
-      label: 'Strategic Action',
-      val: payload.strategic_action !== undefined ? payload.strategic_action : currentLine.strategic_action,
-    },
-  ];
-
-  for (const field of textFields) {
-    if (field.val && field.val.trim().length > maxLen) {
-      const error = new Error(
-        `Isian ${field.label} melebihi batas maksimum ${maxLen} karakter (saat ini ${field.val.trim().length} karakter).`
-      );
-      error.statusCode = 400;
-      throw error;
-    }
-  }
+  const validatedTexts = _validateInvestmentTextFields(
+    [
+      {
+        key: 'strategic_objective',
+        label: 'Strategi Objektif',
+        val: payload.strategic_objective !== undefined ? payload.strategic_objective : currentLine.strategic_objective,
+      },
+      {
+        key: 'kpi',
+        label: 'Counter Measure (KPI)',
+        val: payload.kpi !== undefined ? payload.kpi : currentLine.kpi,
+      },
+      {
+        key: 'work_program',
+        label: 'Program Kerja / Inisiatif Strategis',
+        val: payload.work_program !== undefined ? payload.work_program : currentLine.work_program,
+      },
+      {
+        key: 'strategic_action',
+        label: 'Strategic Action',
+        val: payload.strategic_action !== undefined ? payload.strategic_action : currentLine.strategic_action,
+      },
+    ],
+    maxLen
+  );
 
   // 3. Otomasi COA & Masa Manfaat (BR-15)
   const usefulLifeMonths = parseInt(category.useful_life_months || 0, 10);
@@ -365,10 +372,10 @@ const updateInvestmentLine = async (lineId, payload, user) => {
         plan_month: planMonth,
         useful_life_months: usefulLifeMonths,
         depreciation_amount: depreciationAmount,
-        strategic_objective: payload.strategic_objective,
-        kpi: payload.kpi,
-        work_program: payload.work_program,
-        strategic_action: payload.strategic_action,
+        strategic_objective: validatedTexts.strategic_objective,
+        kpi: validatedTexts.kpi,
+        work_program: validatedTexts.work_program,
+        strategic_action: validatedTexts.strategic_action,
         note: payload.note,
       },
       client

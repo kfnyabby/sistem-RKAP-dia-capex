@@ -39,8 +39,15 @@ export default function EntryInvestasiPage() {
   const queryClient = useQueryClient();
 
   // State Konteks & Filter
+  const [selectedCompanyCode, setSelectedCompanyCode] = useState(() => {
+    return localStorage.getItem('rkap_selected_company') || 'CN';
+  });
   const [selectedUnitId, setSelectedUnitId] = useState('');
-  const [selectedPeriodYear, setSelectedPeriodYear] = useState('2027');
+  const [selectedPeriodYear, setSelectedPeriodYear] = useState(() => {
+    return localStorage.getItem('rkap_selected_period') || '2027';
+  });
+  const [startMonth, setStartMonth] = useState(1);
+  const [endMonth, setEndMonth] = useState(12);
 
   // State Form Isian
   const [editingLineId, setEditingLineId] = useState(null);
@@ -89,15 +96,32 @@ export default function EntryInvestasiPage() {
     return basis;
   }, [settingsData]);
 
-  // 2. Ambil Unit Pengguna
+  // 2. Ambil Unit Pengguna sesuai Perusahaan Aktif
+  const selectedCompanyId = useMemo(() => {
+    const fromUser = (user?.companies || []).find(
+      (c) => String(c.code || '').toUpperCase() === String(selectedCompanyCode).toUpperCase()
+    );
+    return fromUser?.company_id || fromUser?.id || null;
+  }, [user, selectedCompanyCode]);
+
   const { data: unitsData = [] } = useQuery({
-    queryKey: ['units', user?.id],
+    queryKey: ['units', user?.id, selectedCompanyCode, selectedCompanyId],
     queryFn: async () => {
       if (user?.role === 'akuntansi') {
-        const res = await masterApi.getUnits({ is_active: true });
-        return Array.isArray(res) ? res : (res?.data || []);
+        const params = { is_active: true };
+        if (selectedCompanyId) params.company_id = selectedCompanyId;
+        const res = await masterApi.getUnits(params);
+        const list = Array.isArray(res) ? res : (res?.data || []);
+        return list.filter(
+          (u) =>
+            !u.company_code ||
+            String(u.company_code).toUpperCase() === String(selectedCompanyCode).toUpperCase()
+        );
       }
-      return user?.units || [];
+      const userUnits = user?.units || [];
+      if (!selectedCompanyId) return userUnits;
+      const matched = userUnits.filter((u) => Number(u.company_id) === Number(selectedCompanyId));
+      return matched.length > 0 ? matched : userUnits;
     },
     enabled: !!user,
   });
@@ -121,10 +145,15 @@ export default function EntryInvestasiPage() {
   const selectedPeriod = useMemo(() => {
     if (!periodsData || periodsData.length === 0) return null;
     return (
+      periodsData.find(
+        (p) =>
+          String(p.company_code || '').toUpperCase() === String(selectedCompanyCode).toUpperCase() &&
+          String(p.year) === String(selectedPeriodYear)
+      ) ||
       periodsData.find((p) => String(p.year) === String(selectedPeriodYear)) ||
       periodsData[0]
     );
-  }, [periodsData, selectedPeriodYear]);
+  }, [periodsData, selectedCompanyCode, selectedPeriodYear]);
 
   // 4. Ambil Kategori Investasi (BR-15)
   const { data: categoriesData = [] } = useQuery({
@@ -236,46 +265,17 @@ export default function EntryInvestasiPage() {
     return investmentLinesData?.data || [];
   }, [investmentLinesData]);
 
-  // 10. Ambil Saran Teks yang Pernah Dipakai Unit Ini (Suggestion Chips)
-  const { data: suggestionsObjective = [] } = useQuery({
-    queryKey: ['suggestions', docId, 'strategic_objective'],
-    queryFn: async () => {
-      if (!docId) return [];
-      const res = await investmentApi.getSuggestions(docId, 'strategic_objective');
-      return res?.data || [];
-    },
-    enabled: !!docId,
-  });
+  const filteredLines = useMemo(() => {
+    return lines.filter((l) => {
+      const m = parseInt(l.plan_month, 10) || 1;
+      return m >= startMonth && m <= endMonth;
+    });
+  }, [lines, startMonth, endMonth]);
 
-  const { data: suggestionsKpi = [] } = useQuery({
-    queryKey: ['suggestions', docId, 'kpi'],
-    queryFn: async () => {
-      if (!docId) return [];
-      const res = await investmentApi.getSuggestions(docId, 'kpi');
-      return res?.data || [];
-    },
-    enabled: !!docId,
-  });
-
-  const { data: suggestionsWorkProgram = [] } = useQuery({
-    queryKey: ['suggestions', docId, 'work_program'],
-    queryFn: async () => {
-      if (!docId) return [];
-      const res = await investmentApi.getSuggestions(docId, 'work_program');
-      return res?.data || [];
-    },
-    enabled: !!docId,
-  });
-
-  const { data: suggestionsAction = [] } = useQuery({
-    queryKey: ['suggestions', docId, 'strategic_action'],
-    queryFn: async () => {
-      if (!docId) return [];
-      const res = await investmentApi.getSuggestions(docId, 'strategic_action');
-      return res?.data || [];
-    },
-    enabled: !!docId,
-  });
+  const startMonthObj = MONTHS.find((m) => m.value === startMonth);
+  const endMonthObj = MONTHS.find((m) => m.value === endMonth);
+  const isFullYearRange = startMonth === 1 && endMonth === 12;
+  const rangeSuffix = isFullYearRange ? '' : ` (${startMonthObj?.label}–${endMonthObj?.label})`;
 
   // Perhitungan Estimasi Penyusutan Form Baru (BR-16)
   const calculatedDepreciation = useMemo(() => {
@@ -346,7 +346,6 @@ export default function EntryInvestasiPage() {
       resetForm();
       queryClient.invalidateQueries({ queryKey: ['investmentLines', docId] });
       queryClient.invalidateQueries({ queryKey: ['investDocActive'] });
-      queryClient.invalidateQueries({ queryKey: ['suggestions', docId] });
     },
     onError: (err) => {
       setSaveStatus('error');
@@ -388,7 +387,23 @@ export default function EntryInvestasiPage() {
       return;
     }
 
-    // Validasi batas karakter teks
+    // Validasi wajib & batas karakter teks
+    if (!strategicObjective.trim()) {
+      setFormError('Strategi objektif wajib diisi.');
+      return;
+    }
+    if (!kpi.trim()) {
+      setFormError('Counter measure (KPI) wajib diisi.');
+      return;
+    }
+    if (!workProgram.trim()) {
+      setFormError('Program kerja / inisiatif strategis wajib diisi.');
+      return;
+    }
+    if (!strategicAction.trim()) {
+      setFormError('Strategic action wajib diisi.');
+      return;
+    }
     if (strategicObjective.trim().length > maxCharLen) {
       setFormError(`Strategi objektif melebihi batas ${maxCharLen} karakter.`);
       return;
@@ -424,26 +439,7 @@ export default function EntryInvestasiPage() {
     });
   };
 
-  // 12. Salin Teks dari Baris Sebelumnya
-  const handleCopyPrevious = async () => {
-    if (!docId) return;
-    try {
-      const res = await investmentApi.getLastLineText(docId);
-      if (res?.data) {
-        setStrategicObjective(res.data.strategic_objective || '');
-        setKpi(res.data.kpi || '');
-        setWorkProgram(res.data.work_program || '');
-        setStrategicAction(res.data.strategic_action || '');
-        setFormSuccess('Teks strategi berhasil disalin dari baris sebelumnya.');
-      } else {
-        alert('Belum ada baris investasi sebelumnya pada unit ini untuk disalin.');
-      }
-    } catch (err) {
-      alert(err.response?.data?.message || 'Gagal menyalin teks baris sebelumnya.');
-    }
-  };
-
-  // 13. Mutasi Hapus Baris Investasi
+  // 12. Mutasi Hapus Baris Investasi
   const deleteLineMutation = useMutation({
     mutationFn: async (lineId) => {
       return await investmentApi.deleteInvestmentLine(lineId);
@@ -505,15 +501,15 @@ export default function EntryInvestasiPage() {
     submitToManagerMutation.mutate();
   };
 
-  // Perhitungan Akumulasi Total
+  // Perhitungan Akumulasi Total sesuai rentang bulan terpilih
   const grandTotalAmount = useMemo(() => {
-    return lines.reduce((acc, l) => acc + (parseInt(l.amount, 10) || 0), 0);
-  }, [lines]);
+    return filteredLines.reduce((acc, l) => acc + (parseInt(l.amount, 10) || 0), 0);
+  }, [filteredLines]);
 
   const grandTotalSubmitted = grandTotalAmount;
 
   const grandTotalCut = useMemo(() => {
-    return lines.reduce(
+    return filteredLines.reduce(
       (acc, l) =>
         acc +
         (l.approved_amount !== null && l.approved_amount !== undefined
@@ -521,13 +517,13 @@ export default function EntryInvestasiPage() {
           : 0),
       0
     );
-  }, [lines]);
+  }, [filteredLines]);
 
   const grandTotalEffective = grandTotalSubmitted - grandTotalCut;
 
   const grandTotalDepreciation = useMemo(() => {
-    return lines.reduce((acc, l) => acc + (parseInt(l.depreciation_amount, 10) || 0), 0);
-  }, [lines]);
+    return filteredLines.reduce((acc, l) => acc + (parseInt(l.depreciation_amount, 10) || 0), 0);
+  }, [filteredLines]);
 
   const activeUnitObj = unitsData.find(
     (u) => String(u.unit_id || u.id) === String(selectedUnitId)
@@ -540,6 +536,11 @@ export default function EntryInvestasiPage() {
       {/* 1. Header Halaman F0 */}
       <PageHeader
         title="Entry · Anggaran Investasi"
+        onCompanyChange={(code) => {
+          setSelectedCompanyCode(code);
+          setSelectedUnitId('');
+        }}
+        onPeriodChange={(yr) => setSelectedPeriodYear(String(yr))}
         chips={
           <>
             {activeUnitObj && (
@@ -636,7 +637,7 @@ export default function EntryInvestasiPage() {
         )}
       </div>
 
-      {/* 5. Kontrol Pemilih Unit & Periode */}
+      {/* 5. Kontrol Pemilih Unit & Rentang Bulan */}
       <div className="row" style={{ alignItems: 'flex-end', gap: '12px' }}>
         {unitsData.length > 1 && (
           <label htmlFor="unit">
@@ -658,16 +659,39 @@ export default function EntryInvestasiPage() {
           </label>
         )}
 
-        <label htmlFor="per">
-          Periode
+        <label htmlFor="inv-start-month">
+          Dari bulan
           <select
-            id="per"
-            value={selectedPeriodYear}
-            onChange={(e) => setSelectedPeriodYear(e.target.value)}
+            id="inv-start-month"
+            value={startMonth}
+            onChange={(e) => {
+              const val = parseInt(e.target.value, 10);
+              setStartMonth(val);
+              if (val > endMonth) setEndMonth(val);
+            }}
           >
-            {periodsData.map((p) => (
-              <option key={p.id} value={String(p.year)}>
-                {p.name || `RKAP ${p.year}`}
+            {MONTHS.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.fullLabel}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label htmlFor="inv-end-month">
+          s.d. bulan
+          <select
+            id="inv-end-month"
+            value={endMonth}
+            onChange={(e) => {
+              const val = parseInt(e.target.value, 10);
+              setEndMonth(val);
+              if (val < startMonth) setStartMonth(val);
+            }}
+          >
+            {MONTHS.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.fullLabel}
               </option>
             ))}
           </select>
@@ -729,8 +753,14 @@ export default function EntryInvestasiPage() {
                     Belum ada baris investasi pada dokumen ini. Gunakan formulir di bawah untuk menambahkan item baru.
                   </td>
                 </tr>
+              ) : filteredLines.length === 0 ? (
+                <tr>
+                  <td colSpan={isReadOnly ? 11 : 12} style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}>
+                    Tidak ada baris investasi pada rentang bulan {startMonthObj?.fullLabel} s.d. {endMonthObj?.fullLabel}.
+                  </td>
+                </tr>
               ) : (
-                lines.map((line, idx) => {
+                filteredLines.map((line, idx) => {
                   const monthLabel =
                     MONTHS.find((m) => m.value === line.plan_month)?.label || `Bln ${line.plan_month}`;
 
@@ -844,13 +874,13 @@ export default function EntryInvestasiPage() {
                 })
               )}
             </tbody>
-            {lines.length > 0 && (
+            {filteredLines.length > 0 && (
               <tfoot>
                 <tr style={{ fontWeight: 700, backgroundColor: '#F3F1EA' }}>
                   <td colSpan="8" style={{ textAlign: 'right', padding: '12px 8px' }}>
-                    <div>Total Usulan (Diajukan):</div>
-                    {grandTotalCut > 0 && <div style={{ color: '#8A1F1B' }}>Total Pemangkasan:</div>}
-                    <div style={{ color: '#14532D' }}>Total Disetujui (Efektif):</div>
+                    <div>Total Usulan (Diajukan){rangeSuffix}:</div>
+                    {grandTotalCut > 0 && <div style={{ color: '#8A1F1B' }}>Total Pemangkasan{rangeSuffix}:</div>}
+                    <div style={{ color: '#14532D' }}>Total Disetujui (Efektif){rangeSuffix}:</div>
                   </td>
                   <td className="r" style={{ padding: '12px 8px' }}>
                     <div style={{ fontSize: '13px' }}>{formatRupiah(grandTotalSubmitted)}</div>
@@ -1031,31 +1061,16 @@ export default function EntryInvestasiPage() {
               · masa manfaat {activeCategory?.useful_life_months || 0} bulan. Penyusutan = Jumlah ÷ Susut × (12 − bulan rencana, Januari = 1).
             </p>
 
-            {/* 4 Kotak Teks dengan Penghitung Karakter & Chip Saran */}
+            {/* 4 Kotak Teks dengan Penghitung Karakter */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '16px' }}>
               {/* 1. Strategi Objektif */}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                   <label htmlFor="so" style={{ display: 'block', fontSize: '12px', color: '#5E6070' }}>
-                    Strategi objektif
+                    Strategi objektif <span style={{ color: '#B42318' }}>*</span>
                   </label>
                   <span className="lb">{strategicObjective.length} / {maxCharLen} karakter</span>
                 </div>
-                {suggestionsObjective.length > 0 && (
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', margin: '6px 0' }}>
-                    {suggestionsObjective.map((sug, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        className="btn b2"
-                        style={{ minHeight: '36px', height: '36px', padding: '0 10px', fontSize: '12px' }}
-                        onClick={() => setStrategicObjective(sug)}
-                      >
-                        {sug}
-                      </button>
-                    ))}
-                  </div>
-                )}
                 <textarea
                   id="so"
                   rows={2}
@@ -1064,6 +1079,7 @@ export default function EntryInvestasiPage() {
                   value={strategicObjective}
                   onChange={(e) => setStrategicObjective(e.target.value)}
                   placeholder="Uraikan strategi objektif yang ingin dicapai..."
+                  required
                 />
               </div>
 
@@ -1071,25 +1087,10 @@ export default function EntryInvestasiPage() {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                   <label htmlFor="kp" style={{ display: 'block', fontSize: '12px', color: '#5E6070' }}>
-                    Counter measure (KPI)
+                    Counter measure (KPI) <span style={{ color: '#B42318' }}>*</span>
                   </label>
                   <span className="lb">{kpi.length} / {maxCharLen} karakter</span>
                 </div>
-                {suggestionsKpi.length > 0 && (
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', margin: '6px 0' }}>
-                    {suggestionsKpi.map((sug, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        className="btn b2"
-                        style={{ minHeight: '36px', height: '36px', padding: '0 10px', fontSize: '12px' }}
-                        onClick={() => setKpi(sug)}
-                      >
-                        {sug}
-                      </button>
-                    ))}
-                  </div>
-                )}
                 <textarea
                   id="kp"
                   rows={2}
@@ -1098,6 +1099,7 @@ export default function EntryInvestasiPage() {
                   value={kpi}
                   onChange={(e) => setKpi(e.target.value)}
                   placeholder="Uraikan target KPI / counter measure..."
+                  required
                 />
               </div>
 
@@ -1105,25 +1107,10 @@ export default function EntryInvestasiPage() {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                   <label htmlFor="pk" style={{ display: 'block', fontSize: '12px', color: '#5E6070' }}>
-                    Program kerja / inisiatif strategis
+                    Program kerja / inisiatif strategis <span style={{ color: '#B42318' }}>*</span>
                   </label>
                   <span className="lb">{workProgram.length} / {maxCharLen} karakter</span>
                 </div>
-                {suggestionsWorkProgram.length > 0 && (
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', margin: '6px 0' }}>
-                    {suggestionsWorkProgram.map((sug, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        className="btn b2"
-                        style={{ minHeight: '36px', height: '36px', padding: '0 10px', fontSize: '12px' }}
-                        onClick={() => setWorkProgram(sug)}
-                      >
-                        {sug}
-                      </button>
-                    ))}
-                  </div>
-                )}
                 <textarea
                   id="pk"
                   rows={2}
@@ -1132,6 +1119,7 @@ export default function EntryInvestasiPage() {
                   value={workProgram}
                   onChange={(e) => setWorkProgram(e.target.value)}
                   placeholder="Uraikan program kerja / inisiatif strategis..."
+                  required
                 />
               </div>
 
@@ -1139,25 +1127,10 @@ export default function EntryInvestasiPage() {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                   <label htmlFor="sa" style={{ display: 'block', fontSize: '12px', color: '#5E6070' }}>
-                    Strategic action
+                    Strategic action <span style={{ color: '#B42318' }}>*</span>
                   </label>
                   <span className="lb">{strategicAction.length} / {maxCharLen} karakter</span>
                 </div>
-                {suggestionsAction.length > 0 && (
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', margin: '6px 0' }}>
-                    {suggestionsAction.map((sug, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        className="btn b2"
-                        style={{ minHeight: '36px', height: '36px', padding: '0 10px', fontSize: '12px' }}
-                        onClick={() => setStrategicAction(sug)}
-                      >
-                        {sug}
-                      </button>
-                    ))}
-                  </div>
-                )}
                 <textarea
                   id="sa"
                   rows={2}
@@ -1166,12 +1139,13 @@ export default function EntryInvestasiPage() {
                   value={strategicAction}
                   onChange={(e) => setStrategicAction(e.target.value)}
                   placeholder="Uraikan tindakan strategis pengadaan..."
+                  required
                 />
               </div>
             </div>
 
             <p style={{ margin: '10px 0 0', fontSize: '13px', color: '#5E6070' }}>
-              Kotak teks melebar mengikuti isi dan selalu menampilkan seluruh ketikan. Chip di atas berisi isian yang pernah dipakai unit ini; satu ketukan mengisi kotaknya, lalu boleh diedit.
+              Kotak teks melebar mengikuti isi dan selalu menampilkan seluruh ketikan.
             </p>
 
             {/* Tombol Aksi Form */}
@@ -1186,14 +1160,6 @@ export default function EntryInvestasiPage() {
                   : editingLineId
                   ? 'Simpan Perubahan'
                   : 'Tambah baris'}
-              </button>
-
-              <button
-                type="button"
-                className="btn b2"
-                onClick={handleCopyPrevious}
-              >
-                Salin teks dari baris sebelumnya
               </button>
 
               <span

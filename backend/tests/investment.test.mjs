@@ -175,6 +175,10 @@ describe('Investment Budget Test Suite (Fase 4 - BR-01, BR-15, BR-16, FR-I1 s.d.
         qty: 1,
         price: 10000000,
         plan_month: 12, // Desember
+        strategic_objective: 'Kesiapan layanan awal tahun',
+        kpi: 'Ketersediaan alat 100%',
+        work_program: 'Pengadaan alat medis penunjang',
+        strategic_action: 'Instalasi alat bulan Desember',
       });
     expect(decRes.status).toBe(201);
     expect(decRes.body.data.depreciation_amount).toBe(0);
@@ -192,6 +196,10 @@ describe('Investment Budget Test Suite (Fase 4 - BR-01, BR-15, BR-16, FR-I1 s.d.
         qty: 1,
         price: 50000000,
         plan_month: 6,
+        strategic_objective: 'Keamanan dan kenyamanan fasilitas MCU',
+        kpi: 'Zero keluhan kebocoran gedung',
+        work_program: 'Pemeliharaan gedung pelayanan',
+        strategic_action: 'Renovasi atap gedung MCU',
       });
     expect(bgnRes.status).toBe(201);
     createdLineIds.push(bgnRes.body.data.id);
@@ -215,6 +223,10 @@ describe('Investment Budget Test Suite (Fase 4 - BR-01, BR-15, BR-16, FR-I1 s.d.
         qty: 1,
         price: 6000000,
         plan_month: 2,
+        strategic_objective: 'Efisiensi pengolahan data laporan unit',
+        kpi: 'Waktu penyusunan laporan turun 20%',
+        work_program: 'Digitalisasi operasional unit',
+        strategic_action: 'Pengadaan perangkat laptop analis',
       });
     expect(validRes.status).toBe(201);
     createdLineIds.push(validRes.body.data.id);
@@ -269,6 +281,10 @@ describe('Investment Budget Test Suite (Fase 4 - BR-01, BR-15, BR-16, FR-I1 s.d.
         qty: 2,
         price: 3000000,
         plan_month: 3,
+        strategic_objective: 'Peningkatan produktivitas administrasi unit',
+        kpi: 'SLA pencetakan dokumen tercapai',
+        work_program: 'Peremajaan perangkat kantor',
+        strategic_action: 'Pengadaan printer jaringan 2 unit',
       });
     expect(lineTotalRes.status).toBe(201);
     createdLineIds.push(lineTotalRes.body.data.id);
@@ -311,6 +327,9 @@ describe('Investment Budget Test Suite (Fase 4 - BR-01, BR-15, BR-16, FR-I1 s.d.
         price: 25000000,
         plan_month: 5,
         strategic_objective: text300,
+        kpi: 'Kecepatan pemeriksaan EKG meningkat',
+        work_program: 'Pemenuhan peralatan diagnostik jantung',
+        strategic_action: 'Pengadaan EKG 12 Lead baru',
       });
     expect(okRes.status).toBe(201);
     createdLineIds.push(okRes.body.data.id);
@@ -327,7 +346,10 @@ describe('Investment Budget Test Suite (Fase 4 - BR-01, BR-15, BR-16, FR-I1 s.d.
         qty: 1,
         price: 25000000,
         plan_month: 5,
+        strategic_objective: 'Peningkatan layanan diagnostik',
         kpi: text301,
+        work_program: 'Pemenuhan peralatan diagnostik jantung',
+        strategic_action: 'Pengadaan EKG 12 Lead baru',
       });
     expect(overRes.status).toBe(400);
     expect(overRes.body.message).toMatch(/melebihi batas maksimum 300 karakter/i);
