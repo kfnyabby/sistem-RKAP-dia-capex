@@ -94,9 +94,71 @@ const findByCode = async (code, client = db) => {
   return res.rows[0] || null;
 };
 
+const findGroupById = async (id, client = db) => {
+  const groupId = parseInt(id, 10);
+  if (isNaN(groupId)) return null;
+
+  const res = await client.query(
+    `SELECT
+       cg.id,
+       cg.code,
+       cg.name,
+       COUNT(c.id)::int AS coa_count
+     FROM coa_groups cg
+     LEFT JOIN coas c ON cg.id = c.group_id
+     WHERE cg.id = $1
+     GROUP BY cg.id, cg.code, cg.name`,
+    [groupId]
+  );
+  return res.rows[0] || null;
+};
+
 const findGroupByCode = async (code, client = db) => {
   if (!code) return null;
   const res = await client.query('SELECT * FROM coa_groups WHERE code = $1', [code.trim()]);
+  return res.rows[0] || null;
+};
+
+const createGroup = async ({ code, name, created_by = null }, client = db) => {
+  const res = await client.query(
+    `INSERT INTO coa_groups (code, name, created_by)
+     VALUES ($1, $2, $3)
+     RETURNING id, code, name, 0::int AS coa_count`,
+    [code.trim(), name.trim(), created_by]
+  );
+  return res.rows[0];
+};
+
+const updateGroup = async (id, { code, name }, client = db) => {
+  const groupId = parseInt(id, 10);
+  const res = await client.query(
+    `UPDATE coa_groups
+     SET
+       code = COALESCE($2, code),
+       name = COALESCE($3, name),
+       updated_at = NOW()
+     WHERE id = $1
+     RETURNING id`,
+    [groupId, code !== undefined ? code.trim() : null, name !== undefined ? name.trim() : null]
+  );
+  if (!res.rows[0]) return null;
+  return findGroupById(groupId, client);
+};
+
+const countGroupReferences = async (id, client = db) => {
+  const res = await client.query(
+    'SELECT COUNT(*)::int AS coas FROM coas WHERE group_id = $1',
+    [parseInt(id, 10)]
+  );
+  const coas = res.rows[0]?.coas || 0;
+  return { coas, total: coas };
+};
+
+const deleteGroup = async (id, client = db) => {
+  const res = await client.query(
+    'DELETE FROM coa_groups WHERE id = $1 RETURNING *',
+    [parseInt(id, 10)]
+  );
   return res.rows[0] || null;
 };
 
@@ -166,7 +228,12 @@ module.exports = {
   findAll,
   findById,
   findByCode,
+  findGroupById,
   findGroupByCode,
+  createGroup,
+  updateGroup,
+  countGroupReferences,
+  deleteGroup,
   upsertGroup,
   upsertCoa,
   findGroupsWithCounts,

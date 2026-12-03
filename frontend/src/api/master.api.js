@@ -87,6 +87,21 @@ export const masterApi = {
     return res.data;
   },
 
+  createCoaGroup: async (data) => {
+    const res = await api.post('/coa-groups', data);
+    return res.data;
+  },
+
+  updateCoaGroup: async (id, data) => {
+    const res = await api.put(`/coa-groups/${id}`, data);
+    return res.data;
+  },
+
+  deleteCoaGroup: async (id) => {
+    const res = await api.delete(`/coa-groups/${id}`);
+    return res.data;
+  },
+
   importCoas: async (file, dry_run = false) => {
     const formData = new FormData();
     formData.append('file', file);
@@ -105,8 +120,18 @@ export const masterApi = {
     return res.data;
   },
 
+  createInvestmentCategory: async (data) => {
+    const res = await api.post('/investment-categories', data);
+    return res.data;
+  },
+
   updateInvestmentCategory: async (id, data) => {
     const res = await api.put(`/investment-categories/${id}`, data);
+    return res.data;
+  },
+
+  deleteInvestmentCategory: async (id) => {
+    const res = await api.delete(`/investment-categories/${id}`);
     return res.data;
   },
 

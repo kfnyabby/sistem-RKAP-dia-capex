@@ -10,6 +10,7 @@ import MasterImportDialog from '../components/master/MasterImportDialog';
 import ItemPriceHistoryModal from '../components/master/ItemPriceHistoryModal';
 import ItemFormModal from '../components/master/ItemFormModal';
 import InvestmentCategoryModal from '../components/master/InvestmentCategoryModal';
+import CoaGroupFormModal from '../components/master/CoaGroupFormModal';
 import CoaFormModal from '../components/master/CoaFormModal';
 import UnitFormModal from '../components/master/UnitFormModal';
 
@@ -73,6 +74,7 @@ export default function PengaturanMasterPage() {
   const [priceModal, setPriceModal] = useState({ open: false, item: null });
   const [itemModal, setItemModal] = useState({ open: false, item: null });
   const [invModal, setInvModal] = useState({ open: false, category: null });
+  const [coaGroupModal, setCoaGroupModal] = useState({ open: false, group: null });
   const [coaModal, setCoaModal] = useState({ open: false, coa: null });
   const [unitModal, setUnitModal] = useState({ open: false, unit: null });
 
@@ -129,11 +131,19 @@ export default function PengaturanMasterPage() {
       } else if (type === 'unit') {
         await masterApi.deleteUnit(entity.id);
         queryClient.invalidateQueries({ queryKey: ['units'] });
+      } else if (type === 'coa_group') {
+        await masterApi.deleteCoaGroup(entity.id);
+        queryClient.invalidateQueries({ queryKey: ['coaGroups'] });
+        queryClient.invalidateQueries({ queryKey: ['coas'] });
+      } else if (type === 'investment_category') {
+        await masterApi.deleteInvestmentCategory(entity.id);
+        queryClient.invalidateQueries({ queryKey: ['investmentCategories'] });
       }
       handleCloseDelete();
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'Gagal menghapus data.';
-      const canDeact = err.response?.status === 409 || err.response?.data?.can_deactivate;
+      const supportsDeactivate = ['item', 'coa', 'unit'].includes(type);
+      const canDeact = supportsDeactivate && (err.response?.status === 409 || err.response?.data?.can_deactivate);
       setDeleteModal((prev) => ({
         ...prev,
         loading: false,
@@ -825,14 +835,34 @@ export default function PengaturanMasterPage() {
           <div className="card sc" style={{ padding: 0 }}>
             <div style={{ padding: '16px 16px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
               <h2 style={{ margin: 0 }}>Kelompok biaya (Jenis COA)</h2>
-              <button
-                type="button"
-                className="btn b2"
-                onClick={() => handleDownloadTemplate('coas')}
-                disabled={downloadingTemplate}
-              >
-                {downloadingTemplate ? 'Mengunduh...' : '📥 Unduh template COA & Kategori (.xlsx)'}
-              </button>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn b2"
+                  onClick={() => handleDownloadTemplate('coas')}
+                  disabled={downloadingTemplate}
+                >
+                  {downloadingTemplate ? 'Mengunduh...' : '📥 Unduh template COA & Kategori (.xlsx)'}
+                </button>
+                {isAkuntansi && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn b2"
+                      onClick={() => setImportDialog({ open: true, type: 'coas' })}
+                    >
+                      Import COA &amp; Kategori (xlsx)
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => setCoaGroupModal({ open: true, group: null })}
+                    >
+                      Tambah kategori biaya
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
             <table>
               <thead>
@@ -841,12 +871,13 @@ export default function PengaturanMasterPage() {
                   <th>Kode</th>
                   <th>Kelompok</th>
                   <th className="r">Jumlah COA</th>
+                  {isAkuntansi && <th style={{ textAlign: 'center' }}>Aksi</th>}
                 </tr>
               </thead>
               <tbody>
                 {coaGroups.length === 0 ? (
                   <tr>
-                    <td colSpan="4" style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
+                    <td colSpan={isAkuntansi ? 5 : 4} style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
                       Belum ada kelompok biaya yang terdaftar.
                     </td>
                   </tr>
@@ -857,6 +888,27 @@ export default function PengaturanMasterPage() {
                       <td style={{ fontWeight: 600 }}>{grp.code}</td>
                       <td>{grp.name}</td>
                       <td className="r" style={{ fontWeight: 600 }}>{grp.coa_count ?? 0}</td>
+                      {isAkuntansi && (
+                        <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+                          <button
+                            type="button"
+                            className="btn b2"
+                            onClick={() => setCoaGroupModal({ open: true, group: grp })}
+                            style={{ minHeight: '32px', padding: '0 8px', fontSize: '12px', marginRight: '6px' }}
+                          >
+                            Ubah
+                          </button>
+                          <button
+                            type="button"
+                            className="btn b3"
+                            onClick={() => handleOpenDelete('coa_group', grp)}
+                            style={{ minHeight: '32px', padding: '0 8px', fontSize: '12px' }}
+                            title="Hapus Kategori Biaya"
+                          >
+                            Hapus
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}
@@ -877,14 +929,34 @@ export default function PengaturanMasterPage() {
           <div className="card sc" style={{ padding: 0 }}>
             <div style={{ padding: '16px 16px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
               <h2 style={{ margin: 0 }}>Kategori investasi, masa manfaat, dan COA penyusutan</h2>
-              <button
-                type="button"
-                className="btn b2"
-                onClick={() => handleDownloadTemplate('coas')}
-                disabled={downloadingTemplate}
-              >
-                {downloadingTemplate ? 'Mengunduh...' : '📥 Unduh template COA & Kategori (.xlsx)'}
-              </button>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn b2"
+                  onClick={() => handleDownloadTemplate('coas')}
+                  disabled={downloadingTemplate}
+                >
+                  {downloadingTemplate ? 'Mengunduh...' : '📥 Unduh template COA & Kategori (.xlsx)'}
+                </button>
+                {isAkuntansi && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn b2"
+                      onClick={() => setImportDialog({ open: true, type: 'coas' })}
+                    >
+                      Import COA &amp; Kategori (xlsx)
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => setInvModal({ open: true, category: null })}
+                    >
+                      Tambah kategori investasi
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
             <table>
               <thead>
@@ -913,14 +985,23 @@ export default function PengaturanMasterPage() {
                       <td>{cat.coa_code || '—'}</td>
                       <td>{cat.coa_name || <span style={{ color: '#8A1F1B' }}>Belum Ditentukan</span>}</td>
                       {isAkuntansi && (
-                        <td style={{ textAlign: 'center' }}>
+                        <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
                           <button
                             type="button"
                             className="btn b2"
                             onClick={() => setInvModal({ open: true, category: cat })}
-                            style={{ minHeight: '32px', padding: '0 8px', fontSize: '12px' }}
+                            style={{ minHeight: '32px', padding: '0 8px', fontSize: '12px', marginRight: '6px' }}
                           >
                             Ubah
+                          </button>
+                          <button
+                            type="button"
+                            className="btn b3"
+                            onClick={() => handleOpenDelete('investment_category', cat)}
+                            style={{ minHeight: '32px', padding: '0 8px', fontSize: '12px' }}
+                            title="Hapus Kategori Investasi"
+                          >
+                            Hapus
                           </button>
                         </td>
                       )}
@@ -1169,6 +1250,8 @@ export default function PengaturanMasterPage() {
         onSuccess={() => {
           queryClient.invalidateQueries({ queryKey: ['items'] });
           queryClient.invalidateQueries({ queryKey: ['coas'] });
+          queryClient.invalidateQueries({ queryKey: ['coaGroups'] });
+          queryClient.invalidateQueries({ queryKey: ['investmentCategories'] });
           queryClient.invalidateQueries({ queryKey: ['units'] });
           queryClient.invalidateQueries({ queryKey: ['qualityReport'] });
           queryClient.invalidateQueries({ queryKey: ['references'] });
@@ -1200,16 +1283,33 @@ export default function PengaturanMasterPage() {
         }}
       />
 
-      {/* Modal Ubah Kategori Investasi */}
-      <InvestmentCategoryModal
-        isOpen={invModal.open}
-        category={invModal.category}
-        coaList={coaList.filter((c) => c.category === 'biaya' || c.code.startsWith('5.4'))}
-        onClose={() => setInvModal({ open: false, category: null })}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['investmentCategories'] });
-        }}
-      />
+      {/* Modal Tambah / Ubah Kategori Biaya */}
+      {coaGroupModal.open && (
+        <CoaGroupFormModal
+          isOpen={coaGroupModal.open}
+          group={coaGroupModal.group}
+          onClose={() => setCoaGroupModal({ open: false, group: null })}
+          onDelete={(grp) => handleOpenDelete('coa_group', grp)}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ['coaGroups'] });
+            queryClient.invalidateQueries({ queryKey: ['coas'] });
+          }}
+        />
+      )}
+
+      {/* Modal Tambah / Ubah Kategori Investasi */}
+      {invModal.open && (
+        <InvestmentCategoryModal
+          isOpen={invModal.open}
+          category={invModal.category}
+          coaList={coaList.filter((c) => c.category === 'biaya' || c.code.startsWith('5.4'))}
+          onClose={() => setInvModal({ open: false, category: null })}
+          onDelete={(cat) => handleOpenDelete('investment_category', cat)}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ['investmentCategories'] });
+          }}
+        />
+      )}
 
       {/* Modal Tambah / Ubah COA */}
       <CoaFormModal
@@ -1243,10 +1343,26 @@ export default function PengaturanMasterPage() {
         onClose={handleCloseDelete}
         onConfirm={handleConfirmDelete}
         title={`Konfirmasi Hapus ${
-          deleteModal.type === 'item' ? 'Barang' : deleteModal.type === 'coa' ? 'COA' : 'Unit'
+          deleteModal.type === 'item'
+            ? 'Barang'
+            : deleteModal.type === 'coa'
+              ? 'COA'
+              : deleteModal.type === 'coa_group'
+                ? 'Kategori Biaya'
+                : deleteModal.type === 'investment_category'
+                  ? 'Kategori Investasi'
+                  : 'Unit'
         }`}
         entityType={
-          deleteModal.type === 'item' ? 'Barang' : deleteModal.type === 'coa' ? 'COA' : 'Unit'
+          deleteModal.type === 'item'
+            ? 'Barang'
+            : deleteModal.type === 'coa'
+              ? 'COA'
+              : deleteModal.type === 'coa_group'
+                ? 'Kategori Biaya'
+                : deleteModal.type === 'investment_category'
+                  ? 'Kategori Investasi'
+                  : 'Unit'
         }
         entityName={deleteModal.entity?.name || ''}
         entityCode={deleteModal.entity?.code || ''}

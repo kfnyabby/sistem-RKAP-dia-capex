@@ -1,41 +1,45 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import PropTypes from 'prop-types';
+import { useMutation } from '@tanstack/react-query';
 import masterApi from '../../api/master.api';
 
-export default function InvestmentCategoryModal({ isOpen, onClose, category, coaList = [], onSuccess }) {
-  const [usefulLifeMonths, setUsefulLifeMonths] = useState(60);
-  const [depreciationCoaId, setDepreciationCoaId] = useState('');
-  const [loading, setLoading] = useState(false);
+export default function InvestmentCategoryModal({
+  isOpen,
+  onClose,
+  category,
+  coaList = [],
+  onSuccess,
+  onDelete,
+}) {
+  const [name, setName] = useState(category?.name || '');
+  const [usefulLifeMonths, setUsefulLifeMonths] = useState(category?.useful_life_months || 60);
+  const [depreciationCoaId, setDepreciationCoaId] = useState(category?.depreciation_coa_id || '');
   const [errorMsg, setErrorMsg] = useState(null);
 
-  useEffect(() => {
-    if (category && isOpen) {
-      setUsefulLifeMonths(category.useful_life_months || 60);
-      setDepreciationCoaId(category.depreciation_coa_id || '');
-      setErrorMsg(null);
-    }
-  }, [category, isOpen]);
-
-  if (!isOpen || !category) return null;
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setErrorMsg(null);
-
-    try {
-      await masterApi.updateInvestmentCategory(category.id, {
-        useful_life_months: Math.max(1, parseInt(usefulLifeMonths, 10) || 60),
-        depreciation_coa_id: depreciationCoaId ? Number(depreciationCoaId) : null,
-      });
-
+  const mutation = useMutation({
+    mutationFn: (payload) =>
+      category?.id
+        ? masterApi.updateInvestmentCategory(category.id, payload)
+        : masterApi.createInvestmentCategory(payload),
+    onSuccess: () => {
       if (onSuccess) onSuccess();
       onClose();
-    } catch (err) {
-      setErrorMsg(err.response?.data?.message || 'Gagal memperbarui kategori investasi');
-    } finally {
-      setLoading(false);
-    }
+    },
+    onError: (err) => {
+      setErrorMsg(err.response?.data?.message || 'Gagal menyimpan kategori investasi');
+    },
+  });
+
+  if (!isOpen) return null;
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    mutation.mutate({
+      name: name.trim(),
+      useful_life_months: Math.max(1, parseInt(usefulLifeMonths, 10) || 60),
+      depreciation_coa_id: depreciationCoaId ? Number(depreciationCoaId) : null,
+    });
   };
 
   return (
@@ -64,9 +68,11 @@ export default function InvestmentCategoryModal({ isOpen, onClose, category, coa
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: '18px' }}>Ubah Kategori Investasi</h2>
+            <h2 style={{ margin: 0, fontSize: '18px' }}>
+              {category?.id ? 'Ubah Kategori Investasi' : 'Tambah Kategori Investasi Baru'}
+            </h2>
             <div style={{ fontSize: '12px', color: '#5E6070', marginTop: '2px' }}>
-              Atur masa manfaat dan pemetaan akun beban penyusutan
+              Atur nama kategori, masa manfaat, dan pemetaan akun beban penyusutan
             </div>
           </div>
           <button
@@ -91,9 +97,11 @@ export default function InvestmentCategoryModal({ isOpen, onClose, category, coa
               Nama Kategori Investasi
               <input
                 type="text"
-                disabled
-                value={category.name || ''}
-                style={{ background: '#FAF7F2', color: '#1F2233', cursor: 'not-allowed' }}
+                required
+                maxLength={100}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="cth. PERALATAN MEDIS"
               />
             </label>
 
@@ -129,11 +137,25 @@ export default function InvestmentCategoryModal({ isOpen, onClose, category, coa
               </span>
             </label>
 
-            <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-              <button type="submit" className="btn" disabled={loading}>
-                {loading ? 'Menyimpan...' : 'Simpan Perubahan'}
+            <div style={{ display: 'flex', gap: '8px', marginTop: '8px', alignItems: 'center' }}>
+              {category?.id && onDelete && (
+                <button
+                  type="button"
+                  className="btn b3"
+                  style={{ marginRight: 'auto' }}
+                  onClick={() => {
+                    onClose();
+                    onDelete(category);
+                  }}
+                  disabled={mutation.isPending}
+                >
+                  Hapus
+                </button>
+              )}
+              <button type="submit" className="btn" disabled={mutation.isPending}>
+                {mutation.isPending ? 'Menyimpan...' : category?.id ? 'Simpan Perubahan' : 'Tambahkan'}
               </button>
-              <button type="button" className="btn b2" onClick={onClose} disabled={loading}>
+              <button type="button" className="btn b2" onClick={onClose} disabled={mutation.isPending}>
                 Batal
               </button>
             </div>
@@ -150,4 +172,5 @@ InvestmentCategoryModal.propTypes = {
   category: PropTypes.object,
   coaList: PropTypes.array,
   onSuccess: PropTypes.func,
+  onDelete: PropTypes.func,
 };

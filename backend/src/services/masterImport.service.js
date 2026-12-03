@@ -353,17 +353,25 @@ const importCoas = async (fileBuffer, filename = 'Master_COA.xlsx', options = {}
     throw err;
   }
 
-  const sheetMasterCoa = workbook.worksheets.find(
-    (ws) => normalizeHeader(ws.name) === 'mastercoa' || ws.name.toLowerCase().includes('master coa')
-  ) || workbook.worksheets[0];
+  const sheetKatBiaya = workbook.worksheets.find((ws) => {
+    const norm = normalizeHeader(ws.name);
+    return norm.includes('kategoribiaya') || norm.includes('kelompok');
+  });
 
-  const sheetKatBiaya = workbook.worksheets.find(
-    (ws) => ws.name.toLowerCase().includes('kategori biaya') || ws.name.toLowerCase().includes('kelompok')
-  );
+  const sheetKatInv = workbook.worksheets.find((ws) => {
+    const norm = normalizeHeader(ws.name);
+    return norm.includes('kategoriinvestasi') || norm.includes('investasi');
+  });
 
-  const sheetKatInv = workbook.worksheets.find(
-    (ws) => ws.name.toLowerCase().includes('kategori investasi') || ws.name.toLowerCase().includes('investasi')
-  );
+  const explicitMasterCoa = workbook.worksheets.find((ws) => {
+    const norm = normalizeHeader(ws.name);
+    return norm === 'mastercoa' || norm.includes('mastercoa');
+  });
+
+  const firstSheet = workbook.worksheets[0];
+  const sheetMasterCoa =
+    explicitMasterCoa ||
+    (firstSheet && firstSheet !== sheetKatBiaya && firstSheet !== sheetKatInv ? firstSheet : null);
 
   const summary = {
     coa_read: 0,

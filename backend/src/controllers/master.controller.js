@@ -135,6 +135,33 @@ const getCoaGroups = async (req, res, next) => {
   }
 };
 
+const createCoaGroup = async (req, res, next) => {
+  try {
+    const created = await masterDataService.createCoaGroup(req.body, req.user.id);
+    res.status(201).json({ message: 'Kategori biaya berhasil ditambahkan', data: created });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const updateCoaGroup = async (req, res, next) => {
+  try {
+    const updated = await masterDataService.updateCoaGroup(req.params.id, req.body, req.user.id);
+    res.json({ message: 'Kategori biaya berhasil diperbarui', data: updated });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const deleteCoaGroup = async (req, res, next) => {
+  try {
+    const result = await masterDataService.deleteCoaGroup(req.params.id, req.user.id);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+};
+
 // Investment Categories
 const getInvestmentCategories = async (req, res, next) => {
   try {
@@ -148,6 +175,15 @@ const getInvestmentCategories = async (req, res, next) => {
   }
 };
 
+const createInvestmentCategory = async (req, res, next) => {
+  try {
+    const created = await masterDataService.createInvestmentCategory(req.body, req.user.id);
+    res.status(201).json({ message: 'Kategori investasi berhasil ditambahkan', data: created });
+  } catch (err) {
+    next(err);
+  }
+};
+
 const updateInvestmentCategory = async (req, res, next) => {
   try {
     const updated = await masterDataService.updateInvestmentCategory(
@@ -156,6 +192,15 @@ const updateInvestmentCategory = async (req, res, next) => {
       req.user.id
     );
     res.json({ message: 'Kategori investasi berhasil diperbarui', data: updated });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const deleteInvestmentCategory = async (req, res, next) => {
+  try {
+    const result = await masterDataService.deleteInvestmentCategory(req.params.id, req.user.id);
+    res.json(result);
   } catch (err) {
     next(err);
   }
@@ -245,8 +290,13 @@ module.exports = {
   updateCoa,
   deleteCoa,
   getCoaGroups,
+  createCoaGroup,
+  updateCoaGroup,
+  deleteCoaGroup,
   getInvestmentCategories,
+  createInvestmentCategory,
   updateInvestmentCategory,
+  deleteInvestmentCategory,
   getUnits,
   createUnit,
   updateUnit,

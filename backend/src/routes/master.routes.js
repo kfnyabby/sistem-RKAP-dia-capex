@@ -43,13 +43,26 @@ router.get('/coas/:id', masterController.getCoaDetail);
 router.put('/coas/:id', requireRole(['akuntansi']), masterController.updateCoa);
 router.delete('/coas/:id', requireRole(['akuntansi']), masterController.deleteCoa);
 router.get('/coa-groups', masterController.getCoaGroups);
+router.post('/coa-groups', requireRole(['akuntansi']), masterController.createCoaGroup);
+router.put('/coa-groups/:id', requireRole(['akuntansi']), masterController.updateCoaGroup);
+router.delete('/coa-groups/:id', requireRole(['akuntansi']), masterController.deleteCoaGroup);
 
 // --- INVESTMENT CATEGORIES ---
 router.get('/investment-categories', masterController.getInvestmentCategories);
+router.post(
+  '/investment-categories',
+  requireRole(['akuntansi']),
+  masterController.createInvestmentCategory
+);
 router.put(
   '/investment-categories/:id',
   requireRole(['akuntansi']),
   masterController.updateInvestmentCategory
+);
+router.delete(
+  '/investment-categories/:id',
+  requireRole(['akuntansi']),
+  masterController.deleteInvestmentCategory
 );
 
 // --- UNITS ---
