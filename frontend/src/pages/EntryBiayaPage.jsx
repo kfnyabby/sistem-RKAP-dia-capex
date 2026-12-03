@@ -40,8 +40,13 @@ export default function EntryBiayaPage() {
   const canAccessLaptopPc = user?.role === 'akuntansi' || user?.role === 'manager';
 
   // State Filter & Konteks
+  const [selectedCompanyCode, setSelectedCompanyCode] = useState(() => {
+    return localStorage.getItem('rkap_selected_company') || 'CN';
+  });
   const [selectedUnitId, setSelectedUnitId] = useState('');
-  const [selectedPeriodYear, setSelectedPeriodYear] = useState('2027');
+  const [selectedPeriodYear, setSelectedPeriodYear] = useState(() => {
+    return localStorage.getItem('rkap_selected_period') || '2027';
+  });
   const [search, setSearch] = useState('');
   const [selectedGroupId, setSelectedGroupId] = useState('');
   const [selectedCoaId, setSelectedCoaId] = useState('');
@@ -62,24 +67,38 @@ export default function EntryBiayaPage() {
   const [conflictError, setConflictError] = useState(null);
   const debounceTimers = useRef({});
 
-  // 1. Ambil Data Unit Pengguna
-  const { data: unitsData = [] } = useQuery({
-    queryKey: ['units', user?.id],
+  // 1. Ambil Data Unit Pengguna sesuai Role & Perusahaan Aktif
+  const effectiveCompanyCode = useMemo(() => {
+    const companies = user?.companies || [];
+    if (companies.length === 0) return selectedCompanyCode;
+    const matched = companies.find(
+      (c) => String(c.code || '').toUpperCase() === String(selectedCompanyCode).toUpperCase()
+    );
+    return matched ? matched.code : companies[0].code;
+  }, [user, selectedCompanyCode]);
+
+  const currentUserId = user?.user_id || user?.id;
+  const userRole = (user?.role || '').toLowerCase();
+
+  const { data: unitsData = [], isLoading: isLoadingUnits } = useQuery({
+    queryKey: ['units', currentUserId, userRole, effectiveCompanyCode],
     queryFn: async () => {
-      if (user?.role === 'akuntansi') {
-        const res = await masterApi.getUnits({ is_active: true });
-        return Array.isArray(res) ? res : (res?.data || []);
-      }
-      return user?.units || [];
+      const res = await masterApi.getUnits({
+        is_active: true,
+        company_code: effectiveCompanyCode,
+      });
+      return Array.isArray(res) ? res : (res?.data || []);
     },
     enabled: !!user,
   });
 
-  // Set default unit bila belum dipilih
-  useEffect(() => {
-    if (!selectedUnitId && unitsData.length > 0) {
-      setSelectedUnitId(String(unitsData[0].unit_id || unitsData[0].id));
-    }
+  const effectiveUnitId = useMemo(() => {
+    if (unitsData.length === 0) return '';
+    const exists = unitsData.some(
+      (u) => String(u.unit_id || u.id) === String(selectedUnitId)
+    );
+    if (exists) return String(selectedUnitId);
+    return String(unitsData[0].unit_id || unitsData[0].id);
   }, [unitsData, selectedUnitId]);
 
   // 2. Ambil Daftar Periode
@@ -94,10 +113,15 @@ export default function EntryBiayaPage() {
   const selectedPeriod = useMemo(() => {
     if (!periodsData || periodsData.length === 0) return null;
     return (
+      periodsData.find(
+        (p) =>
+          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase() &&
+          String(p.year) === String(selectedPeriodYear)
+      ) ||
       periodsData.find((p) => String(p.year) === String(selectedPeriodYear)) ||
       periodsData[0]
     );
-  }, [periodsData, selectedPeriodYear]);
+  }, [periodsData, effectiveCompanyCode, selectedPeriodYear]);
 
   // 3. Ambil Master Kelompok COA
   const { data: coaGroups = [] } = useQuery({
@@ -125,18 +149,18 @@ export default function EntryBiayaPage() {
     isLoading: isLoadingDoc,
     refetch: refetchDoc,
   } = useQuery({
-    queryKey: ['budgetDocActive', selectedPeriod?.id, selectedUnitId],
+    queryKey: ['budgetDocActive', selectedPeriod?.id, effectiveUnitId],
     queryFn: async () => {
-      if (!selectedPeriod?.id || !selectedUnitId) return null;
+      if (!selectedPeriod?.id || !effectiveUnitId) return null;
       const res = await budgetApi.getBudgetDocs({
         period_id: selectedPeriod.id,
-        unit_id: selectedUnitId,
+        unit_id: effectiveUnitId,
         type: 'BIAYA',
       });
       const list = Array.isArray(res) ? res : (res?.data || []);
       return list.length > 0 ? list[0] : null;
     },
-    enabled: !!selectedPeriod?.id && !!selectedUnitId,
+    enabled: !!selectedPeriod?.id && !!effectiveUnitId,
   });
 
   const currentDoc = docsData;
@@ -219,23 +243,23 @@ export default function EntryBiayaPage() {
   const { data: realizationsData } = useQuery({
     queryKey: [
       'realizationsItem',
-      selectedUnitId,
+      effectiveUnitId,
       selectedPeriod?.year,
       startMonth,
       endMonth,
     ],
     queryFn: async () => {
-      if (!selectedUnitId || !selectedPeriod?.year) return [];
+      if (!effectiveUnitId || !selectedPeriod?.year) return [];
       const year = selectedPeriod.year;
       const res = await realizationApi.getRealizations({
         group_by: 'item',
-        unit_id: selectedUnitId,
+        unit_id: effectiveUnitId,
         start_month: `${year}-${startMonth}`,
         end_month: `${year}-${endMonth}`,
       });
       return res?.data || [];
     },
-    enabled: !!selectedUnitId && !!selectedPeriod?.year,
+    enabled: !!effectiveUnitId && !!selectedPeriod?.year,
   });
 
   // Map Realisasi per item_id
@@ -351,7 +375,7 @@ export default function EntryBiayaPage() {
     mutationFn: async () => {
       return await budgetApi.createBudgetDoc({
         period_id: selectedPeriod.id,
-        unit_id: parseInt(selectedUnitId, 10),
+        unit_id: parseInt(effectiveUnitId, 10),
         type: 'BIAYA',
       });
     },
@@ -421,7 +445,7 @@ export default function EntryBiayaPage() {
   const totalEffectiveAmount = totalDocAmount - totalCutAmount;
 
   const activeUnitObj = unitsData.find(
-    (u) => String(u.unit_id || u.id) === String(selectedUnitId)
+    (u) => String(u.unit_id || u.id) === String(effectiveUnitId)
   );
 
   return (
@@ -429,6 +453,11 @@ export default function EntryBiayaPage() {
       {/* 1. Header Halaman F0 */}
       <PageHeader
         title="Entry · Anggaran Biaya"
+        onCompanyChange={(code) => {
+          setSelectedCompanyCode(code);
+          setSelectedUnitId('');
+        }}
+        onPeriodChange={(yr) => setSelectedPeriodYear(String(yr))}
         chips={
           <>
             {activeUnitObj && (
@@ -527,13 +556,13 @@ export default function EntryBiayaPage() {
 
       {/* 5. Filter Berurutan Sesuai Mockup */}
       <div className="row" style={{ alignItems: 'flex-end', gap: '12px' }}>
-        {/* Pemilih Unit jika pengguna memiliki akses ke lebih dari 1 unit */}
-        {unitsData.length > 1 && (
+        {/* Pemilih Unit sesuai cakupan penugasan pengguna */}
+        {unitsData.length > 0 && (
           <label htmlFor="unit">
             Unit Kerja
             <select
               id="unit"
-              value={selectedUnitId}
+              value={effectiveUnitId}
               onChange={(e) => setSelectedUnitId(e.target.value)}
             >
               {unitsData.map((u) => {
@@ -690,8 +719,19 @@ export default function EntryBiayaPage() {
         </Banner>
       )}
 
-      {/* 7. Keadaan Belum Ada Dokumen */}
-      {!isLoadingDoc && !currentDoc && (
+      {/* 7. Keadaan Belum Ada Penugasan Unit / Belum Ada Dokumen */}
+      {!isLoadingUnits && unitsData.length === 0 && (
+        <div className="card" style={{ textAlign: 'center', padding: '36px 20px' }}>
+          <h2 style={{ fontSize: '17px', color: '#1F2233', margin: '0 0 8px' }}>
+            Belum Ada Penugasan Unit Kerja
+          </h2>
+          <p style={{ color: '#5E6070', fontSize: '13px', margin: 0 }}>
+            Akun Anda belum ditugaskan ke unit kerja aktif pada perusahaan ini. Hubungi bagian Akuntansi.
+          </p>
+        </div>
+      )}
+
+      {!isLoadingDoc && Boolean(effectiveUnitId) && !currentDoc && (
         <div className="card" style={{ textAlign: 'center', padding: '36px 20px' }}>
           <h2 style={{ fontSize: '17px', color: '#1F2233', margin: '0 0 8px' }}>
             Belum Ada Dokumen Anggaran Biaya

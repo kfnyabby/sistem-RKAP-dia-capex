@@ -3,6 +3,7 @@ const itemRepository = require('../repositories/item.repository');
 const coaRepository = require('../repositories/coa.repository');
 const investmentCategoryRepository = require('../repositories/investmentCategory.repository');
 const unitRepository = require('../repositories/unit.repository');
+const userRepository = require('../repositories/user.repository');
 const referenceRepository = require('../repositories/reference.repository');
 const auditService = require('./audit.service');
 
@@ -642,8 +643,13 @@ const deleteInvestmentCategory = async (id, actorId) => {
 };
 
 // --- UNITS ---
-const listUnits = async (params) => {
-  return await unitRepository.findAll(params);
+const listUnits = async (params = {}, user = null) => {
+  const queryParams = { ...params };
+  if (user && String(user.role || '').toLowerCase() !== 'akuntansi') {
+    const userUnits = await userRepository.getUserUnits(user.id);
+    queryParams.allowed_unit_ids = userUnits.map((u) => Number(u.unit_id));
+  }
+  return await unitRepository.findAll(queryParams);
 };
 
 const createUnit = async (data, actorId) => {

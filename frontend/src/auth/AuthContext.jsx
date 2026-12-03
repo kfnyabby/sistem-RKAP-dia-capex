@@ -1,9 +1,11 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import api, { setCsrfToken } from '../api/axios';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [csrfTokenState, setCsrfTokenState] = useState(null);
@@ -61,6 +63,7 @@ export function AuthProvider({ children }) {
       }
 
       const loggedInUser = res.data.user;
+      queryClient.clear();
       setUser(loggedInUser);
       return loggedInUser;
     } catch (err) {
@@ -77,6 +80,7 @@ export function AuthProvider({ children }) {
     } catch (err) {
       console.error('Logout error:', err.message);
     } finally {
+      queryClient.clear();
       setUser(null);
       // Ambil token CSRF baru untuk sesi berikutnya
       await fetchCsrf();

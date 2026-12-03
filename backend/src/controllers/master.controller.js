@@ -209,7 +209,7 @@ const deleteInvestmentCategory = async (req, res, next) => {
 // Units
 const getUnits = async (req, res, next) => {
   try {
-    const units = await masterDataService.listUnits(req.query);
+    const units = await masterDataService.listUnits(req.query, req.user);
     res.json({
       data: units,
       meta: { total: units.length },

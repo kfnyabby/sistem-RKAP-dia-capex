@@ -1,14 +1,29 @@
 const db = require('../../db');
 
 const findAll = async (params = {}, client = db) => {
-  const { company_id, q, is_active, needs_review } = params;
+  const { company_id, company_code, q, is_active, needs_review, allowed_unit_ids } = params;
   const conditions = [];
   const queryParams = [];
   let paramIdx = 1;
 
+  if (Array.isArray(allowed_unit_ids)) {
+    if (allowed_unit_ids.length === 0) {
+      return [];
+    }
+    conditions.push(`u.id = ANY($${paramIdx}::int[])`);
+    queryParams.push(allowed_unit_ids.map((id) => parseInt(id, 10)).filter((id) => !isNaN(id)));
+    paramIdx++;
+  }
+
   if (company_id) {
     conditions.push(`u.company_id = $${paramIdx}`);
     queryParams.push(parseInt(company_id, 10));
+    paramIdx++;
+  }
+
+  if (company_code && String(company_code).trim() && String(company_code).trim().toUpperCase() !== 'ALL') {
+    conditions.push(`UPPER(comp.code) = UPPER($${paramIdx})`);
+    queryParams.push(String(company_code).trim());
     paramIdx++;
   }
 
@@ -29,6 +44,7 @@ const findAll = async (params = {}, client = db) => {
   if (needs_review !== undefined && needs_review !== null && needs_review !== '') {
     conditions.push(`u.needs_review = $${paramIdx}`);
     queryParams.push(needs_review === 'true' || needs_review === true);
+    paramIdx++;
   }
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';

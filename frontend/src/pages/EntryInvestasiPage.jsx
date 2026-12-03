@@ -96,41 +96,38 @@ export default function EntryInvestasiPage() {
     return basis;
   }, [settingsData]);
 
-  // 2. Ambil Unit Pengguna sesuai Perusahaan Aktif
-  const selectedCompanyId = useMemo(() => {
-    const fromUser = (user?.companies || []).find(
+  // 2. Ambil Unit Pengguna sesuai Role & Perusahaan Aktif
+  const effectiveCompanyCode = useMemo(() => {
+    const companies = user?.companies || [];
+    if (companies.length === 0) return selectedCompanyCode;
+    const matched = companies.find(
       (c) => String(c.code || '').toUpperCase() === String(selectedCompanyCode).toUpperCase()
     );
-    return fromUser?.company_id || fromUser?.id || null;
+    return matched ? matched.code : companies[0].code;
   }, [user, selectedCompanyCode]);
 
-  const { data: unitsData = [] } = useQuery({
-    queryKey: ['units', user?.id, selectedCompanyCode, selectedCompanyId],
+  const currentUserId = user?.user_id || user?.id;
+  const userRole = (user?.role || '').toLowerCase();
+
+  const { data: unitsData = [], isLoading: isLoadingUnits } = useQuery({
+    queryKey: ['units', currentUserId, userRole, effectiveCompanyCode],
     queryFn: async () => {
-      if (user?.role === 'akuntansi') {
-        const params = { is_active: true };
-        if (selectedCompanyId) params.company_id = selectedCompanyId;
-        const res = await masterApi.getUnits(params);
-        const list = Array.isArray(res) ? res : (res?.data || []);
-        return list.filter(
-          (u) =>
-            !u.company_code ||
-            String(u.company_code).toUpperCase() === String(selectedCompanyCode).toUpperCase()
-        );
-      }
-      const userUnits = user?.units || [];
-      if (!selectedCompanyId) return userUnits;
-      const matched = userUnits.filter((u) => Number(u.company_id) === Number(selectedCompanyId));
-      return matched.length > 0 ? matched : userUnits;
+      const res = await masterApi.getUnits({
+        is_active: true,
+        company_code: effectiveCompanyCode,
+      });
+      return Array.isArray(res) ? res : (res?.data || []);
     },
     enabled: !!user,
   });
 
-  // Set default unit bila belum dipilih
-  useEffect(() => {
-    if (!selectedUnitId && unitsData.length > 0) {
-      setSelectedUnitId(String(unitsData[0].unit_id || unitsData[0].id));
-    }
+  const effectiveUnitId = useMemo(() => {
+    if (unitsData.length === 0) return '';
+    const exists = unitsData.some(
+      (u) => String(u.unit_id || u.id) === String(selectedUnitId)
+    );
+    if (exists) return String(selectedUnitId);
+    return String(unitsData[0].unit_id || unitsData[0].id);
   }, [unitsData, selectedUnitId]);
 
   // 3. Ambil Periode
@@ -147,13 +144,13 @@ export default function EntryInvestasiPage() {
     return (
       periodsData.find(
         (p) =>
-          String(p.company_code || '').toUpperCase() === String(selectedCompanyCode).toUpperCase() &&
+          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase() &&
           String(p.year) === String(selectedPeriodYear)
       ) ||
       periodsData.find((p) => String(p.year) === String(selectedPeriodYear)) ||
       periodsData[0]
     );
-  }, [periodsData, selectedCompanyCode, selectedPeriodYear]);
+  }, [periodsData, effectiveCompanyCode, selectedPeriodYear]);
 
   // 4. Ambil Kategori Investasi (BR-15)
   const { data: categoriesData = [] } = useQuery({
@@ -198,18 +195,18 @@ export default function EntryInvestasiPage() {
     isLoading: isLoadingDoc,
     refetch: refetchDoc,
   } = useQuery({
-    queryKey: ['investDocActive', selectedPeriod?.id, selectedUnitId],
+    queryKey: ['investDocActive', selectedPeriod?.id, effectiveUnitId],
     queryFn: async () => {
-      if (!selectedPeriod?.id || !selectedUnitId) return null;
+      if (!selectedPeriod?.id || !effectiveUnitId) return null;
       const res = await budgetApi.getBudgetDocs({
         period_id: selectedPeriod.id,
-        unit_id: selectedUnitId,
+        unit_id: effectiveUnitId,
         type: 'INVESTASI',
       });
       const list = Array.isArray(res) ? res : (res?.data || []);
       return list.length > 0 ? list[0] : null;
     },
-    enabled: !!selectedPeriod?.id && !!selectedUnitId,
+    enabled: !!selectedPeriod?.id && !!effectiveUnitId,
   });
 
   const docId = currentDoc?.id;
@@ -459,7 +456,7 @@ export default function EntryInvestasiPage() {
     mutationFn: async () => {
       return await budgetApi.createBudgetDoc({
         period_id: selectedPeriod.id,
-        unit_id: parseInt(selectedUnitId, 10),
+        unit_id: parseInt(effectiveUnitId, 10),
         type: 'INVESTASI',
       });
     },
@@ -526,7 +523,7 @@ export default function EntryInvestasiPage() {
   }, [filteredLines]);
 
   const activeUnitObj = unitsData.find(
-    (u) => String(u.unit_id || u.id) === String(selectedUnitId)
+    (u) => String(u.unit_id || u.id) === String(effectiveUnitId)
   );
 
   const canAccessLaptopPc = user?.role === 'akuntansi' || user?.role === 'manager';
@@ -639,12 +636,12 @@ export default function EntryInvestasiPage() {
 
       {/* 5. Kontrol Pemilih Unit & Rentang Bulan */}
       <div className="row" style={{ alignItems: 'flex-end', gap: '12px' }}>
-        {unitsData.length > 1 && (
+        {unitsData.length > 0 && (
           <label htmlFor="unit">
             Unit Kerja
             <select
               id="unit"
-              value={selectedUnitId}
+              value={effectiveUnitId}
               onChange={(e) => setSelectedUnitId(e.target.value)}
             >
               {unitsData.map((u) => {
@@ -698,8 +695,19 @@ export default function EntryInvestasiPage() {
         </label>
       </div>
 
-      {/* 6. Keadaan Belum Ada Dokumen Investasi */}
-      {!isLoadingDoc && !currentDoc && (
+      {/* 6. Keadaan Belum Ada Penugasan Unit / Belum Ada Dokumen Investasi */}
+      {!isLoadingUnits && unitsData.length === 0 && (
+        <div className="card" style={{ textAlign: 'center', padding: '36px 20px' }}>
+          <h2 style={{ fontSize: '17px', color: '#1F2233', margin: '0 0 8px' }}>
+            Belum Ada Penugasan Unit Kerja
+          </h2>
+          <p style={{ color: '#5E6070', fontSize: '13px', margin: 0 }}>
+            Akun Anda belum ditugaskan ke unit kerja aktif pada perusahaan ini. Hubungi bagian Akuntansi.
+          </p>
+        </div>
+      )}
+
+      {!isLoadingDoc && Boolean(effectiveUnitId) && !currentDoc && (
         <div className="card" style={{ textAlign: 'center', padding: '36px 20px' }}>
           <h2 style={{ fontSize: '17px', color: '#1F2233', margin: '0 0 8px' }}>
             Belum Ada Dokumen Anggaran Investasi
