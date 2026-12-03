@@ -94,28 +94,7 @@ const overrideUnit = async (req, res, next) => {
 
 const bulkOverride = async (req, res, next) => {
   try {
-    const { period_id, unit_ids, doc_type, state, deadline_override, reason } = req.body;
-    if (!Array.isArray(unit_ids) || unit_ids.length === 0) {
-      const err = new Error('Daftar unit_ids wajib berupa array tidak kosong');
-      err.status = 422;
-      throw err;
-    }
-
-    const results = [];
-    for (const unitId of unit_ids) {
-      const saved = await submissionAccessService.overrideUnitAccess(
-        {
-          period_id,
-          unit_id: unitId,
-          doc_type: doc_type || 'SEMUA',
-          state: state || 'BUKA',
-          deadline_override,
-          reason,
-        },
-        req.user
-      );
-      results.push(saved);
-    }
+    const results = await submissionAccessService.bulkOverrideUnitAccess(req.body, req.user);
 
     res.json({
       success: true,

@@ -92,7 +92,7 @@ const getUnitAccessListByPeriod = async (periodId) => {
       u_actor.name AS changed_by_name
     FROM units u
     JOIN companies c ON c.id = u.company_id
-    CROSS JOIN periods p
+    JOIN periods p ON p.company_id = u.company_id
     LEFT JOIN submission_access sa ON sa.period_id = p.id AND sa.unit_id = u.id AND sa.doc_type = 'SEMUA'
     LEFT JOIN users u_actor ON u_actor.id = sa.changed_by
     WHERE p.id = $1 AND u.is_active = true
@@ -169,11 +169,31 @@ const updatePeriodDeadlines = async (periodId, deadlines, client = null) => {
   return res.rows[0];
 };
 
+const findUnitById = async (unitId, client = null) => {
+  const queryExecutor = client || db;
+  const res = await queryExecutor.query(
+    `SELECT id, company_id, code, name FROM units WHERE id = $1`,
+    [unitId]
+  );
+  return res.rows[0] || null;
+};
+
+const findUnitsByIds = async (unitIds, client = null) => {
+  const queryExecutor = client || db;
+  const res = await queryExecutor.query(
+    `SELECT id, company_id, code, name FROM units WHERE id = ANY($1::int[])`,
+    [unitIds]
+  );
+  return res.rows;
+};
+
 module.exports = {
   findByUnitAndPeriod,
   upsert,
   getUnitAccessListByPeriod,
   findPeriodById,
+  findUnitById,
+  findUnitsByIds,
   updatePeriodSubmission,
   updatePeriodDeadlines,
 };

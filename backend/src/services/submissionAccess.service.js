@@ -189,8 +189,11 @@ const setPeriodDeadlines = async (periodId, deadlines, user) => {
       client
     );
 
-    // Kirim notifikasi perubahan deadline ke seluruh PIC & Manager pada periode tersebut
-    const targetUserIds = await notificationRepository.findTargetUserIds({ roles: ['pic', 'manager'] });
+    // Kirim notifikasi perubahan deadline ke seluruh PIC & Manager pada entitas periode tersebut
+    const targetUserIds = await notificationRepository.findTargetUserIds({
+      companyId: oldPeriod.company_id,
+      roles: ['pic', 'manager'],
+    });
     const notifs = targetUserIds.map((uid) => ({
       user_id: uid,
       title: `Pembaruan Tenggat Periode RKAP ${oldPeriod.year}`,
@@ -245,7 +248,10 @@ const togglePeriodSubmission = async (periodId, { state, reason }, user) => {
     );
 
     // Kirim notifikasi
-    const targetUserIds = await notificationRepository.findTargetUserIds({ roles: ['pic', 'manager'] });
+    const targetUserIds = await notificationRepository.findTargetUserIds({
+      companyId: oldPeriod.company_id,
+      roles: ['pic', 'manager'],
+    });
     const notifs = targetUserIds.map((uid) => ({
       user_id: uid,
       title: `Pengajuan Periode RKAP ${oldPeriod.year} ${state === 'BUKA' ? 'Dibuka Kembali' : 'Ditutup'}`,
@@ -265,6 +271,52 @@ const togglePeriodSubmission = async (periodId, { state, reason }, user) => {
 };
 
 /**
+ * Helper internal: simpan override satu unit + audit log + notifikasi dalam transaksi aktif
+ */
+const _applyUnitOverride = async ({ period_id, unit_id, doc_type, state, deadline_override, reason, userId }, client) => {
+  const oldAccess = await submissionAccessRepository.findByUnitAndPeriod(period_id, unit_id, doc_type, client);
+
+  const saved = await submissionAccessRepository.upsert(
+    {
+      period_id,
+      unit_id,
+      doc_type,
+      state,
+      deadline_override: deadline_override || null,
+      source: 'MANUAL',
+      reason,
+      changed_by: userId,
+    },
+    client
+  );
+
+  await AuditService.log(
+    {
+      userId,
+      action: 'OVERRIDE_UNIT_ACCESS',
+      entity: 'submission_access',
+      entityId: saved.id,
+      oldData: oldAccess,
+      newData: saved,
+    },
+    client
+  );
+
+  const targetUserIds = await notificationRepository.findTargetUserIds({ unitId: unit_id, roles: ['pic', 'manager'] });
+  const notifs = targetUserIds.map((uid) => ({
+    user_id: uid,
+    title: `Status Akses Pengajuan Unit ${state === 'BUKA' ? 'Dibuka' : 'Ditutup'}`,
+    body: state === 'BUKA'
+      ? `Akses pengajuan unit Anda dibuka kembali${deadline_override ? ` sampai ${deadline_override}` : ''}. Alasan: ${reason}`
+      : 'Akses pengajuan unit Anda ditutup oleh Akuntansi.',
+    link: '/entry',
+  }));
+  await notificationRepository.createBulkNotifications(notifs, client);
+
+  return saved;
+};
+
+/**
  * Override akses per unit atau per jenis anggaran (FR-P5, FR-P7, BR-12)
  */
 const overrideUnitAccess = async (accessData, user) => {
@@ -280,48 +332,103 @@ const overrideUnitAccess = async (accessData, user) => {
   try {
     await client.query('BEGIN');
 
-    const oldAccess = await submissionAccessRepository.findByUnitAndPeriod(period_id, unit_id, doc_type, client);
+    const period = await submissionAccessRepository.findPeriodById(period_id, client);
+    if (!period) {
+      const err = new Error('Periode tidak ditemukan');
+      err.status = 404;
+      throw err;
+    }
 
-    const saved = await submissionAccessRepository.upsert(
-      {
-        period_id,
-        unit_id,
-        doc_type,
-        state,
-        deadline_override: deadline_override || null,
-        source: 'MANUAL',
-        reason,
-        changed_by: user.id,
-      },
+    const unit = await submissionAccessRepository.findUnitById(unit_id, client);
+    if (!unit) {
+      const err = new Error('Unit tidak ditemukan');
+      err.status = 404;
+      throw err;
+    }
+
+    if (Number(unit.company_id) !== Number(period.company_id)) {
+      const err = new Error('Unit tidak termasuk dalam entitas perusahaan pada periode yang dipilih');
+      err.status = 422;
+      throw err;
+    }
+
+    const saved = await _applyUnitOverride(
+      { period_id, unit_id, doc_type, state, deadline_override, reason, userId: user.id },
       client
     );
-
-    await AuditService.log(
-      {
-        userId: user.id,
-        action: 'OVERRIDE_UNIT_ACCESS',
-        entity: 'submission_access',
-        entityId: saved.id,
-        oldData: oldAccess,
-        newData: saved,
-      },
-      client
-    );
-
-    // Kirim notifikasi ke pengguna unit tersebut
-    const targetUserIds = await notificationRepository.findTargetUserIds({ unitId: unit_id, roles: ['pic', 'manager'] });
-    const notifs = targetUserIds.map((uid) => ({
-      user_id: uid,
-      title: `Status Akses Pengajuan Unit ${state === 'BUKA' ? 'Dibuka' : 'Ditutup'}`,
-      body: state === 'BUKA' 
-        ? `Akses pengajuan unit Anda dibuka kembali${deadline_override ? ` sampai ${deadline_override}` : ''}. Alasan: ${reason}`
-        : 'Akses pengajuan unit Anda ditutup oleh Akuntansi.',
-      link: '/entry',
-    }));
-    await notificationRepository.createBulkNotifications(notifs, client);
 
     await client.query('COMMIT');
     return saved;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+};
+
+/**
+ * Override akses massal beberapa unit dalam satu transaksi atomis (FR-P5, FR-P7, BR-12)
+ */
+const bulkOverrideUnitAccess = async (accessData, user) => {
+  const { period_id, unit_ids, doc_type = 'SEMUA', state = 'BUKA', deadline_override, reason } = accessData;
+
+  if (!Array.isArray(unit_ids) || unit_ids.length === 0) {
+    const err = new Error('Daftar unit_ids wajib berupa array tidak kosong');
+    err.status = 422;
+    throw err;
+  }
+
+  if (state === 'BUKA' && (!reason || reason.trim() === '')) {
+    const err = new Error('Alasan wajib diisi saat membuka kembali akses unit');
+    err.status = 422;
+    throw err;
+  }
+
+  const parsedIds = unit_ids.map((id) => parseInt(id, 10));
+  if (parsedIds.some((id) => Number.isNaN(id))) {
+    const err = new Error('Daftar unit_ids wajib berisi ID unit yang valid');
+    err.status = 422;
+    throw err;
+  }
+  const uniqueUnitIds = [...new Set(parsedIds)];
+
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const period = await submissionAccessRepository.findPeriodById(period_id, client);
+    if (!period) {
+      const err = new Error('Periode tidak ditemukan');
+      err.status = 404;
+      throw err;
+    }
+
+    const units = await submissionAccessRepository.findUnitsByIds(uniqueUnitIds, client);
+    if (units.length !== uniqueUnitIds.length) {
+      const err = new Error('Sebagian unit yang dipilih tidak ditemukan');
+      err.status = 404;
+      throw err;
+    }
+
+    const hasCompanyMismatch = units.some((u) => Number(u.company_id) !== Number(period.company_id));
+    if (hasCompanyMismatch) {
+      const err = new Error('Terdapat unit yang tidak termasuk dalam entitas perusahaan pada periode yang dipilih');
+      err.status = 422;
+      throw err;
+    }
+
+    const results = [];
+    for (const unitId of uniqueUnitIds) {
+      const saved = await _applyUnitOverride(
+        { period_id, unit_id: unitId, doc_type, state, deadline_override, reason, userId: user.id },
+        client
+      );
+      results.push(saved);
+    }
+
+    await client.query('COMMIT');
+    return results;
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -380,5 +487,6 @@ module.exports = {
   setPeriodDeadlines,
   togglePeriodSubmission,
   overrideUnitAccess,
+  bulkOverrideUnitAccess,
   getPeriodUnitAccess,
 };

@@ -59,13 +59,56 @@ export default function PengaturanPeriodePage() {
 
   useEffect(() => {
     if (periods.length > 0 && !selectedPeriodId) {
-      setSelectedPeriodId(String(periods[0].id || periods[0].period_id));
+      const savedCompany = localStorage.getItem('rkap_selected_company') || 'CN';
+      const savedYear = localStorage.getItem('rkap_selected_period');
+      const exactMatch = periods.find(
+        (p) =>
+          String(p.company_code || '').toUpperCase() === String(savedCompany).toUpperCase() &&
+          String(p.year) === String(savedYear)
+      );
+      const companyMatch = periods.find(
+        (p) => String(p.company_code || '').toUpperCase() === String(savedCompany).toUpperCase()
+      );
+      const target = exactMatch || companyMatch || periods[0];
+      setSelectedPeriodId(String(target.id || target.period_id));
     }
   }, [periods, selectedPeriodId]);
 
   const activePeriod = useMemo(() => {
     return periods.find((p) => String(p.id || p.period_id) === String(selectedPeriodId)) || null;
   }, [periods, selectedPeriodId]);
+
+  const handleHeaderCompanyChange = (newCompanyCode) => {
+    const currentYear = activePeriod?.year || localStorage.getItem('rkap_selected_period');
+    const match =
+      periods.find(
+        (p) =>
+          String(p.company_code || '').toUpperCase() === String(newCompanyCode).toUpperCase() &&
+          String(p.year) === String(currentYear)
+      ) ||
+      periods.find(
+        (p) => String(p.company_code || '').toUpperCase() === String(newCompanyCode).toUpperCase()
+      );
+    if (match) {
+      setSelectedPeriodId(String(match.id || match.period_id));
+      setSelectedUnitIds([]);
+    }
+  };
+
+  const handleHeaderPeriodChange = (newYear) => {
+    const currentCompany =
+      activePeriod?.company_code || localStorage.getItem('rkap_selected_company') || 'CN';
+    const match =
+      periods.find(
+        (p) =>
+          String(p.company_code || '').toUpperCase() === String(currentCompany).toUpperCase() &&
+          String(p.year) === String(newYear)
+      ) || periods.find((p) => String(p.year) === String(newYear));
+    if (match) {
+      setSelectedPeriodId(String(match.id || match.period_id));
+      setSelectedUnitIds([]);
+    }
+  };
 
   // 2. Ambil pengaturan saklar otomatis dari /api/settings via TanStack Query
   const { data: settingsData } = useQuery({
@@ -315,7 +358,7 @@ export default function PengaturanPeriodePage() {
     if (src === 'MANUAL') {
       return 'Manual (perpanjangan)';
     }
-    if (src === 'RETURNED') {
+    if (src === 'RETURNED' || src === 'AUTO_RETURN') {
       return 'Dikembalikan (otomatis)';
     }
     return 'Periode';
@@ -334,15 +377,8 @@ export default function PengaturanPeriodePage() {
       {/* Header Halaman Mockup */}
       <PageHeader
         title="Pengaturan · Periode dan Pengajuan"
-        chips={
-          activePeriod ? (
-            <Chip variant="nt">
-              {activePeriod.company_code || 'CN'} · RKAP {activePeriod.year}
-            </Chip>
-          ) : (
-            <Chip variant="nt">Periode RKAP</Chip>
-          )
-        }
+        onCompanyChange={handleHeaderCompanyChange}
+        onPeriodChange={handleHeaderPeriodChange}
       />
 
       {/* Bilah Sub Navigasi Pengaturan Standar */}
@@ -473,7 +509,14 @@ export default function PengaturanPeriodePage() {
       {/* 2. KARTU STATUS PER UNIT */}
       <div className="card sc">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-          <h2 style={{ margin: 0 }}>Status per unit</h2>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <h2 style={{ margin: 0 }}>Status per unit</h2>
+            {activePeriod && (
+              <Chip variant="nt">
+                {activePeriod.company_code || 'CN'} · {unitAccessList.length} unit
+              </Chip>
+            )}
+          </div>
 
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             {/* Toolbar Aksi Massal */}

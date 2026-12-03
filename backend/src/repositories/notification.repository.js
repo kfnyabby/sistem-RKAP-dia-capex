@@ -114,7 +114,7 @@ const markAllAsRead = async (userId, client = null) => {
 /**
  * Mencari pengguna penerima notifikasi berdasarkan unit dan peran
  */
-const findTargetUserIds = async ({ unitId = null, roles = [] }) => {
+const findTargetUserIds = async ({ unitId = null, companyId = null, roles = [] }) => {
   let query = '';
   const params = [];
 
@@ -128,6 +128,17 @@ const findTargetUserIds = async ({ unitId = null, roles = [] }) => {
         AND (uua.unit_id = $2 OR u.role = 'akuntansi')
     `;
     params.push(roles, unitId);
+  } else if (companyId && roles.length > 0) {
+    query = `
+      SELECT DISTINCT u.id
+      FROM users u
+      LEFT JOIN user_unit_access uua ON uua.user_id = u.id
+      LEFT JOIN units un ON un.id = uua.unit_id
+      WHERE u.is_active = TRUE
+        AND u.role = ANY($1::text[])
+        AND (un.company_id = $2 OR u.role = 'akuntansi')
+    `;
+    params.push(roles, companyId);
   } else if (roles.length > 0) {
     query = `SELECT id FROM users WHERE is_active = TRUE AND role = ANY($1::text[])`;
     params.push(roles);

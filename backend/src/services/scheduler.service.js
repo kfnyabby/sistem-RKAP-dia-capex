@@ -55,8 +55,11 @@ const runAutoCloseJob = async () => {
           client
         );
 
-        // Kirim notifikasi ke seluruh PIC & Manager
-        const targetUserIds = await notificationRepository.findTargetUserIds({ roles: ['pic', 'manager'] });
+        // Kirim notifikasi ke seluruh PIC & Manager pada entitas periode tersebut
+        const targetUserIds = await notificationRepository.findTargetUserIds({
+          companyId: p.company_id,
+          roles: ['pic', 'manager'],
+        });
         const notifs = targetUserIds.map((uid) => ({
           user_id: uid,
           title: `Pengajuan Periode RKAP ${p.year} Ditutup Otomatis`,
