@@ -145,6 +145,13 @@ export default function LaporanRekapPage() {
         >
           Matriks unit × COA (format ERP)
         </Link>
+        <Link
+          to="/laporan/per-coa"
+          className="chip nt"
+          style={{ padding: '10px 16px', textDecoration: 'none' }}
+        >
+          Laporan per COA
+        </Link>
       </div>
 
       {/* Baris Filter Mockup */}

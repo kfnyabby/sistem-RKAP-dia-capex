@@ -13,38 +13,102 @@ const getExpenseByCoa = async (filters = {}, accessibleUnitIds = null, client = 
     return [];
   }
 
-  const { company_id, period_id, unit_id, group_id } = filters;
+  const { company_id, company_code, period_id, period_year, unit_id, group_id, q } = filters;
+
+  const normCompanyCode =
+    company_code && String(company_code).trim().toUpperCase() !== 'ALL'
+      ? String(company_code).trim().toUpperCase()
+      : null;
+
+  const searchPattern = q && String(q).trim() ? `%${String(q).trim()}%` : null;
 
   const sql = `
-    SELECT 
-      c.id AS coa_id,
-      c.code AS coa_code,
-      c.name AS coa_name,
-      cg.id AS group_id,
-      cg.name AS group_name,
-      SUM(COALESCE(el.approved_amount, el.amount))::bigint AS amount,
-      COUNT(el.id)::int AS line_count
-    FROM expense_lines el
-    JOIN budget_docs bd ON el.doc_id = bd.id
-    JOIN items it ON el.item_id = it.id
-    JOIN coas c ON it.coa_id = c.id
-    LEFT JOIN coa_groups cg ON c.group_id = cg.id
-    WHERE bd.type = 'BIAYA'
-      AND ($1::int IS NULL OR bd.period_id = $1)
-      AND ($2::int[] IS NULL OR bd.unit_id = ANY($2::int[]))
-      AND ($3::int IS NULL OR bd.unit_id = $3)
-      AND ($4::int IS NULL OR cg.id = $4)
-      AND ($5::int IS NULL OR EXISTS (SELECT 1 FROM units u WHERE u.id = bd.unit_id AND u.company_id = $5))
-    GROUP BY c.id, c.code, c.name, cg.id, cg.name
-    ORDER BY c.code ASC;
+    WITH budget_agg AS (
+      SELECT
+        c.id AS coa_id,
+        c.code AS coa_code,
+        c.name AS coa_name,
+        cg.id AS group_id,
+        cg.code AS group_code,
+        cg.name AS group_name,
+        SUM(el.amount)::bigint AS submitted_amount,
+        SUM(el.amount - COALESCE(el.approved_amount, el.amount))::bigint AS cut_amount,
+        SUM(COALESCE(el.approved_amount, el.amount))::bigint AS amount,
+        COUNT(el.id)::int AS line_count,
+        ARRAY_AGG(DISTINCT p.year) AS years
+      FROM expense_lines el
+      JOIN budget_docs bd ON el.doc_id = bd.id
+      JOIN periods p ON bd.period_id = p.id
+      JOIN units u ON bd.unit_id = u.id
+      JOIN companies cmp ON u.company_id = cmp.id
+      JOIN items it ON el.item_id = it.id
+      JOIN coas c ON it.coa_id = c.id
+      LEFT JOIN coa_groups cg ON c.group_id = cg.id
+      WHERE bd.type = 'BIAYA'
+        AND ($1::int IS NULL OR bd.period_id = $1)
+        AND ($2::int IS NULL OR p.year = $2)
+        AND ($3::int[] IS NULL OR bd.unit_id = ANY($3::int[]))
+        AND ($4::int IS NULL OR bd.unit_id = $4)
+        AND ($5::int IS NULL OR cg.id = $5)
+        AND ($6::int IS NULL OR cmp.id = $6)
+        AND ($7::varchar IS NULL OR UPPER(cmp.code) = $7)
+        AND ($8::text IS NULL OR (c.code ILIKE $8 OR c.name ILIKE $8))
+      GROUP BY c.id, c.code, c.name, cg.id, cg.code, cg.name
+    ),
+    budget_years AS (
+      SELECT DISTINCT unnest(years) AS year FROM budget_agg
+    ),
+    realisasi_agg AS (
+      SELECT
+        jl.coa_id,
+        SUM(jl.debit - jl.credit)::bigint AS realisasi
+      FROM journal_lines jl
+      JOIN import_batches b ON jl.batch_id = b.id
+      JOIN companies cmp ON b.company_id = cmp.id
+      WHERE jl.status = 'CONFIRMED'
+        AND jl.coa_id IS NOT NULL
+        AND ($3::int[] IS NULL OR jl.unit_id = ANY($3::int[]))
+        AND ($4::int IS NULL OR jl.unit_id = $4)
+        AND ($6::int IS NULL OR b.company_id = $6)
+        AND ($7::varchar IS NULL OR UPPER(cmp.code) = $7)
+        AND (
+          ($2::int IS NOT NULL AND EXTRACT(YEAR FROM jl.trx_date)::int = $2)
+          OR ($2::int IS NULL AND $1::int IS NOT NULL AND EXTRACT(YEAR FROM jl.trx_date)::int = (SELECT year FROM periods WHERE id = $1))
+          OR ($1::int IS NULL AND $2::int IS NULL AND EXTRACT(YEAR FROM jl.trx_date)::int IN (SELECT year FROM budget_years))
+        )
+      GROUP BY jl.coa_id
+    )
+    SELECT
+      ba.coa_id,
+      ba.coa_code,
+      ba.coa_name,
+      ba.group_id,
+      ba.group_code,
+      ba.group_name,
+      ba.submitted_amount,
+      ba.cut_amount,
+      ba.amount,
+      ba.line_count,
+      ra.realisasi,
+      CASE
+        WHEN ba.amount > 0 AND ra.realisasi IS NOT NULL
+        THEN ROUND((ra.realisasi::numeric / ba.amount) * 100)::int
+        ELSE NULL
+      END AS usage_percent
+    FROM budget_agg ba
+    LEFT JOIN realisasi_agg ra ON ra.coa_id = ba.coa_id
+    ORDER BY COALESCE(ba.group_code, 'ZZZ') ASC, ba.coa_code ASC;
   `;
 
   const params = [
     period_id ? parseInt(period_id, 10) : null,
+    period_year ? parseInt(period_year, 10) : null,
     accessibleUnitIds,
     unit_id ? parseInt(unit_id, 10) : null,
     group_id ? parseInt(group_id, 10) : null,
     company_id ? parseInt(company_id, 10) : null,
+    normCompanyCode,
+    searchPattern,
   ];
 
   const res = await client.query(sql, params);

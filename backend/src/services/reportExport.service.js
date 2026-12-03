@@ -61,45 +61,176 @@ async function exportExpenseByCoa(query, user) {
   const ws = workbook.addWorksheet('Biaya per COA');
 
   ws.addRow(['LAPORAN ANGGARAN BIAYA PER COA']);
-  ws.addRow([`Tanggal Cetak: ${new Date().toLocaleDateString('id-ID')}`]);
+  ws.addRow([
+    `Periode: ${query.period_year || 'Semua'} | Tanggal Cetak: ${new Date().toLocaleDateString('id-ID')}`,
+  ]);
   ws.addRow([]);
 
-  const headerRow = ws.addRow(['No.', 'Kode COA', 'Nama Akun COA', 'Jenis COA', 'Jumlah Baris', 'Total Anggaran (Rp)']);
+  const headerRow = ws.addRow([
+    'No.',
+    'Kode COA',
+    'Nama Akun COA',
+    'Jumlah Baris',
+    'Diajukan (Rp)',
+    'Pemangkasan (Rp)',
+    'Disetujui (Rp)',
+    'Realisasi Jurnal (Rp)',
+    '% Pemakaian',
+  ]);
   headerRow.eachCell((cell) => {
     cell.fill = HEADER_FILL;
     cell.font = HEADER_FONT;
     cell.alignment = { vertical: 'middle', horizontal: 'center' };
   });
 
-  let totalAmount = 0;
-  data.forEach((r, idx) => {
-    const amt = Number(r.amount) || 0;
-    totalAmount += amt;
-    const row = ws.addRow([
-      idx + 1,
-      r.coa_code,
-      r.coa_name,
-      r.group_name || '—',
-      r.line_count,
-      amt,
-    ]);
-    row.getCell(1).alignment = { horizontal: 'center' };
-    row.getCell(5).alignment = { horizontal: 'center' };
-    row.getCell(6).numFmt = '#,##0';
+  // Kelompokkan baris per Kelompok COA
+  const groupsMap = new Map();
+  data.forEach((r) => {
+    const key = r.group_id ? String(r.group_id) : 'UNGROUPED';
+    if (!groupsMap.has(key)) {
+      groupsMap.set(key, {
+        group_code: r.group_code,
+        group_name: r.group_name || 'Tanpa Kelompok',
+        rows: [],
+      });
+    }
+    groupsMap.get(key).rows.push(r);
   });
 
-  const totalRow = ws.addRow(['', '', 'TOTAL BIAYA', '', '', totalAmount]);
+  let grandLines = 0;
+  let grandSubmitted = 0;
+  let grandCut = 0;
+  let grandNet = 0;
+  let grandReal = 0;
+  let grandHasReal = false;
+  let globalIdx = 0;
+
+  for (const grp of groupsMap.values()) {
+    const grpTitle = grp.group_code ? `${grp.group_code} — ${grp.group_name}` : grp.group_name;
+    const grpHeaderRow = ws.addRow([grpTitle]);
+    ws.mergeCells(grpHeaderRow.number, 1, grpHeaderRow.number, 9);
+    grpHeaderRow.getCell(1).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF232B4A' } };
+    grpHeaderRow.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFECE8F5' } };
+
+    let grpLines = 0;
+    let grpSubmitted = 0;
+    let grpCut = 0;
+    let grpNet = 0;
+    let grpReal = 0;
+    let grpHasReal = false;
+
+    grp.rows.forEach((r) => {
+      globalIdx++;
+      const sub = Number(r.submitted_amount) || 0;
+      const cut = Number(r.cut_amount) || 0;
+      const net = Number(r.amount) || 0;
+      const lines = Number(r.line_count) || 0;
+      const hasReal = r.realisasi !== null && r.realisasi !== undefined;
+      const realVal = hasReal ? Number(r.realisasi) : null;
+
+      grpLines += lines;
+      grpSubmitted += sub;
+      grpCut += cut;
+      grpNet += net;
+      if (hasReal) {
+        grpReal += realVal;
+        grpHasReal = true;
+      }
+
+      const row = ws.addRow([
+        globalIdx,
+        r.coa_code,
+        r.coa_name,
+        lines,
+        sub,
+        cut > 0 ? -cut : 0,
+        net,
+        hasReal ? realVal : '—',
+        r.usage_percent !== null && r.usage_percent !== undefined ? `${r.usage_percent}%` : '—',
+      ]);
+      row.getCell(1).alignment = { horizontal: 'center' };
+      row.getCell(4).alignment = { horizontal: 'right' };
+      row.getCell(5).numFmt = '#,##0';
+      row.getCell(6).numFmt = '#,##0';
+      if (cut > 0) row.getCell(6).font = { name: 'Calibri', size: 11, color: { argb: 'FF8A1F1B' } };
+      row.getCell(7).numFmt = '#,##0';
+      if (hasReal) {
+        row.getCell(8).numFmt = '#,##0';
+      } else {
+        row.getCell(8).alignment = { horizontal: 'right' };
+      }
+      row.getCell(9).alignment = { horizontal: 'center' };
+    });
+
+    const grpPct = grpHasReal && grpNet > 0 ? `${Math.round((grpReal / grpNet) * 100)}%` : '—';
+    const subRow = ws.addRow([
+      '',
+      '',
+      `Subtotal ${grp.group_name}`,
+      grpLines,
+      grpSubmitted,
+      grpCut > 0 ? -grpCut : 0,
+      grpNet,
+      grpHasReal ? grpReal : '—',
+      grpPct,
+    ]);
+    subRow.eachCell((cell) => {
+      cell.font = BOLD_FONT;
+      cell.fill = SUBTOTAL_FILL;
+    });
+    subRow.getCell(4).alignment = { horizontal: 'right' };
+    subRow.getCell(5).numFmt = '#,##0';
+    subRow.getCell(6).numFmt = '#,##0';
+    subRow.getCell(7).numFmt = '#,##0';
+    if (grpHasReal) {
+      subRow.getCell(8).numFmt = '#,##0';
+    } else {
+      subRow.getCell(8).alignment = { horizontal: 'right' };
+    }
+    subRow.getCell(9).alignment = { horizontal: 'center' };
+
+    grandLines += grpLines;
+    grandSubmitted += grpSubmitted;
+    grandCut += grpCut;
+    grandNet += grpNet;
+    if (grpHasReal) {
+      grandReal += grpReal;
+      grandHasReal = true;
+    }
+  }
+
+  const grandPct = grandHasReal && grandNet > 0 ? `${Math.round((grandReal / grandNet) * 100)}%` : '—';
+  const totalRow = ws.addRow([
+    '',
+    '',
+    'GRAND TOTAL BIAYA',
+    grandLines,
+    grandSubmitted,
+    grandCut > 0 ? -grandCut : 0,
+    grandNet,
+    grandHasReal ? grandReal : '—',
+    grandPct,
+  ]);
   totalRow.eachCell((cell) => {
-    cell.font = BOLD_FONT;
-    cell.fill = SUBTOTAL_FILL;
+    cell.font = HEADER_FONT;
+    cell.fill = HEADER_FILL;
   });
+  totalRow.getCell(4).alignment = { horizontal: 'right' };
+  totalRow.getCell(5).numFmt = '#,##0';
   totalRow.getCell(6).numFmt = '#,##0';
+  totalRow.getCell(7).numFmt = '#,##0';
+  if (grandHasReal) {
+    totalRow.getCell(8).numFmt = '#,##0';
+  } else {
+    totalRow.getCell(8).alignment = { horizontal: 'right' };
+  }
+  totalRow.getCell(9).alignment = { horizontal: 'center' };
 
   autoFitColumns(ws);
 
   return {
     buffer: await workbook.xlsx.writeBuffer(),
-    filename: `Laporan_Biaya_per_COA_${Date.now()}.xlsx`,
+    filename: `Laporan_Biaya_per_COA_${query.period_year || 'All'}_${Date.now()}.xlsx`,
   };
 }
 

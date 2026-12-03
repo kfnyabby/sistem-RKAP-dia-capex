@@ -53,8 +53,14 @@ const getExpenseByCoa = async (query = {}, user = null) => {
     coa_code: r.coa_code,
     coa_name: r.coa_name,
     group_id: r.group_id,
-    group_name: r.group_name,
-    amount: r.amount !== null ? Number(r.amount) : null,
+    group_code: r.group_code || null,
+    group_name: r.group_name || null,
+    submitted_amount: Number(r.submitted_amount) || 0,
+    cut_amount: Number(r.cut_amount) || 0,
+    amount: r.amount !== null ? Number(r.amount) : 0,
+    realisasi: r.realisasi !== null && r.realisasi !== undefined ? Number(r.realisasi) : null,
+    usage_percent:
+      r.usage_percent !== null && r.usage_percent !== undefined ? Number(r.usage_percent) : null,
     line_count: Number(r.line_count) || 0,
   }));
 };

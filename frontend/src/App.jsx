@@ -15,6 +15,7 @@ import DisplayInvestasiPage from './pages/DisplayInvestasiPage';
 import DisplayPermintaanPage from './pages/DisplayPermintaanPage';
 import LaporanRekapPage from './pages/LaporanRekapPage';
 import LaporanMatriksPage from './pages/LaporanMatriksPage';
+import LaporanPerCoaPage from './pages/LaporanPerCoaPage';
 import PengaturanMasterPage from './pages/PengaturanMasterPage';
 import PengaturanPenggunaPage from './pages/PengaturanPenggunaPage';
 import PengaturanPeriodePage from './pages/PengaturanPeriodePage';
@@ -107,6 +108,7 @@ export default function App() {
             <Route path="laporan" element={<Navigate to="/laporan/rekap" replace />} />
             <Route path="laporan/rekap" element={<LaporanRekapPage />} />
             <Route path="laporan/matriks" element={<LaporanMatriksPage />} />
+            <Route path="laporan/per-coa" element={<LaporanPerCoaPage />} />
 
             {/* Pengaturan (Khusus Akuntansi) */}
             <Route

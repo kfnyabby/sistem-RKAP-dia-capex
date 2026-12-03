@@ -182,6 +182,13 @@ export default function AppShell() {
               >
                 · Matriks Unit × COA
               </NavLink>
+              <NavLink
+                to="/laporan/per-coa"
+                className={({ isActive }) => (isActive ? 'on' : '')}
+                style={{ fontSize: '13px', padding: '6px 10px' }}
+              >
+                · Laporan per COA
+              </NavLink>
             </div>
           )}
         </div>
