@@ -6,6 +6,7 @@ import budgetApi from '../api/budget.api';
 import masterApi from '../api/master.api';
 import PageHeader from '../components/common/PageHeader';
 import Chip from '../components/common/Chip';
+import CoaDetailModal from '../components/laporan/CoaDetailModal';
 
 function formatRupiah(val) {
   if (val === null || val === undefined || isNaN(val)) return '—';
@@ -20,6 +21,7 @@ export default function LaporanPerCoaPage() {
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [isExporting, setIsExporting] = useState(false);
+  const [selectedCoa, setSelectedCoa] = useState(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -86,6 +88,12 @@ export default function LaporanPerCoaPage() {
     if (Array.isArray(raw?.data)) return raw.data;
     return [];
   }, [unitsQuery.data]);
+
+  const selectedUnitLabel = useMemo(() => {
+    if (!unitFilter) return '';
+    const found = units.find((u) => String(u.id) === String(unitFilter));
+    return found ? `[${found.code || '—'}] ${found.name}` : '';
+  }, [units, unitFilter]);
 
   // 4. Load Data Laporan Biaya per COA
   const coaReportQuery = useQuery({
@@ -224,6 +232,20 @@ export default function LaporanPerCoaPage() {
         .rk tr.s td { font-weight: 600; background: #F3F1EA; border-bottom: 2px solid #E6E0D6; padding: 8px; }
         .rk tr.t td { background: #3D4E9C; color: #fff; font-weight: 700; padding: 10px 8px; }
         .rk td.k { color: #5E6070; font-size: 13px; }
+        .coa-link-btn {
+          background: none;
+          border: 0;
+          padding: 0;
+          margin: 0;
+          font: inherit;
+          color: #1F2233;
+          text-align: left;
+          cursor: pointer;
+        }
+        .coa-link-btn:hover {
+          color: #3D4E9C;
+          text-decoration: underline;
+        }
       `}</style>
 
       <PageHeader
@@ -406,17 +428,18 @@ export default function LaporanPerCoaPage() {
                 <th style={{ width: 48 }}>No.</th>
                 <th style={{ width: 110 }}>Kode COA</th>
                 <th>Nama Akun COA</th>
-                <th className="r" style={{ width: 72 }}>Baris</th>
+                <th className="r" style={{ width: 72 }}>Jumlah</th>
                 <th className="r" style={{ width: 145 }}>Diajukan (Rp)</th>
                 <th className="r" style={{ width: 140 }}>Pemangkasan (Rp)</th>
                 <th className="r" style={{ width: 145 }}>Disetujui (Rp)</th>
                 <th className="r" style={{ width: 145 }}>Realisasi (Rp)</th>
                 <th style={{ width: 105, textAlign: 'center' }}>Pemakaian</th>
+                <th style={{ width: 88, textAlign: 'center' }}>Detail</th>
               </tr>
             </thead>
             <tbody>
               {groupedSections.map((sec) => (
-                <CoaGroupSection key={sec.key} sec={sec} />
+                <CoaGroupSection key={sec.key} sec={sec} onOpenDetail={setSelectedCoa} />
               ))}
 
               {/* Baris Grand Total */}
@@ -448,6 +471,7 @@ export default function LaporanPerCoaPage() {
                     '—'
                   )}
                 </td>
+                <td />
               </tr>
             </tbody>
           </table>
@@ -455,17 +479,26 @@ export default function LaporanPerCoaPage() {
       </div>
 
       <p style={{ margin: '12px 0 0', fontSize: 13, color: '#5E6070' }}>
-        Menampilkan rekapitulasi Anggaran Biaya dikelompokkan berdasarkan Kelompok COA (Jenis COA). Kolom Disetujui menggunakan nilai efektif pasca pemangkasan; Realisasi Buku Besar dihitung dari jurnal terkonfirmasi (DEBET − KREDIT).
+        Menampilkan rekapitulasi Anggaran Biaya dikelompokkan berdasarkan Kelompok COA (Jenis COA). Kolom Disetujui menggunakan nilai efektif pasca pemangkasan; Realisasi Buku Besar dihitung dari jurnal terkonfirmasi (DEBET − KREDIT). Klik nama COA atau tombol Detail untuk melihat rincian per unit.
       </p>
+
+      <CoaDetailModal
+        coa={selectedCoa}
+        periodYear={activeYear}
+        companyFilter={companyFilter}
+        unitFilter={unitFilter}
+        selectedUnitLabel={selectedUnitLabel}
+        onClose={() => setSelectedCoa(null)}
+      />
     </>
   );
 }
 
-function CoaGroupSection({ sec }) {
+function CoaGroupSection({ sec, onOpenDetail }) {
   return (
     <>
       <tr className="c">
-        <td colSpan={9}>
+        <td colSpan={10}>
           {sec.group_code ? `${sec.group_code} — ${sec.group_name}` : sec.group_name}
         </td>
       </tr>
@@ -474,7 +507,16 @@ function CoaGroupSection({ sec }) {
         <tr key={row.coa_id}>
           <td className="k">{idx + 1}</td>
           <td style={{ fontWeight: 600 }}>{row.coa_code}</td>
-          <td>{row.coa_name}</td>
+          <td>
+            <button
+              type="button"
+              className="coa-link-btn"
+              onClick={() => onOpenDetail(row)}
+              title={`Lihat detail ${row.coa_name}`}
+            >
+              {row.coa_name}
+            </button>
+          </td>
           <td className="r k">{formatRupiah(row.line_count)}</td>
           <td className="r">{formatRupiah(row.submitted_amount)}</td>
           <td
@@ -509,6 +551,16 @@ function CoaGroupSection({ sec }) {
               '—'
             )}
           </td>
+          <td style={{ textAlign: 'center' }}>
+            <button
+              type="button"
+              className="btn b2"
+              onClick={() => onOpenDetail(row)}
+              style={{ minHeight: 30, padding: '4px 10px', fontSize: 12 }}
+            >
+              Detail
+            </button>
+          </td>
         </tr>
       ))}
 
@@ -540,6 +592,7 @@ function CoaGroupSection({ sec }) {
             '—'
           )}
         </td>
+        <td />
       </tr>
     </>
   );

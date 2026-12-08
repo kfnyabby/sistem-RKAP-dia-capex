@@ -7,6 +7,12 @@ export const reportApi = {
     return res.data;
   },
 
+  // 1b. Rincian baris Anggaran Biaya untuk satu COA (pop-up Detail)
+  getExpenseByCoaDetails: async (coaId, params = {}) => {
+    const res = await api.get(`/reports/expense-by-coa/${coaId}/details`, { params });
+    return res.data;
+  },
+
   // 2. Ringkasan Anggaran Investasi (group_by: 'category' | 'month')
   getInvestmentSummary: async (params = {}) => {
     const res = await api.get('/reports/investment-summary', { params });

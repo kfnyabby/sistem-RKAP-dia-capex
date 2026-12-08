@@ -41,6 +41,25 @@ function parseBasis(val) {
   return normalized;
 }
 
+function parseOptionalPositiveInt(val, label) {
+  if (val === undefined || val === null || String(val).trim() === '') return null;
+  const str = String(val).trim();
+  if (!/^\d+$/.test(str)) {
+    const error = new Error(`Parameter ${label} harus berupa bilangan bulat positif.`);
+    error.status = 400;
+    error.statusCode = 400;
+    throw error;
+  }
+  const num = parseInt(str, 10);
+  if (num <= 0) {
+    const error = new Error(`Parameter ${label} harus lebih besar dari 0.`);
+    error.status = 400;
+    error.statusCode = 400;
+    throw error;
+  }
+  return num;
+}
+
 /**
  * 1. GET /api/reports/expense-by-coa
  */
@@ -63,6 +82,95 @@ const getExpenseByCoa = async (query = {}, user = null) => {
       r.usage_percent !== null && r.usage_percent !== undefined ? Number(r.usage_percent) : null,
     line_count: Number(r.line_count) || 0,
   }));
+};
+
+/**
+ * 1b. GET /api/reports/expense-by-coa/:coaId/details
+ */
+const getExpenseByCoaDetails = async (coaIdParam, query = {}, user = null) => {
+  const coaId = parseOptionalPositiveInt(coaIdParam, 'coa_id');
+  if (!coaId) {
+    const error = new Error('ID COA wajib berupa bilangan bulat positif.');
+    error.status = 400;
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const normalizedFilters = {
+    period_id: parseOptionalPositiveInt(query.period_id, 'period_id'),
+    period_year: parseOptionalPositiveInt(query.period_year, 'period_year'),
+    unit_id: parseOptionalPositiveInt(query.unit_id, 'unit_id'),
+    company_id: parseOptionalPositiveInt(query.company_id, 'company_id'),
+    company_code: query.company_code,
+  };
+
+  const coa = await reportRepository.findCoaSummaryById(coaId);
+  if (!coa) {
+    const error = new Error('Akun COA tidak ditemukan.');
+    error.status = 404;
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const accessibleUnitIds = await resolveAccessibleUnitIds(user);
+  const rows = await reportRepository.getExpenseByCoaDetails(
+    coaId,
+    normalizedFilters,
+    accessibleUnitIds
+  );
+
+  let totalSubmitted = 0;
+  let totalCut = 0;
+  let totalEffective = 0;
+
+  const lines = rows.map((r) => {
+    const submitted = Number(r.submitted_amount) || 0;
+    const cut = Number(r.cut_amount) || 0;
+    const effective = Number(r.amount) || 0;
+    totalSubmitted += submitted;
+    totalCut += cut;
+    totalEffective += effective;
+
+    return {
+      line_id: r.line_id,
+      doc_id: r.doc_id,
+      doc_status: r.doc_status,
+      company_code: r.company_code,
+      company_name: r.company_name,
+      unit_id: r.unit_id,
+      unit_code: r.unit_code || null,
+      unit_name: r.unit_name,
+      item_id: r.item_id,
+      item_code: r.item_code || null,
+      item_name: r.item_name,
+      uom: r.uom || null,
+      qty: Number(r.qty) || 0,
+      price: Number(r.price) || 0,
+      note: r.note || null,
+      submitted_amount: submitted,
+      cut_amount: cut,
+      amount: effective,
+      cut_reason: r.cut_reason || null,
+    };
+  });
+
+  return {
+    coa: {
+      coa_id: coa.coa_id,
+      coa_code: coa.coa_code,
+      coa_name: coa.coa_name,
+      group_id: coa.group_id || null,
+      group_code: coa.group_code || null,
+      group_name: coa.group_name || null,
+    },
+    lines,
+    totals: {
+      line_count: lines.length,
+      submitted_amount: totalSubmitted,
+      cut_amount: totalCut,
+      amount: totalEffective,
+    },
+  };
 };
 
 /**
@@ -130,6 +238,7 @@ const getMatrix = async (query = {}, user = null) => {
 
 module.exports = {
   getExpenseByCoa,
+  getExpenseByCoaDetails,
   getInvestmentSummary,
   getConsolidated,
   getMatrix,

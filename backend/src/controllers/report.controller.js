@@ -10,6 +10,19 @@ const getExpenseByCoa = async (req, res, next) => {
   }
 };
 
+const getExpenseByCoaDetails = async (req, res, next) => {
+  try {
+    const data = await reportService.getExpenseByCoaDetails(
+      req.params.coaId,
+      req.query,
+      req.user
+    );
+    res.json(data);
+  } catch (err) {
+    next(err);
+  }
+};
+
 const getInvestmentSummary = async (req, res, next) => {
   try {
     const data = await reportService.getInvestmentSummary(req.query, req.user);
@@ -50,6 +63,7 @@ const exportReport = async (req, res, next) => {
 
 module.exports = {
   getExpenseByCoa,
+  getExpenseByCoaDetails,
   getInvestmentSummary,
   getConsolidated,
   getMatrix,

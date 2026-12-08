@@ -145,8 +145,8 @@ describe('Laporan Biaya per COA (Pemangkasan, Realisasi BR-05, Filter & Export E
 
     // Baris 1 di unit1 (COA 1): diajukan 1.000.000, dipangkas menjadi 800.000 (potongan 200.000)
     const el1 = await db.query(
-      `INSERT INTO expense_lines (doc_id, item_id, qty, price_snapshot, amount, approved_amount, cut_reason)
-       VALUES ($1, $2, 10, 100000, 1000000, 800000, 'Efisiensi uji') RETURNING id`,
+      `INSERT INTO expense_lines (doc_id, item_id, qty, price_snapshot, amount, approved_amount, cut_reason, note)
+       VALUES ($1, $2, 10, 100000, 1000000, 800000, 'Efisiensi uji', 'Catatan biaya uji unit 1') RETURNING id`,
       [d1.rows[0].id, it1.rows[0].id]
     );
     cleanup.expenseLineIds.push(el1.rows[0].id);
@@ -290,5 +290,104 @@ describe('Laporan Biaya per COA (Pemangkasan, Realisasi BR-05, Filter & Export E
     expect(allTexts.some((t) => /Disetujui/i.test(t))).toBe(true);
     expect(allTexts.some((t) => /Realisasi/i.test(t))).toBe(true);
     expect(allTexts.some((t) => /Subtotal/i.test(t))).toBe(true);
+  });
+
+  it('Endpoint detail COA mengembalikan rincian per unit, sinkron dengan ringkasan, dan terisolasi per hak akses unit', async () => {
+    // Tambahkan sementara baris COA 1 pada dokumen unit2 (bukan milik PIC) untuk menguji multi-unit & isolasi PIC
+    const extraLineRes = await db.query(
+      `INSERT INTO expense_lines (doc_id, item_id, qty, price_snapshot, amount, note)
+       VALUES ($1, $2, 3, 100000, 300000, 'Usulan tambahan unit 2') RETURNING id`,
+      [cleanup.docIds[1], cleanup.itemIds[0]]
+    );
+    const extraLineId = extraLineRes.rows[0].id;
+
+    try {
+      // 1. Akuntansi melihat kedua unit (unit1 + unit2) dan total cocok dengan ringkasan
+      const [summaryRes, detailRes] = await Promise.all([
+        request(app)
+          .get(`/api/reports/expense-by-coa?period_year=${testYear}&company_code=CN`)
+          .set('Cookie', aktCookie),
+        request(app)
+          .get(`/api/reports/expense-by-coa/${coa1Id}/details?period_year=${testYear}&company_code=CN`)
+          .set('Cookie', aktCookie),
+      ]);
+
+      expect(summaryRes.status).toBe(200);
+      expect(detailRes.status).toBe(200);
+      const summaryCoa1 = summaryRes.body.find((r) => r.coa_id === coa1Id);
+
+      expect(detailRes.body.coa.coa_id).toBe(coa1Id);
+      expect(detailRes.body.coa.coa_code).toBe(coa1Code);
+      expect(detailRes.body.lines.length).toBe(2);
+      expect(detailRes.body.totals).toEqual({
+        line_count: summaryCoa1.line_count,
+        submitted_amount: summaryCoa1.submitted_amount,
+        cut_amount: summaryCoa1.cut_amount,
+        amount: summaryCoa1.amount,
+      });
+
+      const lineUnit1 = detailRes.body.lines.find((l) => l.unit_id === unit1Id);
+      expect(lineUnit1).toBeDefined();
+      expect(lineUnit1.item_name).toBe(`Barang COA 1 ${ts}`);
+      expect(lineUnit1.note).toBe('Catatan biaya uji unit 1');
+      expect(lineUnit1.submitted_amount).toBe(1000000);
+      expect(lineUnit1.cut_amount).toBe(200000);
+      expect(lineUnit1.amount).toBe(800000);
+      expect(lineUnit1.cut_reason).toBe('Efisiensi uji');
+
+      // 2. Filter unit_id spesifik oleh Akuntansi
+      const unitFilterRes = await request(app)
+        .get(`/api/reports/expense-by-coa/${coa1Id}/details?period_year=${testYear}&unit_id=${unit2Id}`)
+        .set('Cookie', aktCookie);
+      expect(unitFilterRes.status).toBe(200);
+      expect(unitFilterRes.body.lines.length).toBe(1);
+      expect(unitFilterRes.body.lines[0].unit_id).toBe(unit2Id);
+      expect(unitFilterRes.body.lines[0].submitted_amount).toBe(300000);
+      expect(unitFilterRes.body.lines[0].cut_amount).toBe(0);
+
+      // 3. PIC hanya melihat unit miliknya (unit1), tidak melihat unit2
+      const picCoa1Res = await request(app)
+        .get(`/api/reports/expense-by-coa/${coa1Id}/details?period_year=${testYear}`)
+        .set('Cookie', picCookie);
+      expect(picCoa1Res.status).toBe(200);
+      expect(picCoa1Res.body.lines.map((l) => l.unit_id)).toEqual([unit1Id]);
+      expect(picCoa1Res.body.totals.submitted_amount).toBe(1000000);
+      expect(picCoa1Res.body.totals.cut_amount).toBe(200000);
+
+      // 4. PIC membuka COA 2 (hanya berisi data unit2) -> daftar kosong, bukan bocor data
+      const picCoa2Res = await request(app)
+        .get(`/api/reports/expense-by-coa/${coa2Id}/details?period_year=${testYear}`)
+        .set('Cookie', picCookie);
+      expect(picCoa2Res.status).toBe(200);
+      expect(picCoa2Res.body.lines).toEqual([]);
+      expect(picCoa2Res.body.totals.line_count).toBe(0);
+    } finally {
+      await db.query('DELETE FROM expense_lines WHERE id = $1', [extraLineId]);
+    }
+  });
+
+  it('Endpoint detail COA memvalidasi parameter tidak valid (400), COA tidak ada (404), dan belum login (401)', async () => {
+    const unauthRes = await request(app).get(`/api/reports/expense-by-coa/${coa1Id}/details`);
+    expect(unauthRes.status).toBe(401);
+
+    const badIdRes = await request(app)
+      .get('/api/reports/expense-by-coa/abc/details')
+      .set('Cookie', aktCookie);
+    expect(badIdRes.status).toBe(400);
+
+    const zeroIdRes = await request(app)
+      .get('/api/reports/expense-by-coa/0/details')
+      .set('Cookie', aktCookie);
+    expect(zeroIdRes.status).toBe(400);
+
+    const badYearRes = await request(app)
+      .get(`/api/reports/expense-by-coa/${coa1Id}/details?period_year=bukan-angka`)
+      .set('Cookie', aktCookie);
+    expect(badYearRes.status).toBe(400);
+
+    const notFoundRes = await request(app)
+      .get('/api/reports/expense-by-coa/999999999/details')
+      .set('Cookie', aktCookie);
+    expect(notFoundRes.status).toBe(404);
   });
 });

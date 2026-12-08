@@ -116,6 +116,92 @@ const getExpenseByCoa = async (filters = {}, accessibleUnitIds = null, client = 
 };
 
 /**
+ * 1b. Rincian baris Anggaran Biaya untuk satu COA (pop-up Detail Laporan per COA)
+ */
+const findCoaSummaryById = async (coaId, client = db) => {
+  const sql = `
+    SELECT
+      c.id AS coa_id,
+      c.code AS coa_code,
+      c.name AS coa_name,
+      cg.id AS group_id,
+      cg.code AS group_code,
+      cg.name AS group_name
+    FROM coas c
+    LEFT JOIN coa_groups cg ON c.group_id = cg.id
+    WHERE c.id = $1
+    LIMIT 1;
+  `;
+  const res = await client.query(sql, [coaId]);
+  return res.rows[0] || null;
+};
+
+const getExpenseByCoaDetails = async (coaId, filters = {}, accessibleUnitIds = null, client = db) => {
+  if (accessibleUnitIds !== null && accessibleUnitIds.length === 0) {
+    return [];
+  }
+
+  const { company_id, company_code, period_id, period_year, unit_id } = filters;
+
+  const normCompanyCode =
+    company_code && String(company_code).trim().toUpperCase() !== 'ALL'
+      ? String(company_code).trim().toUpperCase()
+      : null;
+
+  const sql = `
+    SELECT
+      el.id AS line_id,
+      el.doc_id,
+      bd.status AS doc_status,
+      cmp.code AS company_code,
+      cmp.name AS company_name,
+      u.id AS unit_id,
+      u.code AS unit_code,
+      u.name AS unit_name,
+      it.id AS item_id,
+      it.code AS item_code,
+      it.name AS item_name,
+      it.uom,
+      el.qty::int AS qty,
+      el.price_snapshot::bigint AS price,
+      el.note,
+      el.amount::bigint AS submitted_amount,
+      (el.amount - COALESCE(el.approved_amount, el.amount))::bigint AS cut_amount,
+      COALESCE(el.approved_amount, el.amount)::bigint AS amount,
+      el.cut_reason
+    FROM expense_lines el
+    JOIN budget_docs bd ON el.doc_id = bd.id
+    JOIN periods p ON bd.period_id = p.id
+    JOIN units u ON bd.unit_id = u.id
+    JOIN companies cmp ON u.company_id = cmp.id
+    JOIN items it ON el.item_id = it.id
+    JOIN coas c ON it.coa_id = c.id
+    WHERE bd.type = 'BIAYA'
+      AND c.id = $1
+      AND ($2::int IS NULL OR bd.period_id = $2)
+      AND ($3::int IS NULL OR p.year = $3)
+      AND ($4::int[] IS NULL OR bd.unit_id = ANY($4::int[]))
+      AND ($5::int IS NULL OR bd.unit_id = $5)
+      AND ($6::int IS NULL OR cmp.id = $6)
+      AND ($7::varchar IS NULL OR UPPER(cmp.code) = $7)
+    ORDER BY cmp.code ASC, COALESCE(u.code, 'ZZZ') ASC, u.name ASC, it.name ASC, el.id ASC;
+  `;
+
+  const params = [
+    coaId,
+    period_id ?? null,
+    period_year ?? null,
+    accessibleUnitIds,
+    unit_id ?? null,
+    company_id ?? null,
+    normCompanyCode,
+  ];
+
+  const res = await client.query(sql, params);
+  return res.rows;
+};
+
+/**
  * 2. Laporan Rekapitulasi Investasi (per jenis/kategori, prioritas, atau bulan)
  */
 const getInvestmentSummary = async (filters = {}, accessibleUnitIds = null, client = db) => {
@@ -1007,6 +1093,8 @@ const getMatrixReport = async (
 
 module.exports = {
   getExpenseByCoa,
+  findCoaSummaryById,
+  getExpenseByCoaDetails,
   getInvestmentSummary,
   getConsolidatedReport,
   getMatrixReport,
