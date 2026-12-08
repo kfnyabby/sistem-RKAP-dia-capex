@@ -12,6 +12,37 @@ const normalizeHeader = (h) =>
     .toLowerCase()
     .replace(/[\s_-]+/g, '');
 
+const cellToText = (cell) => {
+  const val = cell ? cell.value : null;
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'object') {
+    if (Array.isArray(val.richText)) {
+      return val.richText.map((part) => part.text || '').join('').trim();
+    }
+    if (val.result !== undefined && val.result !== null) {
+      return String(val.result).trim();
+    }
+    if (val.text !== undefined && val.text !== null) {
+      return String(val.text).trim();
+    }
+    return '';
+  }
+  return String(val).trim();
+};
+
+const resolveCoaGroupCode = (rawGroup, groupByCode, groupByName) => {
+  if (!rawGroup) return null;
+  const norm = rawGroup.trim().toLowerCase();
+  if (groupByCode.has(norm)) return groupByCode.get(norm);
+  if (groupByName.has(norm)) return groupByName.get(norm);
+
+  const prefixed = rawGroup.trim().match(/^([^\s\-—]+)\s*[-—]\s*.+$/);
+  if (prefixed && groupByCode.has(prefixed[1].toLowerCase())) {
+    return groupByCode.get(prefixed[1].toLowerCase());
+  }
+  return undefined;
+};
+
 const importItems = async (fileBuffer, filename = 'Master_Barang.xlsx', options = {}) => {
   const {
     dry_run = true,
@@ -405,6 +436,7 @@ const importCoas = async (fileBuffer, filename = 'Master_COA.xlsx', options = {}
     coa_read: 0,
     groups_read: 0,
     investment_categories_read: 0,
+    unknown_group: 0,
   };
   const rowErrors = [];
 
@@ -416,8 +448,8 @@ const importCoas = async (fileBuffer, filename = 'Master_COA.xlsx', options = {}
   if (sheetKatBiaya) {
     for (let r = 2; r <= sheetKatBiaya.rowCount; r++) {
       const row = sheetKatBiaya.getRow(r);
-      const code = String(row.getCell(1).value || '').trim();
-      const name = String(row.getCell(2).value || '').trim();
+      const code = cellToText(row.getCell(1));
+      const name = cellToText(row.getCell(2));
       if (!code || !name) continue;
 
       summary.groups_read++;
@@ -425,18 +457,96 @@ const importCoas = async (fileBuffer, filename = 'Master_COA.xlsx', options = {}
     }
   }
 
-  // 2. Parse Sheet Master COA
+  // Siapkan peta Kelompok COA (gabungan DB eksisting + sheet KATEGORI_BIAYA) untuk validasi dry_run & import
+  const existingGroupsRes = await db.query('SELECT id, code, name FROM coa_groups');
+  const knownGroupByCode = new Map();
+  const knownGroupByName = new Map();
+  existingGroupsRes.rows.forEach((g) => {
+    const code = String(g.code || '').trim();
+    const name = String(g.name || '').trim();
+    if (code) knownGroupByCode.set(code.toLowerCase(), code);
+    if (name && code) knownGroupByName.set(name.toLowerCase(), code);
+  });
+  parsedGroups.forEach((g) => {
+    knownGroupByCode.set(g.code.toLowerCase(), g.code);
+    knownGroupByName.set(g.name.toLowerCase(), g.code);
+  });
+
+  // 2. Parse Sheet Master COA (dukung deteksi header + fallback posisi untuk template lama 3 kolom)
   if (sheetMasterCoa) {
+    const coaHeaderMap = {};
+    sheetMasterCoa.getRow(1).eachCell((cell, colNumber) => {
+      const norm = normalizeHeader(cellToText(cell));
+      if (norm) coaHeaderMap[norm] = colNumber;
+    });
+
+    const getCoaCol = (names) => {
+      for (const n of names) {
+        const norm = normalizeHeader(n);
+        if (coaHeaderMap[norm]) return coaHeaderMap[norm];
+      }
+      return null;
+    };
+
+    const colCode = getCoaCol(['kode_coa', 'kode', 'coa_code', 'code']) || 1;
+    const colName = getCoaCol(['nama_coa', 'nama', 'coa_name', 'name']) || 2;
+    const colCat = getCoaCol(['kategori', 'category', 'jenis']) || 3;
+    const colGroup = getCoaCol([
+      'kelompok_coa',
+      'kode_kelompok',
+      'kelompok',
+      'kategori_biaya',
+      'group_code',
+      'group',
+      'jenis_coa',
+    ]);
+
     for (let r = 2; r <= sheetMasterCoa.rowCount; r++) {
       const row = sheetMasterCoa.getRow(r);
-      const code = String(row.getCell(1).value || '').trim();
-      const name = String(row.getCell(2).value || '').trim();
-      const rawCat = String(row.getCell(3).value || '').trim().toLowerCase();
+      const code = cellToText(row.getCell(colCode));
+      const name = cellToText(row.getCell(colName));
+      const rawCat = cellToText(row.getCell(colCat)).toLowerCase();
+      const rawGroup = colGroup ? cellToText(row.getCell(colGroup)) : '';
       if (!code || !name) continue;
 
       summary.coa_read++;
       const category = rawCat.includes('invest') ? 'investasi' : 'biaya';
-      parsedCoas.push({ code, name, category, row: r });
+
+      let resolvedGroupCode = null;
+      let hasError = false;
+      if (rawGroup) {
+        const matched = resolveCoaGroupCode(rawGroup, knownGroupByCode, knownGroupByName);
+        if (matched === undefined) {
+          hasError = true;
+          summary.unknown_group++;
+          rowErrors.push({
+            row: r,
+            sheet: sheetMasterCoa.name,
+            code,
+            name,
+            error: `Kelompok COA '${rawGroup}' pada COA ${code} tidak ditemukan di sheet KATEGORI_BIAYA maupun Master Kategori Biaya. Isi kode/nama kelompok yang valid atau tambahkan dahulu di sheet KATEGORI_BIAYA.`,
+          });
+        } else {
+          resolvedGroupCode = matched;
+        }
+      } else {
+        // Fallback otomatis dari prefix kode COA bila kolom KELOMPOK_COA kosong (misal '5.8.3' -> '5.8')
+        const parts = code.split('.');
+        const prefix = parts.length >= 2 ? `${parts[0]}.${parts[1]}` : null;
+        if (prefix && knownGroupByCode.has(prefix.toLowerCase())) {
+          resolvedGroupCode = knownGroupByCode.get(prefix.toLowerCase());
+        }
+      }
+
+      parsedCoas.push({
+        code,
+        name,
+        category,
+        group_code: rawGroup || null,
+        resolved_group_code: resolvedGroupCode,
+        has_error: hasError,
+        row: r,
+      });
     }
   }
 
@@ -469,14 +579,14 @@ const importCoas = async (fileBuffer, filename = 'Master_COA.xlsx', options = {}
       // Ambil seluruh groups untuk pemetaan group_id pada COA
       const allGroupsRes = await client.query('SELECT id, code FROM coa_groups');
       const groupMap = new Map();
-      allGroupsRes.rows.forEach((g) => groupMap.set(g.code.trim(), g.id));
+      allGroupsRes.rows.forEach((g) => groupMap.set(g.code.trim().toLowerCase(), g.id));
 
-      // 2. Upsert COA
+      // 2. Upsert COA (lewati baris dengan galat Kelompok COA tak dikenal agar konsisten dengan dry_run)
       for (const c of parsedCoas) {
-        // Tentukan group_id dari prefix kode COA (misal '4.1.7' -> '4.1', '5.8.3' -> '5.8')
-        const parts = c.code.split('.');
-        const prefix = parts.length >= 2 ? `${parts[0]}.${parts[1]}` : null;
-        const groupId = prefix && groupMap.has(prefix) ? groupMap.get(prefix) : null;
+        if (c.has_error) continue;
+        const groupId = c.resolved_group_code
+          ? (groupMap.get(c.resolved_group_code.toLowerCase()) ?? null)
+          : null;
 
         await coaRepository.upsertCoa(
           {

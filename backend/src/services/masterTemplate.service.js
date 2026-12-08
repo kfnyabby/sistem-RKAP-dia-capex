@@ -109,7 +109,7 @@ async function generateItemsTemplate() {
 /**
  * 2. Template Master COA & Kategori 3-Sheet (.xlsx)
  * Sesuai dengan parser masterImportService.importCoas:
- * Sheet 1: MASTER_COA -> Kolom: KODE_COA, NAMA_COA, KATEGORI
+ * Sheet 1: MASTER_COA -> Kolom: KODE_COA, NAMA_COA, KATEGORI, KELOMPOK_COA
  * Sheet 2: KATEGORI_BIAYA -> Kolom: KODE_KELOMPOK, NAMA_KELOMPOK
  * Sheet 3: KATEGORI_INVESTASI -> Kolom: NAMA_KATEGORI, MASA_MANFAAT_BULAN, KODE_COA_PENYUSUTAN
  */
@@ -123,9 +123,10 @@ async function generateCoasTemplate() {
     views: [{ state: 'frozen', ySplit: 1 }],
   });
   wsCoa.columns = [
-    { header: 'KODE_COA', key: 'code', width: 20 },
+    { header: 'KODE_COA', key: 'code', width: 20, style: { numFmt: '@' } },
     { header: 'NAMA_COA', key: 'name', width: 45 },
     { header: 'KATEGORI', key: 'category', width: 18 },
+    { header: 'KELOMPOK_COA', key: 'group_code', width: 22, style: { numFmt: '@' } },
   ];
   const h1 = wsCoa.getRow(1);
   h1.height = 26;
@@ -136,19 +137,20 @@ async function generateCoasTemplate() {
   });
 
   const sampleCoas = [
-    { code: '5.8.3', name: 'Biaya Cetak & Fotocopy', category: 'biaya' },
-    { code: '5.2.4', name: 'Biaya Suku Cadang Medis', category: 'biaya' },
-    { code: '5.4.1', name: 'Biaya Penyusutan Gedung & Bangunan', category: 'biaya' },
-    { code: '5.4.2', name: 'Biaya Penyusutan Peralatan Medis', category: 'biaya' },
-    { code: '5.4.3', name: 'Biaya Penyusutan Peralatan Non Medis', category: 'biaya' },
-    { code: '1.2.1.1.3', name: 'Aset Tetap Peralatan Non Medis & IT', category: 'investasi' },
-    { code: '1.2.1.1.4', name: 'Aset Tetap Peralatan Medis', category: 'investasi' },
-    { code: '1.2.1.1.5', name: 'Aset Tetap Kendaraan Operasional', category: 'investasi' },
+    { code: '5.8.3', name: 'Biaya Cetak & Fotocopy', category: 'biaya', group_code: '5.8' },
+    { code: '5.2.4', name: 'Biaya Suku Cadang Medis', category: 'biaya', group_code: '5.2' },
+    { code: '5.4.1', name: 'Biaya Penyusutan Gedung & Bangunan', category: 'biaya', group_code: '5.4' },
+    { code: '5.4.2', name: 'Biaya Penyusutan Peralatan Medis', category: 'biaya', group_code: '5.4' },
+    { code: '5.4.3', name: 'Biaya Penyusutan Peralatan Non Medis', category: 'biaya', group_code: '5.4' },
+    { code: '1.2.1.1.3', name: 'Aset Tetap Peralatan Non Medis & IT', category: 'investasi', group_code: '' },
+    { code: '1.2.1.1.4', name: 'Aset Tetap Peralatan Medis', category: 'investasi', group_code: '' },
+    { code: '1.2.1.1.5', name: 'Aset Tetap Kendaraan Operasional', category: 'investasi', group_code: '' },
   ];
   sampleCoas.forEach((c) => {
     const row = wsCoa.addRow(c);
     row.getCell('code').alignment = { horizontal: 'center' };
     row.getCell('category').alignment = { horizontal: 'center' };
+    row.getCell('group_code').alignment = { horizontal: 'center' };
   });
 
   // --- SHEET 2: KATEGORI_BIAYA (Jenis Barang / Kelompok) ---
@@ -156,7 +158,7 @@ async function generateCoasTemplate() {
     views: [{ state: 'frozen', ySplit: 1 }],
   });
   wsGroup.columns = [
-    { header: 'KODE_KELOMPOK', key: 'code', width: 20 },
+    { header: 'KODE_KELOMPOK', key: 'code', width: 20, style: { numFmt: '@' } },
     { header: 'NAMA_KELOMPOK', key: 'name', width: 45 },
   ];
   const h2 = wsGroup.getRow(1);
