@@ -221,8 +221,8 @@ const getMatrix = async (query = {}, user = null) => {
   const groupIds = parseIdsArray(query.group_ids);
   const basis = parseBasis(query.basis);
 
-  // Default hide_empty = true sesuai aturan pengguna
-  const hideEmpty = query.hide_empty !== 'false' && query.hide_empty !== false;
+  // Default hide_empty = false agar seluruh unit aktif dan COA biaya tampil (sel kosong = 0)
+  const hideEmpty = query.hide_empty === 'true' || query.hide_empty === true;
 
   const result = await reportRepository.getMatrixReport(
     periodYear,

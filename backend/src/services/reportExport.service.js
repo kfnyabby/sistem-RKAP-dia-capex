@@ -489,9 +489,9 @@ async function exportMatrix(query, user) {
 
         data.columns.forEach((group) => {
           group.coas.forEach((c) => {
-            rowVals.push(u.values[c.code] !== undefined ? Number(u.values[c.code]) : null);
+            rowVals.push(u.values[c.code] !== undefined ? Number(u.values[c.code]) : 0);
           });
-          rowVals.push(u.group_totals[group.group] !== undefined ? Number(u.group_totals[group.group]) : null);
+          rowVals.push(u.group_totals[group.group] !== undefined ? Number(u.group_totals[group.group]) : 0);
         });
         rowVals.push(
           u.total_submitted !== undefined ? Number(u.total_submitted) : Number(u.total),
@@ -512,9 +512,9 @@ async function exportMatrix(query, user) {
       const instRowVals = [comp.code, '', `SUBTOTAL ${inst.name}`, inst.name, ''];
       data.columns.forEach((group) => {
         group.coas.forEach((c) => {
-          instRowVals.push(inst.subtotal?.values?.[c.code] !== undefined ? Number(inst.subtotal.values[c.code]) : null);
+          instRowVals.push(inst.subtotal?.values?.[c.code] !== undefined ? Number(inst.subtotal.values[c.code]) : 0);
         });
-        instRowVals.push(inst.subtotal?.group_totals?.[group.group] !== undefined ? Number(inst.subtotal.group_totals[group.group]) : null);
+        instRowVals.push(inst.subtotal?.group_totals?.[group.group] !== undefined ? Number(inst.subtotal.group_totals[group.group]) : 0);
       });
       instRowVals.push(
         inst.subtotal?.total_submitted !== undefined ? Number(inst.subtotal.total_submitted) : Number(inst.subtotal?.total || 0),
@@ -536,9 +536,9 @@ async function exportMatrix(query, user) {
     const compRowVals = [comp.code, '', `TOTAL PERUSAHAAN ${comp.name}`, '', ''];
     data.columns.forEach((group) => {
       group.coas.forEach((c) => {
-        compRowVals.push(comp.subtotal?.values?.[c.code] !== undefined ? Number(comp.subtotal.values[c.code]) : null);
+        compRowVals.push(comp.subtotal?.values?.[c.code] !== undefined ? Number(comp.subtotal.values[c.code]) : 0);
       });
-      compRowVals.push(comp.subtotal?.group_totals?.[group.group] !== undefined ? Number(comp.subtotal.group_totals[group.group]) : null);
+      compRowVals.push(comp.subtotal?.group_totals?.[group.group] !== undefined ? Number(comp.subtotal.group_totals[group.group]) : 0);
     });
     compRowVals.push(
       comp.subtotal?.total_submitted !== undefined ? Number(comp.subtotal.total_submitted) : Number(comp.subtotal?.total || 0),
@@ -561,9 +561,9 @@ async function exportMatrix(query, user) {
   const gtRowVals = ['TOTAL', '', 'GRAND TOTAL GABUNGAN', '', ''];
   data.columns.forEach((group) => {
     group.coas.forEach((c) => {
-      gtRowVals.push(data.grand_total?.values?.[c.code] !== undefined ? Number(data.grand_total.values[c.code]) : null);
+      gtRowVals.push(data.grand_total?.values?.[c.code] !== undefined ? Number(data.grand_total.values[c.code]) : 0);
     });
-    gtRowVals.push(data.grand_total?.group_totals?.[group.group] !== undefined ? Number(data.grand_total.group_totals[group.group]) : null);
+    gtRowVals.push(data.grand_total?.group_totals?.[group.group] !== undefined ? Number(data.grand_total.group_totals[group.group]) : 0);
   });
   gtRowVals.push(
     data.grand_total?.total_submitted !== undefined ? Number(data.grand_total.total_submitted) : Number(data.grand_total?.total || 0),

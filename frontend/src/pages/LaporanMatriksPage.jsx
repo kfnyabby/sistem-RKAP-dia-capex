@@ -18,7 +18,7 @@ export default function LaporanMatriksPage() {
   const [companyFilter, setCompanyFilter] = useState('ALL'); // 'ALL' | 'CN' | 'CNH'
   const [selectedGroupId, setSelectedGroupId] = useState('');
   const [basis, setBasis] = useState('net'); // 'net' | 'submitted'
-  const [hideEmpty, setHideEmpty] = useState(true);
+  const [hideEmpty, setHideEmpty] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
   // 1. Load Periods
@@ -63,7 +63,7 @@ export default function LaporanMatriksPage() {
 
   // 4. Load Matrix Report Data
   const matrixQuery = useQuery({
-    queryKey: ['report-matrix', activeYear, companyFilter, selectedGroupId, hideEmpty, basis, refCompanies],
+    queryKey: ['report-matrix', activeYear, companyFilter, hideEmpty, basis, refCompanies],
     queryFn: async () => {
       if (!activeYear) return null;
       const params = {
@@ -75,7 +75,6 @@ export default function LaporanMatriksPage() {
         const found = refCompanies.find((c) => c.code === companyFilter);
         if (found) params.company_ids = String(found.id);
       }
-      if (selectedGroupId) params.group_ids = selectedGroupId;
 
       const data = await reportApi.getMatrix(params);
       return data || null;
@@ -108,7 +107,6 @@ export default function LaporanMatriksPage() {
         const found = refCompanies.find((c) => c.code === companyFilter);
         if (found) params.company_ids = String(found.id);
       }
-      if (selectedGroupId) params.group_ids = selectedGroupId;
 
       const res = await reportApi.exportExcel('matrix', params);
       const blob = new Blob([res.data], {
@@ -149,6 +147,7 @@ export default function LaporanMatriksPage() {
         .mx tr.st td.tt, .mx tr.gr td.tt { background: #232B4A; }
         .mx tr.gr td { background: #3D4E9C; color: #fff; font-weight: 700; }
         .mx tr.gr td.tot { background: #3D4E9C; color: #fff; }
+        .mx tr.gr td.z, .mx tr.gr td.tot.z { color: rgba(255, 255, 255, 0.55); font-weight: 400; }
         .mx tr.st td.tot { background: #E4DDF3; }
         .mx .s1 { position: sticky; left: 0; z-index: 2; background: #fff; min-width: 64px; }
         .mx .s2 { position: sticky; left: 64px; z-index: 2; background: #fff; min-width: 250px; }
@@ -255,7 +254,7 @@ export default function LaporanMatriksPage() {
               onChange={(e) => setHideEmpty(e.target.checked)}
               style={{ width: 16, height: 16, minHeight: 'auto' }}
             />
-            <span style={{ fontSize: 13, color: '#1F2233' }}>Sembunyikan COA kosong</span>
+            <span style={{ fontSize: 13, color: '#1F2233' }}>Sembunyikan unit &amp; COA kosong</span>
           </label>
 
           <button
@@ -440,7 +439,7 @@ function InstalasiMatrixRows({ comp, inst, columns }) {
             <Chip variant="nt">{comp.code}</Chip>
           </td>
           <td className="s2">
-            [{unit.code}] {unit.name}
+            {unit.code ? `[${unit.code}] ` : ''}{unit.name}
           </td>
           <td>{unit.classification || '—'}</td>
 
@@ -506,14 +505,14 @@ function GroupCells({ grp, values, groupTotalVal, cellClass, totClass = 'tot' })
     <>
       {(Array.isArray(grp?.coas) ? grp.coas : []).map((coa) => {
         const val = values[coa.code] || 0;
-        const cls = cellClass || (val === 0 ? 'n z' : 'n');
+        const cls = cellClass ? (val === 0 ? `${cellClass} z` : cellClass) : (val === 0 ? 'n z' : 'n');
         return (
           <td key={coa.code} className={cls}>
             {formatRupiah(val)}
           </td>
         );
       })}
-      <td className={totClass}>{formatRupiah(groupTotalVal)}</td>
+      <td className={groupTotalVal === 0 ? `${totClass} z` : totClass}>{formatRupiah(groupTotalVal)}</td>
     </>
   );
 }
@@ -530,7 +529,7 @@ function GroupGrandTotalCells({ grp, grandTotal }) {
           </td>
         );
       })}
-      <td className="tot">{formatRupiah(groupTotalVal)}</td>
+      <td className={groupTotalVal === 0 ? 'tot z' : 'tot'}>{formatRupiah(groupTotalVal)}</td>
     </>
   );
 }

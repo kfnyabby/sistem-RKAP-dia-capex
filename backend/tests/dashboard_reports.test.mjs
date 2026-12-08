@@ -648,10 +648,59 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
       expect(res.body.grand_total.total).toBe(2200000);
     });
 
-    it('Parameter hide_empty=false menampilkan seluruh COA master', async () => {
-      const res = await akuntansiAgent.get(`/api/reports/matrix?period_year=${testYear}&hide_empty=false`);
-      expect(res.status).toBe(200);
-      expect(res.body.columns.length).toBeGreaterThan(0);
+    it('Secara default (hide_empty=false) menampilkan seluruh unit aktif & COA biaya master dengan nilai 0, tetap menghormati hak akses unit', async () => {
+      const emptyUnitRes = await db.query(
+        `INSERT INTO units (company_id, group_id, code, name, classification, is_active)
+         VALUES ($1, $2, '9994', 'Unit Kosong Matriks Uji', 'Penunjang', TRUE)
+         RETURNING id`,
+        [companyCnId, groupCnId]
+      );
+      const emptyUnitId = emptyUnitRes.rows[0].id;
+
+      try {
+        // 1. Default tanpa hide_empty => semua COA biaya aktif + semua unit aktif (termasuk yang kosong)
+        const resAll = await akuntansiAgent.get(`/api/reports/matrix?period_year=${testYear}`);
+        expect(resAll.status).toBe(200);
+        expect(resAll.body.columns.length).toBeGreaterThan(0);
+
+        const allUnitIds = [];
+        resAll.body.companies.forEach((c) =>
+          c.instalasi.forEach((i) => i.units.forEach((u) => allUnitIds.push(u.unit_id)))
+        );
+        expect(allUnitIds).toContain(emptyUnitId);
+
+        const compCn = resAll.body.companies.find((c) => c.code === 'CN');
+        const inst = compCn.instalasi.find((i) => i.group_id === groupCnId);
+        const uEmpty = inst.units.find((u) => u.unit_id === emptyUnitId);
+        expect(uEmpty).toBeDefined();
+        expect(uEmpty.total).toBe(0);
+        expect(uEmpty.total_submitted).toBe(0);
+        expect(uEmpty.cut_total).toBe(0);
+        expect(uEmpty.total_net).toBe(0);
+        expect(uEmpty.values).toEqual({});
+
+        // 2. hide_empty=true tetap menyembunyikan unit tanpa anggaran
+        const resFiltered = await akuntansiAgent.get(
+          `/api/reports/matrix?period_year=${testYear}&hide_empty=true`
+        );
+        expect(resFiltered.status).toBe(200);
+        const filteredUnitIds = [];
+        resFiltered.body.companies.forEach((c) =>
+          c.instalasi.forEach((i) => i.units.forEach((u) => filteredUnitIds.push(u.unit_id)))
+        );
+        expect(filteredUnitIds).not.toContain(emptyUnitId);
+
+        // 3. PIC hanya melihat unit yang ditugaskan kepadanya (tidak melihat Unit Kosong Matriks Uji)
+        const resPic = await picAgent.get(`/api/reports/matrix?period_year=${testYear}`);
+        expect(resPic.status).toBe(200);
+        const picUnitIds = [];
+        resPic.body.companies.forEach((c) =>
+          c.instalasi.forEach((i) => i.units.forEach((u) => picUnitIds.push(u.unit_id)))
+        );
+        expect(picUnitIds).toEqual([unit1Id]);
+      } finally {
+        await db.query('DELETE FROM units WHERE id = $1', [emptyUnitId]);
+      }
     });
   });
 
