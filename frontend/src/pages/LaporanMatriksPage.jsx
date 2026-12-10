@@ -344,7 +344,7 @@ export default function LaporanMatriksPage() {
                   <GroupGrandTotalCells key={`gt_${grp.group_id || grp.group}`} grp={grp} grandTotal={grandTotal} />
                 ))}
                 <td className="tt">Rp {formatRupiah(grandTotal.total_submitted ?? grandTotal.total ?? 0)}</td>
-                <td className="tot" style={{ color: (grandTotal.cut_total || 0) > 0 ? '#8A1F1B' : undefined }}>
+                <td className="tot" style={{ color: (grandTotal.cut_total || 0) > 0 ? '#F8D9D6' : '#fff' }}>
                   {(grandTotal.cut_total || 0) > 0 ? `−${formatRupiah(grandTotal.cut_total)}` : '0'}
                 </td>
                 <td className="tt">Rp {formatRupiah(grandTotal.total_net ?? grandTotal.total ?? 0)}</td>

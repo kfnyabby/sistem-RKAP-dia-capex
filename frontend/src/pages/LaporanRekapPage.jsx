@@ -277,10 +277,10 @@ export default function LaporanRekapPage() {
                 <td className="r">
                   <div>Rp {formatRupiah(grandTotal.rkap)}</div>
                   {(grandTotal.cut_total || 0) > 0 && (
-                    <div style={{ fontSize: 11, color: '#8A1F1B' }}>Potongan: −Rp {formatRupiah(grandTotal.cut_total)}</div>
+                    <div style={{ fontSize: 11, color: '#F8D9D6', fontWeight: 600 }}>Potongan: −Rp {formatRupiah(grandTotal.cut_total)}</div>
                   )}
                   {(grandTotal.depreciation_total || 0) > 0 && (
-                    <div style={{ fontSize: 11, color: '#3A3F63' }}>Susut Inv: Rp {formatRupiah(grandTotal.depreciation_total)}</div>
+                    <div style={{ fontSize: 11, color: '#E0E7FF', fontWeight: 500 }}>Susut Inv: Rp {formatRupiah(grandTotal.depreciation_total)}</div>
                   )}
                 </td>
                 <td className="r">{grandTotal.realisasi !== null ? `Rp ${formatRupiah(grandTotal.realisasi)}` : '—'}</td>
