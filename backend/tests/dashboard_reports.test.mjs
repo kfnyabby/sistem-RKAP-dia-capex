@@ -298,36 +298,37 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
       [docI3.rows[0].id, categoryMedisId, priorityStrategicId, coaDeprId]
     );
 
-    // 11. Setup Batch Realisasi & Journal Lines (CONFIRMED):
-    // Batch 1 (CN, 2027):
+    // 11. Setup Batch Realisasi & Journal Lines (CONFIRMED) pada tahun pembanding (testYear - 1):
+    // Batch 1 (CN, testYear - 1 = 2028 untuk pembanding RKAP 2029):
     // - Unit 1, COA 5.8.3.99: Debet Rp 300.000, Kredit Rp 0 = Rp 300.000 (Usage = 60%, level = 'ok')
     // - Unit 1, COA 4.1.7.99: Debet Rp 600.000, Kredit Rp 100.000 = Rp 500.000 (Usage = 100%, level = 'critical')
-    // - Unit 1, COA 1.2.1.1.4: Debet Rp 8.000.000, Kredit Rp 0 = Rp 8.000.000 (BR-05: debet saja; Usage = 80%, level = 'warning')
+    // - Unit 1, COA 1.2.1.1.4: Debet Rp 8.000.000, Kredit Rp 0 = Rp 8.000.000 (Usage = 80%, level = 'warning')
     // Total Realisasi Biaya CN = Rp 800.000. Total Realisasi Investasi CN = Rp 8.000.000.
     // Unit 2: Tidak ada realisasi (realisasi: null).
     // Unit 3 (CNH): Tidak ada realisasi (realisasi: null).
+    const comparisonYear = testYear - 1;
     const batchRes = await db.query(
       `INSERT INTO import_batches (company_id, kind, file_name, period, uploaded_by, status, mode)
-       VALUES ($1, 'realisasi', 'Jurnal_Uji_Test.xlsx', $2, $3, 'CONFIRMED', 'replace_month')
+       VALUES ($1, 'realisasi', 'Pemakaian_Uji_Test.xlsx', $2, $3, 'CONFIRMED', 'replace_month')
        RETURNING id`,
-      [companyCnId, `${testYear}-05`, akuntansiUserId]
+      [companyCnId, `${comparisonYear}-05`, akuntansiUserId]
     );
     testBatchCnId = batchRes.rows[0].id;
 
     await db.query(
-      `INSERT INTO journal_lines (batch_id, sub_journal_id, trx_date, unit_id, coa_id, debit, credit, status)
+      `INSERT INTO journal_lines (batch_id, sub_journal_id, trx_date, unit_id, coa_id, debit, credit, qty, status)
        VALUES 
-         ($1, 'SJ-TEST-001', $2, $3, $4, 300000, 0, 'CONFIRMED'),
-         ($1, 'SJ-TEST-002', $5, $3, $6, 600000, 100000, 'CONFIRMED'),
-         ($1, 'SJ-TEST-003', $7, $3, $8, 8000000, 0, 'CONFIRMED')`,
+         ($1, 'SJ-TEST-001', $2, $3, $4, 300000, 0, 6, 'CONFIRMED'),
+         ($1, 'SJ-TEST-002', $5, $3, $6, 600000, 100000, 5, 'CONFIRMED'),
+         ($1, 'SJ-TEST-003', $7, $3, $8, 8000000, 0, 1, 'CONFIRMED')`,
       [
         testBatchCnId,
-        `${testYear}-05-10`,
+        `${comparisonYear}-05-10`,
         unit1Id,
         coaBiaya1Id,
-        `${testYear}-05-15`,
+        `${comparisonYear}-05-15`,
         coaBiaya2Id,
-        `${testYear}-05-20`,
+        `${comparisonYear}-05-20`,
         coaAssetId,
       ]
     );

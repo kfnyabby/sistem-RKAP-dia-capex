@@ -239,37 +239,44 @@ export default function EntryBiayaPage() {
     }
   }, [lines]);
 
-  // 9. Ambil Data Realisasi Buku Besar per Barang (GET /api/realizations)
+  const comparisonYear = useMemo(() => {
+    const baseYear = Number(selectedPeriod?.year || selectedPeriodYear || 2027);
+    return isNaN(baseYear) ? 2026 : baseYear - 1;
+  }, [selectedPeriod?.year, selectedPeriodYear]);
+
+  // 9. Ambil Data Realisasi Pemakaian Logistik Tahun Kemarin per Barang (GET /api/realizations)
   const { data: realizationsData } = useQuery({
     queryKey: [
       'realizationsItem',
       effectiveUnitId,
-      selectedPeriod?.year,
+      comparisonYear,
       startMonth,
       endMonth,
     ],
     queryFn: async () => {
-      if (!effectiveUnitId || !selectedPeriod?.year) return [];
-      const year = selectedPeriod.year;
+      if (!effectiveUnitId || !comparisonYear) return [];
       const res = await realizationApi.getRealizations({
         group_by: 'item',
         unit_id: effectiveUnitId,
-        start_month: `${year}-${startMonth}`,
-        end_month: `${year}-${endMonth}`,
+        start_month: `${comparisonYear}-${startMonth}`,
+        end_month: `${comparisonYear}-${endMonth}`,
       });
       return res?.data || [];
     },
-    enabled: !!effectiveUnitId && !!selectedPeriod?.year,
+    enabled: !!effectiveUnitId && !!comparisonYear,
   });
 
-  // Map Realisasi per item_id
+  // Map Realisasi per item_id (menyimpan qty & nominal rupiah)
   const realizationMap = useMemo(() => {
     const map = new Map();
     if (Array.isArray(realizationsData)) {
       realizationsData.forEach((r) => {
         if (r.item_id) {
-          // Bila ada data realisasi, simpan nilai total_realization atau line_count
-          map.set(r.item_id, r.total_realization || r.line_count || 0);
+          map.set(r.item_id, {
+            qty: Number(r.total_qty ?? 0),
+            amount: Number(r.total_realization ?? 0),
+            lineCount: Number(r.line_count ?? 0),
+          });
         }
       });
     }
@@ -644,7 +651,7 @@ export default function EntryBiayaPage() {
 
         {/* 5. Realisasi dari bulan */}
         <label htmlFor="b1">
-          Realisasi dari bulan
+          Realisasi {comparisonYear} dari bulan
           <select
             id="b1"
             value={startMonth}
@@ -763,7 +770,7 @@ export default function EntryBiayaPage() {
                 <th>Barang</th>
                 <th>Satuan</th>
                 <th className="r">Harga</th>
-                <th className="r">Real ({startMonthLabel} s.d. {endMonthLabel})</th>
+                <th className="r">Real {comparisonYear} ({startMonthLabel} s.d. {endMonthLabel})</th>
                 <th style={{ width: '110px' }}>Qty RKAP {selectedPeriodYear}</th>
                 <th className="r">Jumlah</th>
                 <th>COA</th>
@@ -791,12 +798,8 @@ export default function EntryBiayaPage() {
                   const parsedQty = parseInt(qtyVal, 10) || 0;
                   const subtotal = line.price * parsedQty;
 
-                  // Realisasi per item dari tabel jurnal
-                  const realVal = realizationMap.get(line.item_id);
-                  const realDisplay =
-                    realVal !== undefined && realVal !== null
-                      ? formatRupiah(realVal)
-                      : '—';
+                  // Realisasi pemakaian tahun lalu per item (Qty + Rupiah)
+                  const realEntry = realizationMap.get(line.item_id);
 
                   return (
                     <tr key={line.id}>
@@ -812,7 +815,17 @@ export default function EntryBiayaPage() {
                       </td>
                       <td>{line.uom}</td>
                       <td className="r">{formatRupiah(line.price)}</td>
-                      <td className="r">{realDisplay}</td>
+                      <td className="r">
+                        {realEntry ? (
+                          <div>
+                            <div style={{ fontWeight: 600 }}>
+                              {formatRupiah(realEntry.qty)} · Rp {formatRupiah(realEntry.amount)}
+                            </div>
+                          </div>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
                       <td>
                         <input
                           aria-label={`Qty ${line.item_name}`}

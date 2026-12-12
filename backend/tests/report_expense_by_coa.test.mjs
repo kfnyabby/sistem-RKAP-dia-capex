@@ -159,19 +159,20 @@ describe('Laporan Biaya per COA (Pemangkasan, Realisasi BR-05, Filter & Export E
     );
     cleanup.expenseLineIds.push(el2.rows[0].id);
 
-    // 5. Setup Jurnal Realisasi CONFIRMED untuk COA 1 di unit1 tahun 2097: DEBET 300.000 - KREDIT 100.000 = 200.000
+    // 5. Setup Realisasi CONFIRMED untuk COA 1 di unit1 pada tahun pembanding (testYear - 1 = 2096): Rp 200.000
+    const comparisonYear = testYear - 1;
     const batchRes = await db.query(
       `INSERT INTO import_batches (company_id, kind, file_name, period, status)
        VALUES ($1, 'realisasi', $2, $3, 'CONFIRMED') RETURNING id`,
-      [cnCompany.id, `jurnal_uji_${ts}.xlsx`, String(testYear)]
+      [cnCompany.id, `pemakaian_uji_${ts}.xlsx`, String(comparisonYear)]
     );
     const batchId = batchRes.rows[0].id;
     cleanup.batchIds.push(batchId);
 
     const jl1 = await db.query(
-      `INSERT INTO journal_lines (batch_id, sub_journal_id, journal_no, trx_date, unit_id, coa_id, debit, credit, status)
-       VALUES ($1, $2, 'JRN-1', $3, $4, $5, 300000, 100000, 'CONFIRMED') RETURNING id`,
-      [batchId, `SUB-${ts}-1`, `${testYear}-03-15`, unit1Id, coa1Id]
+      `INSERT INTO journal_lines (batch_id, sub_journal_id, journal_no, trx_date, unit_id, coa_id, debit, credit, qty, status)
+       VALUES ($1, $2, 'USG-1', $3, $4, $5, 300000, 100000, 2, 'CONFIRMED') RETURNING id`,
+      [batchId, `SUB-${ts}-1`, `${comparisonYear}-03-15`, unit1Id, coa1Id]
     );
     cleanup.journalLineIds.push(jl1.rows[0].id);
   });

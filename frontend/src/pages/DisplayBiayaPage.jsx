@@ -73,6 +73,11 @@ export default function DisplayBiayaPage() {
     );
   }, [periodsQuery.data, effectiveCompanyCode, selectedPeriodYear]);
 
+  const comparisonYear = useMemo(() => {
+    const baseYear = Number(activePeriodObj?.year || selectedPeriodYear || 2027);
+    return isNaN(baseYear) ? 2026 : baseYear - 1;
+  }, [activePeriodObj?.year, selectedPeriodYear]);
+
   // 3. State Filter
   const [unitFilter, setUnitFilter] = useState('');
   const [docStatusFilter, setDocStatusFilter] = useState('ALL');
@@ -368,12 +373,17 @@ export default function DisplayBiayaPage() {
           </div>
         </div>
         <div className="card">
-          <div className="lb">Realisasi Jan s.d. Okt</div>
+          <div className="lb">Realisasi {comparisonYear}</div>
           <div className="vl">
             {totals.total_realization != null && totals.total_realization > 0
               ? `Rp ${formatRupiah(totals.total_realization)}`
               : '—'}
           </div>
+          {(totals.total_realization_qty || 0) > 0 && (
+            <div style={{ fontSize: 11, color: '#5E6070', marginTop: 4 }}>
+              Total Qty: {formatRupiah(totals.total_realization_qty)}
+            </div>
+          )}
         </div>
         <div className="card">
           <div className="lb">Cakupan Data</div>
@@ -397,7 +407,7 @@ export default function DisplayBiayaPage() {
               <th className="r">Diajukan</th>
               <th className="r">Pemangkasan</th>
               <th className="r">Disetujui</th>
-              <th className="r">Real (Jan s.d. Okt)</th>
+              <th className="r">Real {comparisonYear} (Qty · Rp)</th>
               <th>Pemakaian</th>
               <th>COA</th>
               <th>Status dokumen</th>
@@ -471,7 +481,15 @@ export default function DisplayBiayaPage() {
                       {formatRupiah(approvedAmt)}
                     </td>
                     <td className="r">
-                      {realNum !== null ? formatRupiah(realNum) : <span style={{ color: '#5E6070' }}>—</span>}
+                      {realNum !== null || row.realization_qty !== null ? (
+                        <div>
+                          <div style={{ fontWeight: 600 }}>
+                            {formatRupiah(row.realization_qty ?? 0)} · Rp {formatRupiah(realNum ?? 0)}
+                          </div>
+                        </div>
+                      ) : (
+                        <span style={{ color: '#5E6070' }}>—</span>
+                      )}
                     </td>
                     <td>
                       {pct !== null ? (

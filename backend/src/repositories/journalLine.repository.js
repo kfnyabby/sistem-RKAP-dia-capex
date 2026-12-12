@@ -1,7 +1,7 @@
 const db = require('../../db');
 
 /**
- * Menyimpan sekumpulan baris jurnal dalam satu chunk query SQL berparameter.
+ * Menyimpan sekumpulan baris realisasi pemakaian logistik dalam satu chunk query SQL berparameter.
  */
 const bulkInsertChunk = async (lines, client = db) => {
   if (!lines || lines.length === 0) return 0;
@@ -12,9 +12,10 @@ const bulkInsertChunk = async (lines, client = db) => {
 
   for (const line of lines) {
     const rowPlaceholders = [];
-    // 14 kolom:
+    // 19 kolom:
     // batch_id, sub_journal_id, journal_no, trx_date, unit_id, raw_unit,
-    // coa_id, raw_coa_code, raw_coa_name, debit, credit, description, item_id, status
+    // coa_id, raw_coa_code, raw_coa_name, debit, credit, qty, unit_price,
+    // raw_warehouse, raw_item_code, raw_item_name, description, item_id, status
     rowPlaceholders.push(`$${pIdx++}`);
     params.push(line.batch_id);
 
@@ -49,6 +50,21 @@ const bulkInsertChunk = async (lines, client = db) => {
     params.push(line.credit || 0);
 
     rowPlaceholders.push(`$${pIdx++}`);
+    params.push(line.qty || 0);
+
+    rowPlaceholders.push(`$${pIdx++}`);
+    params.push(line.unit_price || 0);
+
+    rowPlaceholders.push(`$${pIdx++}`);
+    params.push(line.raw_warehouse || null);
+
+    rowPlaceholders.push(`$${pIdx++}`);
+    params.push(line.raw_item_code || null);
+
+    rowPlaceholders.push(`$${pIdx++}`);
+    params.push(line.raw_item_name || null);
+
+    rowPlaceholders.push(`$${pIdx++}`);
     params.push(line.description || null);
 
     rowPlaceholders.push(`$${pIdx++}`);
@@ -73,6 +89,11 @@ const bulkInsertChunk = async (lines, client = db) => {
       raw_coa_name,
       debit,
       credit,
+      qty,
+      unit_price,
+      raw_warehouse,
+      raw_item_code,
+      raw_item_name,
       description,
       item_id,
       status,
@@ -88,7 +109,7 @@ const bulkInsertChunk = async (lines, client = db) => {
 };
 
 /**
- * Mencari ID SUB JURNAL yang sudah terdaftar di baris jurnal CONFIRMED (untuk mode append / BR-19).
+ * Mencari kunci baris (sub_journal_id) yang sudah terdaftar berstatus CONFIRMED (untuk mode append).
  */
 const findExistingSubJournalIds = async (subJournalIds, client = db) => {
   if (!subJournalIds || subJournalIds.length === 0) return new Set();
@@ -105,7 +126,21 @@ const findExistingSubJournalIds = async (subJournalIds, client = db) => {
 };
 
 /**
- * Menghapus seluruh baris jurnal untuk suatu batch (misal saat rollback atau re-parse).
+ * Mengambil daftar bulan unik ('YYYY-MM') yang terdapat pada suatu batch.
+ */
+const getDistinctMonthsByBatchId = async (batchId, client = db) => {
+  const sql = `
+    SELECT DISTINCT TO_CHAR(trx_date, 'YYYY-MM') AS month
+    FROM journal_lines
+    WHERE batch_id = $1
+    ORDER BY month ASC;
+  `;
+  const res = await client.query(sql, [batchId]);
+  return res.rows.map((r) => r.month).filter(Boolean);
+};
+
+/**
+ * Menghapus seluruh baris untuk suatu batch (misal saat rollback).
  */
 const deleteByBatchId = async (batchId, client = db) => {
   const res = await client.query('DELETE FROM journal_lines WHERE batch_id = $1', [batchId]);
@@ -113,7 +148,31 @@ const deleteByBatchId = async (batchId, client = db) => {
 };
 
 /**
- * Menghapus baris jurnal berstatus CONFIRMED milik perusahaan dan periode yang sama (untuk mode replace_month).
+ * Menghapus baris CONFIRMED milik perusahaan pada daftar bulan yang sama (mendukung file 1 bulan maupun multi-bulan).
+ */
+const deleteExistingConfirmedLinesByMonths = async (
+  companyId,
+  months = [],
+  excludeBatchId = null,
+  client = db
+) => {
+  if (!Array.isArray(months) || months.length === 0) return 0;
+
+  const sql = `
+    DELETE FROM journal_lines jl
+    USING import_batches b
+    WHERE jl.batch_id = b.id
+      AND b.company_id = $1
+      AND jl.status = 'CONFIRMED'
+      AND TO_CHAR(jl.trx_date, 'YYYY-MM') = ANY($2::text[])
+      AND jl.batch_id != COALESCE($3, -1);
+  `;
+  const res = await client.query(sql, [companyId, months, excludeBatchId]);
+  return res.rowCount;
+};
+
+/**
+ * Menghapus baris berstatus CONFIRMED milik perusahaan dan periode yang sama (fallback).
  */
 const deleteExistingConfirmedLines = async (companyId, period, excludeBatchId = null, client = db) => {
   const sql = `
@@ -132,7 +191,7 @@ const deleteExistingConfirmedLines = async (companyId, period, excludeBatchId = 
 };
 
 /**
- * Memperbarui status semua baris jurnal pada batch tertentu (misal PREVIEW -> CONFIRMED).
+ * Memperbarui status semua baris pada batch tertentu (misal PREVIEW -> CONFIRMED).
  */
 const updateBatchLinesStatus = async (batchId, status, client = db) => {
   const sql = `
@@ -145,7 +204,7 @@ const updateBatchLinesStatus = async (batchId, status, client = db) => {
 };
 
 /**
- * Memetakan ulang unit_id baris jurnal berstatus PREVIEW berdasarkan nama alias unit.
+ * Memetakan ulang unit_id baris berstatus PREVIEW berdasarkan nama alias unit.
  */
 const remapLinesByAlias = async (companyId, aliasName, targetUnitId, client = db) => {
   const sql = `
@@ -163,7 +222,7 @@ const remapLinesByAlias = async (companyId, aliasName, targetUnitId, client = db
 };
 
 /**
- * Mengambil agregasi realisasi buku besar dengan otorisasi unit (fail-closed) dan aturan BR-05.
+ * Mengambil agregasi realisasi pemakaian logistik dengan otorisasi unit (fail-closed).
  */
 const getRealizationsAggregation = async (
   filters = {},
@@ -245,11 +304,10 @@ const getRealizationsAggregation = async (
     pIdx++;
   }
 
-  // Parameter investmentAssetCoas untuk CASE BR-05
+  // Parameter investmentAssetCoas dipertahankan untuk kompatibilitas baris aset tetap bila ada
   const assetCoasParamIdx = pIdx;
   params.push(investmentAssetCoas);
 
-  // BR-05: Realisasi Biaya = DEBET - KREDIT, Aset Tetap = DEBET
   const realizationCaseExpr = `
     CASE 
       WHEN EXISTS (
@@ -272,14 +330,15 @@ const getRealizationsAggregation = async (
       COALESCE(c.id, 0) AS coa_id,
       COALESCE(c.code, jl.raw_coa_code) AS coa_code,
       COALESCE(c.name, jl.raw_coa_name) AS coa_name,
-      COALESCE(c.category, 'investasi') AS coa_category,
+      COALESCE(c.category, 'biaya') AS coa_category,
       SUM(jl.debit)::bigint AS total_debit,
       SUM(jl.credit)::bigint AS total_credit,
       SUM(${realizationCaseExpr})::bigint AS total_realization,
+      COALESCE(SUM(jl.qty), 0)::float8 AS total_qty,
       COUNT(jl.id)::int AS line_count
     `;
-    groupByCols = "COALESCE(c.id, 0), COALESCE(c.code, jl.raw_coa_code), COALESCE(c.name, jl.raw_coa_name), COALESCE(c.category, 'investasi')";
-    orderByCols = 'coa_code ASC';
+    groupByCols = "COALESCE(c.id, 0), COALESCE(c.code, jl.raw_coa_code), COALESCE(c.name, jl.raw_coa_name), COALESCE(c.category, 'biaya')";
+    orderByCols = 'coa_code ASC NULLS LAST';
   } else if (groupBy === 'unit') {
     selectCols = `
       u.id AS unit_id,
@@ -289,16 +348,18 @@ const getRealizationsAggregation = async (
       SUM(jl.debit)::bigint AS total_debit,
       SUM(jl.credit)::bigint AS total_credit,
       SUM(${realizationCaseExpr})::bigint AS total_realization,
+      COALESCE(SUM(jl.qty), 0)::float8 AS total_qty,
       COUNT(jl.id)::int AS line_count
     `;
     groupByCols = 'u.id, u.code, u.name, cmp.code';
-    orderByCols = 'u.code ASC';
+    orderByCols = 'u.code ASC NULLS LAST';
   } else if (groupBy === 'month') {
     selectCols = `
       TO_CHAR(jl.trx_date, 'YYYY-MM') AS month,
       SUM(jl.debit)::bigint AS total_debit,
       SUM(jl.credit)::bigint AS total_credit,
       SUM(${realizationCaseExpr})::bigint AS total_realization,
+      COALESCE(SUM(jl.qty), 0)::float8 AS total_qty,
       COUNT(jl.id)::int AS line_count
     `;
     groupByCols = "TO_CHAR(jl.trx_date, 'YYYY-MM')";
@@ -306,15 +367,17 @@ const getRealizationsAggregation = async (
   } else if (groupBy === 'item') {
     selectCols = `
       it.id AS item_id,
-      it.code AS item_code,
-      it.name AS item_name,
+      COALESCE(it.code, jl.raw_item_code) AS item_code,
+      COALESCE(it.name, jl.raw_item_name) AS item_name,
+      it.uom AS uom,
       SUM(jl.debit)::bigint AS total_debit,
       SUM(jl.credit)::bigint AS total_credit,
       SUM(${realizationCaseExpr})::bigint AS total_realization,
+      COALESCE(SUM(jl.qty), 0)::float8 AS total_qty,
       COUNT(jl.id)::int AS line_count
     `;
-    groupByCols = 'it.id, it.code, it.name';
-    orderByCols = 'it.name ASC';
+    groupByCols = 'it.id, COALESCE(it.code, jl.raw_item_code), COALESCE(it.name, jl.raw_item_name), it.uom';
+    orderByCols = 'item_name ASC NULLS LAST';
   } else {
     // Detail breakdown COA + Unit + Bulan
     selectCols = `
@@ -328,10 +391,11 @@ const getRealizationsAggregation = async (
       SUM(jl.debit)::bigint AS total_debit,
       SUM(jl.credit)::bigint AS total_credit,
       SUM(${realizationCaseExpr})::bigint AS total_realization,
+      COALESCE(SUM(jl.qty), 0)::float8 AS total_qty,
       COUNT(jl.id)::int AS line_count
     `;
     groupByCols = "COALESCE(c.id, 0), COALESCE(c.code, jl.raw_coa_code), COALESCE(c.name, jl.raw_coa_name), u.id, u.code, u.name, TO_CHAR(jl.trx_date, 'YYYY-MM')";
-    orderByCols = 'month ASC, coa_code ASC, u.code ASC';
+    orderByCols = 'month ASC, coa_code ASC NULLS LAST, u.code ASC NULLS LAST';
   }
 
   const sql = `
@@ -354,7 +418,9 @@ const getRealizationsAggregation = async (
 module.exports = {
   bulkInsertChunk,
   findExistingSubJournalIds,
+  getDistinctMonthsByBatchId,
   deleteByBatchId,
+  deleteExistingConfirmedLinesByMonths,
   deleteExistingConfirmedLines,
   updateBatchLinesStatus,
   remapLinesByAlias,

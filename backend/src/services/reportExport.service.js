@@ -66,6 +66,9 @@ async function exportExpenseByCoa(query, user) {
   ]);
   ws.addRow([]);
 
+  const periodYearNum = query.period_year ? Number(query.period_year) : null;
+  const realHeader = periodYearNum ? `Realisasi ${periodYearNum - 1} (Rp)` : 'Realisasi Tahun Lalu (Rp)';
+
   const headerRow = ws.addRow([
     'No.',
     'Kode COA',
@@ -74,7 +77,7 @@ async function exportExpenseByCoa(query, user) {
     'Diajukan (Rp)',
     'Pemangkasan (Rp)',
     'Disetujui (Rp)',
-    'Realisasi Jurnal (Rp)',
+    realHeader,
     '% Pemakaian',
   ]);
   headerRow.eachCell((cell) => {
@@ -299,7 +302,8 @@ async function exportConsolidated(query, user) {
   const workbook = new ExcelJS.Workbook();
   const ws = workbook.addWorksheet('Rekap Gabungan');
 
-  ws.addRow([`REKAPITULASI GABUNGAN RKAP DAN REALISASI TAHUN ${data.period_year}`]);
+  const compYear = data.period_year ? Number(data.period_year) - 1 : null;
+  ws.addRow([`REKAPITULASI GABUNGAN RKAP ${data.period_year} DAN REALISASI ${compYear || 'TAHUN LALU'}`]);
   ws.addRow([`Perusahaan: PT Cipta Nirmala & Cipta Nirmala Husada | Basis: ${data.basis === 'submitted' ? 'Usulan Awal (Submitted)' : 'Nilai Efektif (Net Pasca-Pemangkasan)'}`]);
   ws.addRow([]);
 
@@ -310,9 +314,9 @@ async function exportConsolidated(query, user) {
     'Jenis',
     'Kode Akun',
     'Uraian Biaya / Kategori Investasi',
-    'RKAP (Rp)',
-    'Realisasi (Rp)',
-    'Pemakaian (%)',
+    `RKAP ${data.period_year} (Rp)`,
+    compYear ? `Realisasi ${compYear} (Rp)` : 'Realisasi Tahun Lalu (Rp)',
+    'Perbandingan (%)',
   ]);
   headerRow.eachCell((cell) => {
     cell.fill = HEADER_FILL;
@@ -601,7 +605,7 @@ async function exportBudgetVsRealization(query, user) {
   const groupBy = (query.group_by || 'coa').toLowerCase();
   const groupLabel = groupBy === 'unit' ? 'Unit Kerja' : groupBy === 'item' ? 'Barang Logistik' : 'Akun COA';
 
-  ws.addRow(['PERBANDINGAN RKAP VS REALISASI BUKU BESAR']);
+  ws.addRow(['PERBANDINGAN RKAP VS REALISASI PEMAKAIAN LOGISTIK (TAHUN LALU)']);
   ws.addRow([`Grup: ${groupLabel}`]);
   ws.addRow([]);
 
@@ -610,8 +614,8 @@ async function exportBudgetVsRealization(query, user) {
     'Kode',
     'Nama',
     'RKAP (Rp)',
-    'Realisasi (Rp)',
-    'Pemakaian (%)',
+    'Realisasi Tahun Lalu (Rp)',
+    'Perbandingan (%)',
     'Status Ambang',
   ]);
   headerRow.eachCell((cell) => {
@@ -705,8 +709,9 @@ async function exportDisplayBiaya(query, user) {
     'Harga Satuan (Rp)',
     'Volume / Qty',
     'Jumlah RKAP (Rp)',
-    'Realisasi (Rp)',
-    'Pemakaian (%)',
+    'Realisasi Qty (Thn Lalu)',
+    'Realisasi (Rp) (Thn Lalu)',
+    'Perbandingan (%)',
     'Kode COA',
     'Nama COA',
     'Catatan',
@@ -730,6 +735,7 @@ async function exportDisplayBiaya(query, user) {
       r.price != null ? Number(r.price) : 0,
       r.qty != null ? Number(r.qty) : 0,
       r.amount != null ? Number(r.amount) : 0,
+      r.realization_qty != null ? Number(r.realization_qty) : null,
       r.realization != null ? Number(r.realization) : null,
       r.realization_percentage != null ? `${r.realization_percentage}%` : '—',
       r.coa?.code || '—',
@@ -744,13 +750,18 @@ async function exportDisplayBiaya(query, user) {
     row.getCell(8).numFmt = '#,##0';
     row.getCell(9).numFmt = '#,##0';
     row.getCell(10).numFmt = '#,##0';
-    if (r.realization != null) {
-      row.getCell(11).numFmt = '#,##0';
+    if (r.realization_qty != null) {
+      row.getCell(11).numFmt = '#,##0.##';
     } else {
       row.getCell(11).alignment = { horizontal: 'center' };
     }
-    row.getCell(12).alignment = { horizontal: 'right' };
-    row.getCell(13).alignment = { horizontal: 'center' };
+    if (r.realization != null) {
+      row.getCell(12).numFmt = '#,##0';
+    } else {
+      row.getCell(12).alignment = { horizontal: 'center' };
+    }
+    row.getCell(13).alignment = { horizontal: 'right' };
+    row.getCell(14).alignment = { horizontal: 'center' };
   });
 
   const totalRow = ws.addRow([
@@ -764,6 +775,9 @@ async function exportDisplayBiaya(query, user) {
     '',
     '',
     Number(totals.total_rkap) || 0,
+    totals.total_realization_qty != null && totals.total_realization_qty > 0
+      ? Number(totals.total_realization_qty)
+      : 0,
     totals.total_realization != null && totals.total_realization > 0 ? Number(totals.total_realization) : 0,
     totals.total_rkap > 0 && totals.total_realization > 0
       ? `${Math.round((Number(totals.total_realization) / Number(totals.total_rkap)) * 100)}%`
@@ -779,8 +793,9 @@ async function exportDisplayBiaya(query, user) {
   });
   totalRow.getCell(7).alignment = { horizontal: 'center' };
   totalRow.getCell(10).numFmt = '#,##0';
-  totalRow.getCell(11).numFmt = '#,##0';
-  totalRow.getCell(12).alignment = { horizontal: 'right' };
+  totalRow.getCell(11).numFmt = '#,##0.##';
+  totalRow.getCell(12).numFmt = '#,##0';
+  totalRow.getCell(13).alignment = { horizontal: 'right' };
 
   autoFitColumns(ws);
 

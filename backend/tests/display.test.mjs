@@ -284,26 +284,27 @@ describe('Fase 3d: Display Cross-Unit Expense & Investment Lines Test Suite', ()
       [doc3InvestId, categoryItId, priorityId, coaDeprId]
     );
 
-    // 8. Setup Batch & Journal Lines (Realisasi)
+    // 8. Setup Batch & Journal Lines (Realisasi Tahun Kemarin = testYear - 1)
+    const comparisonYear = testYear - 1;
     const bRes = await db.query(
       `INSERT INTO import_batches (company_id, kind, file_name, period, uploaded_by, status, mode)
-       VALUES ($1, 'realisasi', 'Jurnal_3D.xlsx', $2, $3, 'CONFIRMED', 'append') RETURNING id`,
-      [companyCnId, String(testYear), akuntansiUserId]
+       VALUES ($1, 'realisasi', 'Pemakaian_3D.xlsx', $2, $3, 'CONFIRMED', 'append') RETURNING id`,
+      [companyCnId, String(comparisonYear), akuntansiUserId]
     );
     batchId = bRes.rows[0].id;
 
-    // Realisasi untuk item1 di unit 1: Debet 1.200.000, Kredit 200.000 -> Realisasi = 1.000.000 pada Maret 2030
+    // Realisasi untuk item1 di unit 1 pada Maret tahun kemarin: Rp 1.000.000, Qty = 20
     await db.query(
-      `INSERT INTO journal_lines (batch_id, sub_journal_id, trx_date, unit_id, coa_id, item_id, debit, credit, status)
-       VALUES ($1, 'JRN-3D-01', $2, $3, $4, $5, 1200000, 200000, 'CONFIRMED')`,
-      [batchId, `${testYear}-03-15`, unit1Id, coaBiaya1Id, item1Id]
+      `INSERT INTO journal_lines (batch_id, sub_journal_id, trx_date, unit_id, coa_id, item_id, debit, credit, qty, status)
+       VALUES ($1, 'JRN-3D-01', $2, $3, $4, $5, 1200000, 200000, 20, 'CONFIRMED')`,
+      [batchId, `${comparisonYear}-03-15`, unit1Id, coaBiaya1Id, item1Id]
     );
 
-    // Realisasi untuk item2 di unit 2: Debet 1.500.000, Kredit 0 -> Realisasi = 1.500.000 pada Mei 2030
+    // Realisasi untuk item2 di unit 2 pada Mei tahun kemarin: Rp 1.500.000, Qty = 15
     await db.query(
-      `INSERT INTO journal_lines (batch_id, sub_journal_id, trx_date, unit_id, coa_id, item_id, debit, credit, status)
-       VALUES ($1, 'JRN-3D-02', $2, $3, $4, $5, 1500000, 0, 'CONFIRMED')`,
-      [batchId, `${testYear}-05-20`, unit2Id, coaBiaya2Id, item2Id]
+      `INSERT INTO journal_lines (batch_id, sub_journal_id, trx_date, unit_id, coa_id, item_id, debit, credit, qty, status)
+       VALUES ($1, 'JRN-3D-02', $2, $3, $4, $5, 1500000, 0, 15, 'CONFIRMED')`,
+      [batchId, `${comparisonYear}-05-20`, unit2Id, coaBiaya2Id, item2Id]
     );
 
     // 9. Login Agents

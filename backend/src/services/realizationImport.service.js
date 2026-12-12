@@ -13,31 +13,27 @@ if (origParseWorksheet) {
     yield* origParseWorksheet.call(this, iterator, sheetNo);
   };
 }
+
 const realizationBatchRepository = require('../repositories/realizationBatch.repository');
 const journalLineRepository = require('../repositories/journalLine.repository');
 const unitAliasRepository = require('../repositories/unitAlias.repository');
 const realizationErrorRepository = require('../repositories/realizationError.repository');
-const settingRepository = require('../repositories/setting.repository');
 const AuditService = require('./audit.service');
 
-// Daftar header wajib (dinormalisasi: tanpa spasi ganda, huruf besar)
+// Daftar 5 kolom header wajib untuk file Pemakaian Logistik (dinormalisasi: trim, uppercase, spasi tunggal)
 const REQUIRED_HEADERS = [
-  'TANGGAL',
-  'ID SUB JURNAL',
-  'IDGL',
-  'KODE COA',
-  'NAMA COA',
-  'UNIT',
-  'DEBET',
-  'KREDIT',
-  'KETERANGAN',
+  'TANGGAL PEMAKAIAN',
+  'NAMA UNIT',
+  'ID BARANG',
+  'NAMA BARANG',
+  'INPUT PEMAKAIAN',
 ];
 
 /**
- * Normalisasi nama header agar toleran terhadap spasi / underscore.
+ * Normalisasi nama header agar toleran terhadap spasi di akhir/ganda dan underscore.
  */
 function normalizeHeaderName(val) {
-  if (!val) return '';
+  if (val === null || val === undefined) return '';
   return String(val)
     .trim()
     .toUpperCase()
@@ -62,7 +58,7 @@ function getCellValue(cell) {
 }
 
 /**
- * Parser tanggal dari berbagai format (Date object, Excel serial number, string).
+ * Parser tanggal dari berbagai format (Date object, Excel serial number, string YYYY-MM-DD HH:MM:SS, DD/MM/YYYY).
  * Mengembalikan string 'YYYY-MM-DD' atau null jika gagal.
  */
 function parseDate(val) {
@@ -72,27 +68,27 @@ function parseDate(val) {
     return val.toISOString().slice(0, 10);
   }
   if (typeof val === 'number') {
-    // Excel serial date to JS Date
     const excelEpoch = new Date(Date.UTC(1899, 11, 30));
     const jsDate = new Date(excelEpoch.getTime() + val * 86400000);
+    if (isNaN(jsDate.getTime())) return null;
     return jsDate.toISOString().slice(0, 10);
   }
   if (typeof val === 'string') {
     const s = val.trim();
+    if (!s) return null;
     if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
       return s.slice(0, 10);
     }
-    const parts = s.split(/[/-]/);
+    const datePart = s.split(' ')[0];
+    const parts = datePart.split(/[/-]/);
     if (parts.length === 3) {
       if (parts[2].length === 4) {
-        // DD/MM/YYYY
         const d = parts[0].padStart(2, '0');
         const m = parts[1].padStart(2, '0');
         const y = parts[2];
         return `${y}-${m}-${d}`;
       }
       if (parts[0].length === 4) {
-        // YYYY/MM/DD
         const y = parts[0];
         const m = parts[1].padStart(2, '0');
         const d = parts[2].padStart(2, '0');
@@ -108,16 +104,58 @@ function parseDate(val) {
 }
 
 /**
- * Parsing nilai angka untuk debet/kredit ke integer rupiah (bigint di DB).
+ * Parsing nilai kuantitas pemakaian (mendukung bilangan bulat maupun desimal).
+ */
+function parseQty(val) {
+  if (val === null || val === undefined || val === '') return 0;
+  if (typeof val === 'number') {
+    return isNaN(val) ? 0 : val;
+  }
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (!trimmed) return 0;
+    // Jika format Indonesia dengan koma desimal (mis. "1.250,5"), normalisasi ke titik desimal
+    let normalized = trimmed;
+    if (normalized.includes(',') && normalized.includes('.')) {
+      normalized = normalized.replace(/\./g, '').replace(',', '.');
+    } else if (normalized.includes(',') && !normalized.includes('.')) {
+      normalized = normalized.replace(',', '.');
+    }
+    const cleaned = normalized.replace(/[^0-9.-]/g, '');
+    const num = parseFloat(cleaned);
+    return isNaN(num) ? 0 : num;
+  }
+  return 0;
+}
+
+/**
+ * Parsing nilai uang ke integer rupiah (BIGINT di PostgreSQL).
  */
 function parseAmount(val) {
   if (val === null || val === undefined || val === '') return 0;
   if (typeof val === 'number') {
-    return Math.round(val);
+    return isNaN(val) ? 0 : Math.round(val);
   }
   if (typeof val === 'string') {
-    // Bersihkan karakter non-numerik kecuali minus dan titik/koma desimal
-    const cleaned = val.replace(/[^0-9.-]/g, '');
+    const trimmed = val.trim();
+    if (!trimmed) return 0;
+    let normalized = trimmed;
+    if (normalized.includes(',') && normalized.includes('.')) {
+      // Deteksi apakah koma adalah desimal (mis. 1.000.000,50) atau ribuan (1,000,000.50)
+      if (normalized.lastIndexOf(',') > normalized.lastIndexOf('.')) {
+        normalized = normalized.replace(/\./g, '').replace(',', '.');
+      } else {
+        normalized = normalized.replace(/,/g, '');
+      }
+    } else if (normalized.includes(',') && !normalized.includes('.')) {
+      const parts = normalized.split(',');
+      if (parts.length === 2 && parts[1].length <= 2) {
+        normalized = normalized.replace(',', '.');
+      } else {
+        normalized = normalized.replace(/,/g, '');
+      }
+    }
+    const cleaned = normalized.replace(/[^0-9.-]/g, '');
     const num = parseFloat(cleaned);
     return isNaN(num) ? 0 : Math.round(num);
   }
@@ -125,39 +163,87 @@ function parseAmount(val) {
 }
 
 /**
- * Membaca header baris pertama untuk validasi kolom wajib secara cepat dan streaming.
+ * Ekstrak map header dari array row.values ExcelJS (1-based).
  */
-async function validateWorkbookHeader(filePath) {
+function buildHeaderMap(values) {
+  const map = new Map();
+  if (Array.isArray(values)) {
+    for (let colIdx = 1; colIdx < values.length; colIdx++) {
+      const rawHeader = getCellValue(values[colIdx]);
+      const normalized = normalizeHeaderName(rawHeader);
+      if (normalized && !map.has(normalized)) {
+        map.set(normalized, colIdx);
+      }
+    }
+  }
+  return map;
+}
+
+const STREAMING_THRESHOLD_BYTES = 20 * 1024 * 1024; // 20 MB
+
+/**
+ * Helper: membaca baris worksheet dari file .xlsx.
+ * Untuk file <= 20MB memakai ExcelJS.Workbook (kebal terhadap urutan ZIP sharedStrings.xml),
+ * sedangkan file > 20MB memakai WorkbookReader streaming agar hemat memori.
+ */
+async function* iterateWorksheets(filePath) {
+  let fileSize = 0;
+  try {
+    fileSize = fs.statSync(filePath).size;
+  } catch {
+    // fallback ke 0 jika gagal membaca ukuran file
+  }
+
+  if (fileSize <= STREAMING_THRESHOLD_BYTES) {
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.readFile(filePath);
+    for (const worksheet of workbook.worksheets) {
+      async function* rowGenerator() {
+        const rowCount = worksheet.rowCount || 0;
+        for (let r = 1; r <= rowCount; r++) {
+          yield worksheet.getRow(r);
+        }
+      }
+      yield rowGenerator();
+    }
+    return;
+  }
+
   const workbookReader = new ExcelJS.stream.xlsx.WorkbookReader(filePath, {
     sharedStrings: 'cache',
     hyperlinks: 'ignore',
     styles: 'ignore',
   });
 
-  let headerMap = null;
-  let firstRowFound = false;
-
   for await (const worksheetReader of workbookReader) {
-    for await (const row of worksheetReader) {
-      if (!firstRowFound) {
-        firstRowFound = true;
-        const map = new Map();
-        // row.values di ExcelJS adalah 1-based array
+    yield worksheetReader;
+  }
+}
+
+/**
+ * Membaca header baris pertama worksheet pertama yang berisi data untuk validasi kolom wajib.
+ */
+async function validateWorkbookHeader(filePath) {
+  let headerMap = null;
+
+  try {
+    for await (const worksheetRows of iterateWorksheets(filePath)) {
+      for await (const row of worksheetRows) {
         const values = row.values;
-        if (Array.isArray(values)) {
-          for (let colIdx = 1; colIdx < values.length; colIdx++) {
-            const rawHeader = getCellValue(values[colIdx]);
-            const normalized = normalizeHeaderName(rawHeader);
-            if (normalized) {
-              map.set(normalized, colIdx);
-            }
+        if (Array.isArray(values) && values.length > 1) {
+          const candidate = buildHeaderMap(values);
+          if (candidate.size > 0) {
+            headerMap = candidate;
+            break;
           }
         }
-        headerMap = map;
-        break; // Hanya baca baris header
       }
+      if (headerMap) break;
     }
-    if (headerMap) break;
+  } catch {
+    const err = new Error('Berkas Excel rusak atau tidak dapat dibaca.');
+    err.status = 400;
+    throw err;
   }
 
   if (!headerMap || headerMap.size === 0) {
@@ -170,7 +256,7 @@ async function validateWorkbookHeader(filePath) {
   if (missingHeaders.length > 0) {
     const err = new Error(
       `Kolom header wajib tidak ditemukan: ${missingHeaders.join(', ')}. ` +
-        `Pastikan file memuat kolom: ${REQUIRED_HEADERS.join(', ')}.`
+        `Pastikan file pemakaian logistik memuat kolom: ${REQUIRED_HEADERS.join(', ')}.`
     );
     err.status = 400;
     throw err;
@@ -183,10 +269,8 @@ async function validateWorkbookHeader(filePath) {
  * Inisialisasi batch import realisasi (memvalidasi file & header terlebih dahulu).
  */
 async function createImportBatch({ companyId, fileName, filePath, mode, userId }) {
-  // 1. Validasi header secara streaming sebelum menyimpan batch ke DB
   await validateWorkbookHeader(filePath);
 
-  // 2. Buat record batch berstatus PROCESSING
   const batch = await realizationBatchRepository.createBatch({
     company_id: companyId,
     file_name: fileName,
@@ -201,7 +285,86 @@ async function createImportBatch({ companyId, fileName, filePath, mode, userId }
 }
 
 /**
- * Menjalankan streaming parser penuh di latar belakang (atau secara sinkron saat di-await).
+ * Resolusi Unit ID dari teks Nama Unit / fallback Nama Gudang.
+ */
+function resolveUnitId(rawText, unitsByCode, unitsByName, aliasMap) {
+  if (!rawText) return null;
+  const trimmed = rawText.trim();
+  if (!trimmed) return null;
+
+  // 1. Cari pola [kode] di dalam kurung siku, misal [9130] FARMASI RAWAT INAP atau [4] Poli Spesialis
+  const bracketMatch = trimmed.match(/\[([^\]]+)\]/);
+  if (bracketMatch && bracketMatch[1]) {
+    const unitCode = bracketMatch[1].trim().toUpperCase();
+    if (unitsByCode.has(unitCode)) {
+      return unitsByCode.get(unitCode);
+    }
+  }
+
+  // 2. Cocokkan langsung kode unit (exact)
+  if (unitsByCode.has(trimmed.toUpperCase())) {
+    return unitsByCode.get(trimmed.toUpperCase());
+  }
+
+  // 3. Cocokkan langsung nama unit di master (case-insensitive)
+  const lower = trimmed.toLowerCase();
+  if (unitsByName.has(lower)) {
+    return unitsByName.get(lower);
+  }
+
+  // 4. Bila teks berbentuk "[kode] Nama Unit", coba cocokkan bagian namanya
+  if (bracketMatch) {
+    const nameOnly = trimmed.replace(/\[[^\]]+\]/, '').trim().toLowerCase();
+    if (nameOnly && unitsByName.has(nameOnly)) {
+      return unitsByName.get(nameOnly);
+    }
+  }
+
+  // 5. Cari di tabel unit_aliases
+  if (aliasMap.has(lower)) {
+    return aliasMap.get(lower);
+  }
+
+  return null;
+}
+
+/**
+ * Resolusi Master Barang dari ID Barang dan/atau Nama Barang.
+ */
+function resolveMasterItem(rawItemCode, rawItemName, itemsByCode, itemsByProductCode, itemsById, itemsByName) {
+  const codeTrim = String(rawItemCode || '').trim();
+  const codeLower = codeTrim.toLowerCase();
+
+  if (codeTrim) {
+    if (itemsByCode.has(codeLower)) return itemsByCode.get(codeLower);
+    if (itemsByProductCode.has(codeLower)) return itemsByProductCode.get(codeLower);
+    if (/^\d+$/.test(codeTrim)) {
+      const numericId = parseInt(codeTrim, 10);
+      if (itemsById.has(numericId)) return itemsById.get(numericId);
+    }
+  }
+
+  const nameTrim = String(rawItemName || '').trim();
+  if (nameTrim) {
+    const nameLower = nameTrim.toLowerCase();
+    if (itemsByName.has(nameLower)) return itemsByName.get(nameLower);
+
+    // Format export sering berbentuk "6-TISSUE TOWEL 24'S LIVI" atau "79908-REFILL TINTA..."
+    const prefixMatch = nameTrim.match(/^([0-9A-Za-z._-]+)\s*-\s*(.+)$/);
+    if (prefixMatch) {
+      const prefixCode = prefixMatch[1].trim().toLowerCase();
+      const strippedName = prefixMatch[2].trim().toLowerCase();
+      if (itemsByCode.has(prefixCode)) return itemsByCode.get(prefixCode);
+      if (itemsByProductCode.has(prefixCode)) return itemsByProductCode.get(prefixCode);
+      if (itemsByName.has(strippedName)) return itemsByName.get(strippedName);
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Menjalankan streaming parser penuh untuk file Pemakaian Logistik.
  */
 async function processRealizationFile(batchId, filePath, _userId) {
   const startTime = Date.now();
@@ -213,230 +376,316 @@ async function processRealizationFile(batchId, filePath, _userId) {
 
     const companyId = batch.company_id;
 
-    // 1. Ambil setting investment_asset_coas dari tabel settings
-    const assetCoasSetting = await settingRepository.getSetting(
-      'investment_asset_coas',
-      ['1.2.1.1.4', '1.2.1.1.6']
-    );
-    const investmentAssetCoas = Array.isArray(assetCoasSetting)
-      ? assetCoasSetting
-      : ['1.2.1.1.4', '1.2.1.1.6'];
+    // 1. Preload data master ke Memory Map untuk O(1) lookup
+    const [unitsRes, aliasMap, coasRes, itemsRes] = await Promise.all([
+      db.query('SELECT id, code, name FROM units WHERE company_id = $1', [companyId]),
+      unitAliasRepository.getAliasMap(companyId),
+      db.query('SELECT id, code, name FROM coas'),
+      db.query(
+        `SELECT i.id, i.code, i.product_code, i.name, i.coa_id, COALESCE(ip.price, 0)::bigint AS master_price
+         FROM items i
+         LEFT JOIN item_prices ip ON ip.item_id = i.id AND ip.company_id = $1`,
+        [companyId]
+      ),
+    ]);
 
-    // 2. Preload data master ke Memory Map untuk O(1) in-memory lookup
-    // a. Units (kode -> unit.id)
-    const unitsRes = await db.query(
-      'SELECT id, code, name FROM units WHERE company_id = $1',
-      [companyId]
-    );
     const unitsByCode = new Map();
+    const unitsByName = new Map();
     for (const u of unitsRes.rows) {
-      if (u.code) unitsByCode.set(u.code.trim(), u.id);
+      if (u.code) unitsByCode.set(String(u.code).trim().toUpperCase(), u.id);
+      if (u.name) unitsByName.set(String(u.name).trim().toLowerCase(), u.id);
     }
 
-    // b. Unit Aliases (alias_name -> unit_id)
-    const aliasMap = await unitAliasRepository.getAliasMap(companyId);
-
-    // c. COAs (code -> coa.id)
-    const coasRes = await db.query('SELECT id, code, name FROM coas');
-    const coasByCode = new Map();
+    const coasById = new Map();
     for (const c of coasRes.rows) {
-      if (c.code) coasByCode.set(c.code.trim(), c.id);
+      coasById.set(c.id, { id: c.id, code: c.code, name: c.name });
     }
 
-    // d. Items (id & code -> item.id)
-    const itemsRes = await db.query('SELECT id, code FROM items');
     const itemsById = new Map();
     const itemsByCode = new Map();
+    const itemsByProductCode = new Map();
+    const itemsByName = new Map();
     for (const it of itemsRes.rows) {
-      itemsById.set(Number(it.id), it.id);
-      if (it.code) itemsByCode.set(it.code.trim(), it.id);
+      const normalizedItem = {
+        id: it.id,
+        code: it.code,
+        name: it.name,
+        coa_id: it.coa_id,
+        master_price: Number(it.master_price || 0),
+      };
+      itemsById.set(Number(it.id), normalizedItem);
+      if (it.code) itemsByCode.set(String(it.code).trim().toLowerCase(), normalizedItem);
+      if (it.product_code) itemsByProductCode.set(String(it.product_code).trim().toLowerCase(), normalizedItem);
+      if (it.name) itemsByName.set(String(it.name).trim().toLowerCase(), normalizedItem);
     }
 
-    // 3. Persiapan Streaming WorkbookReader
-    const workbookReader = new ExcelJS.stream.xlsx.WorkbookReader(filePath, {
-      sharedStrings: 'cache',
-      hyperlinks: 'ignore',
-      styles: 'ignore',
-    });
-
-    let headerMap = null;
+    // 2. Iterasi baris worksheet (otomatis memilih Workbook atau Streaming Reader)
+    let processedValidSheet = false;
     let rowNumber = 0;
     let rowsRead = 0;
-    let rowsExpense = 0;
-    let rowsInvestment = 0;
+    let rowsUsed = 0;
     let rowsSkipped = 0;
     let rowsWithoutUnit = 0;
+    let unmatchedItemsCount = 0;
+    let itemsWithoutCoaCount = 0;
+    let totalQtySum = 0;
+    let totalAmountSum = 0;
 
-    const detectedMonths = new Map(); // Untuk menentukan bulan terbanyak
+    const detectedMonths = new Map();
+    const seenKeyCounts = new Map();
     const lineChunk = [];
     const errorChunk = [];
-    const CHUNK_SIZE = 1000;
-
-    // Set untuk memeriksa ID SUB JURNAL yang sudah ada di DB jika mode === 'append'
+    const CHUNK_SIZE = 500;
     const isAppendMode = batch.mode === 'append';
 
-    for await (const worksheetReader of workbookReader) {
+    for await (const worksheetReader of iterateWorksheets(filePath)) {
+      if (processedValidSheet) {
+        // Lewati worksheet tambahan (mis. Sheet1 kosong) setelah sheet utama diproses
+        for await (const ignoredRow of worksheetReader) {
+          void ignoredRow;
+        }
+        continue;
+      }
+
+      let headerMap = null;
+      let colUsageId = null;
+      let colDate = null;
+      let colWarehouse = null;
+      let colUnit = null;
+      let colItemCode = null;
+      let colItemName = null;
+      let colQty = null;
+      let colUnitPrice = null;
+      let colTotalPrice = null;
+      let colStatus = null;
+
       for await (const row of worksheetReader) {
-        rowNumber++;
         const values = row.values;
         if (!values || !Array.isArray(values) || values.length <= 1) {
           continue;
         }
 
-        // Baris pertama adalah Header
         if (!headerMap) {
-          headerMap = new Map();
-          for (let col = 1; col < values.length; col++) {
-            const raw = getCellValue(values[col]);
-            const norm = normalizeHeaderName(raw);
-            if (norm) headerMap.set(norm, col);
+          const candidate = buildHeaderMap(values);
+          if (candidate.size === 0) continue;
+
+          const hasAllRequired = REQUIRED_HEADERS.every((h) => candidate.has(h));
+          if (!hasAllRequired) {
+            // Sheet bukan format pemakaian logistik; lewati sheet ini
+            break;
           }
+
+          headerMap = candidate;
+          processedValidSheet = true;
+          rowNumber = 1;
+
+          colDate = headerMap.get('TANGGAL PEMAKAIAN');
+          colUnit = headerMap.get('NAMA UNIT');
+          colItemCode = headerMap.get('ID BARANG');
+          colItemName = headerMap.get('NAMA BARANG');
+          colQty = headerMap.get('INPUT PEMAKAIAN');
+
+          // Kolom opsional
+          colUsageId = headerMap.get('ID PEMAKAIAN') || null;
+          colWarehouse = headerMap.get('NAMA GUDANG') || null;
+          colUnitPrice = headerMap.get('HARGA BELI') || null;
+          colTotalPrice = headerMap.get('TOTAL HARGA') || null;
+          colStatus = headerMap.get('STATUS TRANSAKSI') || null;
+          continue;
+        }
+
+        rowNumber++;
+
+        const rawDate = getCellValue(values[colDate]);
+        const rawUnit = String(getCellValue(values[colUnit]) || '').trim();
+        const rawItemCode = String(getCellValue(values[colItemCode]) || '').trim();
+        const rawItemName = String(getCellValue(values[colItemName]) || '').trim();
+        const rawQty = getCellValue(values[colQty]);
+
+        const usageId = colUsageId ? String(getCellValue(values[colUsageId]) || '').trim() : '';
+        const rawWarehouse = colWarehouse ? String(getCellValue(values[colWarehouse]) || '').trim() : '';
+        const rawUnitPrice = colUnitPrice ? getCellValue(values[colUnitPrice]) : '';
+        const rawTotalPrice = colTotalPrice ? getCellValue(values[colTotalPrice]) : '';
+        const rawStatus = colStatus ? String(getCellValue(values[colStatus]) || '').trim() : '';
+
+        // Lewati baris kosong sepenuhnya
+        if (!rawDate && !rawUnit && !rawItemCode && !rawItemName && (rawQty === '' || rawQty === null)) {
           continue;
         }
 
         rowsRead++;
 
-        // Ekstraksi nilai kolom berdasarkan headerMap
-        const rawDate = getCellValue(values[headerMap.get('TANGGAL')]);
-        const subJournalId = String(getCellValue(values[headerMap.get('ID SUB JURNAL')]) || '').trim();
-        const journalNo = String(getCellValue(values[headerMap.get('IDGL')]) || '').trim();
-        const rawCoaCode = String(getCellValue(values[headerMap.get('KODE COA')]) || '').trim();
-        const rawCoaName = String(getCellValue(values[headerMap.get('NAMA COA')]) || '').trim();
-        const rawUnit = String(getCellValue(values[headerMap.get('UNIT')]) || '').trim();
-        const rawDebit = getCellValue(values[headerMap.get('DEBET')]);
-        const rawCredit = getCellValue(values[headerMap.get('KREDIT')]);
-        const description = String(getCellValue(values[headerMap.get('KETERANGAN')]) || '').trim();
+        // 3. Filter Status Transaksi (jika kolom tersedia di file, hanya hitung 'Terproses')
+        if (colStatus) {
+          if (rawStatus.toLowerCase() !== 'terproses') {
+            rowsSkipped++;
+            continue;
+          }
+        }
 
-        // 4. Filter Akun: Hanya akun 4.x, 5.x, dan investment_asset_coas
-        const isExpense = rawCoaCode.startsWith('4') || rawCoaCode.startsWith('5');
-        const isInvestment = investmentAssetCoas.some((assetCoa) =>
-          rawCoaCode.startsWith(assetCoa)
-        );
-
-        if (!isExpense && !isInvestment) {
+        // 4. Lewati baris tanpa barang atau qty <= 0
+        const qty = parseQty(rawQty);
+        if ((!rawItemCode && !rawItemName) || qty <= 0) {
           rowsSkipped++;
           continue;
         }
 
-        // Hitung kategori
-        if (isExpense) {
-          rowsExpense++;
-        } else {
-          rowsInvestment++;
-        }
-
-        // 5. Resolusi Tanggal & Periode
+        // 5. Resolusi Tanggal
         const trxDate = parseDate(rawDate);
-        if (trxDate) {
-          const monthKey = trxDate.slice(0, 7); // 'YYYY-MM'
-          detectedMonths.set(monthKey, (detectedMonths.get(monthKey) || 0) + 1);
+        if (!trxDate) {
+          rowsSkipped++;
+          errorChunk.push({
+            batch_id: batchId,
+            sub_journal_id: usageId || `ROW-${rowNumber}`,
+            row_number: rowNumber,
+            error_type: 'INVALID_DATE',
+            raw_data: { raw_date: rawDate, usage_id: usageId, item_code: rawItemCode },
+            reason: `Tanggal pemakaian tidak valid pada baris ${rowNumber}: '${rawDate}'`,
+          });
+          continue;
         }
 
-        // 6. Resolusi Unit
-        let unitId = null;
-        if (!rawUnit) {
+        const monthKey = trxDate.slice(0, 7);
+        detectedMonths.set(monthKey, (detectedMonths.get(monthKey) || 0) + 1);
+
+        // 6. Resolusi Unit (fallback ke Nama Gudang jika Nama Unit kosong)
+        const effectiveRawUnit = rawUnit || rawWarehouse;
+        const unitId = resolveUnitId(effectiveRawUnit, unitsByCode, unitsByName, aliasMap);
+
+        // 7. Resolusi Master Barang & COA otomatis
+        const matchedItem = resolveMasterItem(
+          rawItemCode,
+          rawItemName,
+          itemsByCode,
+          itemsByProductCode,
+          itemsById,
+          itemsByName
+        );
+
+        let itemId = null;
+        let coaId = null;
+        let rawCoaCode = null;
+        let rawCoaName = null;
+
+        if (matchedItem) {
+          itemId = matchedItem.id;
+          coaId = matchedItem.coa_id || null;
+          if (coaId && coasById.has(coaId)) {
+            const coa = coasById.get(coaId);
+            rawCoaCode = coa.code;
+            rawCoaName = coa.name;
+          } else {
+            itemsWithoutCoaCount++;
+            errorChunk.push({
+              batch_id: batchId,
+              sub_journal_id: usageId || `ROW-${rowNumber}`,
+              row_number: rowNumber,
+              error_type: 'UNKNOWN_COA',
+              raw_data: { item_id: itemId, item_code: rawItemCode, item_name: rawItemName },
+              reason: `Barang '${matchedItem.name}' (${matchedItem.code}) belum memiliki COA di Master Barang`,
+            });
+          }
+        } else {
+          unmatchedItemsCount++;
+          errorChunk.push({
+            batch_id: batchId,
+            sub_journal_id: usageId || `ROW-${rowNumber}`,
+            row_number: rowNumber,
+            error_type: 'UNMATCHED_ITEM',
+            raw_data: { item_code: rawItemCode, item_name: rawItemName },
+            reason: `ID Barang '${rawItemCode || '—'}' (${rawItemName || 'tanpa nama'}) tidak ditemukan di Master Barang`,
+          });
+        }
+
+        // 8. Hitung Nilai Rupiah (prioritas Total Harga di file bila kolom ada & terisi; fallback Qty × Harga Master)
+        const hasFileTotal =
+          colTotalPrice !== null &&
+          rawTotalPrice !== '' &&
+          rawTotalPrice !== null &&
+          rawTotalPrice !== undefined;
+        const hasFileUnitPrice =
+          colUnitPrice !== null &&
+          rawUnitPrice !== '' &&
+          rawUnitPrice !== null &&
+          rawUnitPrice !== undefined;
+
+        let unitPrice = 0;
+        let amount = 0;
+
+        if (hasFileTotal) {
+          amount = parseAmount(rawTotalPrice);
+          unitPrice = hasFileUnitPrice
+            ? parseAmount(rawUnitPrice)
+            : qty > 0
+              ? Math.round(amount / qty)
+              : 0;
+        } else if (hasFileUnitPrice) {
+          unitPrice = parseAmount(rawUnitPrice);
+          amount = Math.round(qty * unitPrice);
+        } else {
+          unitPrice = matchedItem ? Number(matchedItem.master_price || 0) : 0;
+          amount = Math.round(qty * unitPrice);
+        }
+
+        // 9. Bangun kunci unik baris untuk deduplikasi mode append
+        const keyBaseRaw = usageId
+          ? `USG-${usageId}-${rawItemCode || rawItemName.slice(0, 30)}`
+          : `USG-${trxDate}-${(effectiveRawUnit || 'NOUNIT').slice(0, 20)}-${rawItemCode || rawItemName.slice(0, 20)}`;
+        const keyBase = keyBaseRaw.replace(/\s+/g, '_').slice(0, 88);
+        const occ = (seenKeyCounts.get(keyBase) || 0) + 1;
+        seenKeyCounts.set(keyBase, occ);
+        const subJournalId = occ === 1 ? keyBase : `${keyBase}#${occ}`;
+
+        // Catat error unit bila belum terpetakan
+        if (!effectiveRawUnit) {
           rowsWithoutUnit++;
           errorChunk.push({
             batch_id: batchId,
             sub_journal_id: subJournalId,
             row_number: rowNumber,
             error_type: 'NO_UNIT',
-            raw_data: { sub_journal_id: subJournalId, raw_coa_code: rawCoaCode },
-            reason: 'Baris tanpa unit',
+            raw_data: { usage_id: usageId, item_code: rawItemCode, item_name: rawItemName },
+            reason: `Baris ${rowNumber} tidak memiliki Nama Unit maupun Nama Gudang`,
           });
-        } else {
-          // Cari pola [9xxx]
-          const bracketMatch = rawUnit.match(/\[([0-9]{4})\]/);
-          if (bracketMatch && bracketMatch[1]) {
-            const unitCode = bracketMatch[1];
-            if (unitsByCode.has(unitCode)) {
-              unitId = unitsByCode.get(unitCode);
-            }
-          }
-
-          // Jika tidak ada [9xxx] atau kode tidak ditemukan, cari di alias
-          if (!unitId) {
-            const cleanUnitName = rawUnit.toLowerCase().trim();
-            if (aliasMap.has(cleanUnitName)) {
-              unitId = aliasMap.get(cleanUnitName);
-            }
-          }
-
-          // Jika masih belum terpetakan
-          if (!unitId) {
-            rowsWithoutUnit++;
-            errorChunk.push({
-              batch_id: batchId,
-              sub_journal_id: subJournalId,
-              row_number: rowNumber,
-              error_type: 'UNMAPPED_UNIT',
-              raw_data: { raw_unit: rawUnit, sub_journal_id: subJournalId },
-              reason: `Unit tidak dikenal: ${rawUnit}`,
-            });
-          }
+        } else if (!unitId) {
+          rowsWithoutUnit++;
+          errorChunk.push({
+            batch_id: batchId,
+            sub_journal_id: subJournalId,
+            row_number: rowNumber,
+            error_type: 'UNMAPPED_UNIT',
+            raw_data: { raw_unit: effectiveRawUnit, raw_warehouse: rawWarehouse, usage_id: usageId },
+            reason: `Unit belum dikenali: ${effectiveRawUnit}`,
+          });
         }
 
-        // 7. Resolusi COA ID
-        const coaId = coasByCode.get(rawCoaCode) || null;
+        rowsUsed++;
+        totalQtySum += qty;
+        totalAmountSum += amount;
 
-        // 8. Pencocokan Barang untuk Baris "Pemakaian"
-        let itemId = null;
-        if (/pemakaian/i.test(description)) {
-          const itemMatch = description.match(/\(([0-9]+)\)/);
-          if (itemMatch && itemMatch[1]) {
-            const itemCodeOrId = itemMatch[1];
-            const numId = parseInt(itemCodeOrId, 10);
-            if (itemsById.has(numId)) {
-              itemId = itemsById.get(numId);
-            } else if (itemsByCode.has(itemCodeOrId)) {
-              itemId = itemsByCode.get(itemCodeOrId);
-            } else {
-              errorChunk.push({
-                batch_id: batchId,
-                sub_journal_id: subJournalId,
-                row_number: rowNumber,
-                error_type: 'UNMATCHED_ITEM',
-                raw_data: { description, item_extracted: itemCodeOrId },
-                reason: `ID barang dalam KETERANGAN (${itemCodeOrId}) tidak ditemukan di master`,
-              });
-            }
-          } else {
-            errorChunk.push({
-              batch_id: batchId,
-              sub_journal_id: subJournalId,
-              row_number: rowNumber,
-              error_type: 'UNMATCHED_ITEM',
-              raw_data: { description },
-              reason: 'Keterangan memuat kata pemakaian tetapi angka dalam tanda kurung tidak ditemukan',
-            });
-          }
-        }
-
-        // 9. Konversi Nilai Uang
-        const debit = parseAmount(rawDebit);
-        const credit = parseAmount(rawCredit);
-
-        // Tambah ke buffer baris jurnal
         lineChunk.push({
           batch_id: batchId,
-          sub_journal_id: subJournalId || `ROW-${rowNumber}`,
-          journal_no: journalNo,
-          trx_date: trxDate || new Date().toISOString().slice(0, 10),
+          sub_journal_id: subJournalId,
+          journal_no: usageId || null,
+          trx_date: trxDate,
           unit_id: unitId,
-          raw_unit: rawUnit,
+          raw_unit: effectiveRawUnit || null,
           coa_id: coaId,
           raw_coa_code: rawCoaCode,
           raw_coa_name: rawCoaName,
-          debit,
-          credit,
-          description,
+          debit: amount,
+          credit: 0,
+          qty,
+          unit_price: unitPrice,
+          raw_warehouse: rawWarehouse || null,
+          raw_item_code: rawItemCode || null,
+          raw_item_name: rawItemName || null,
+          description: rawItemName || rawItemCode || null,
           item_id: itemId,
           status: 'PREVIEW',
         });
 
-        // Flush Chunk ke Database jika sudah mencapai batas
         if (lineChunk.length >= CHUNK_SIZE) {
-          // Jika mode append, filter duplikat sebelum insert
           if (isAppendMode) {
             const subIds = lineChunk.map((l) => l.sub_journal_id);
             const existingSet = await journalLineRepository.findExistingSubJournalIds(subIds);
@@ -453,12 +702,11 @@ async function processRealizationFile(batchId, filePath, _userId) {
           errorChunk.length = 0;
         }
 
-        // Update progress setiap 5.000 baris
-        if (rowsRead % 5000 === 0) {
+        if (rowsRead % 2000 === 0) {
           await realizationBatchRepository.updateBatchProgress(batchId, {
             rows_read: rowsRead,
-            rows_expense: rowsExpense,
-            rows_investment: rowsInvestment,
+            rows_expense: rowsUsed,
+            rows_investment: 0,
             rows_skipped: rowsSkipped,
             rows_without_unit: rowsWithoutUnit,
           });
@@ -466,7 +714,7 @@ async function processRealizationFile(batchId, filePath, _userId) {
       }
     }
 
-    // Flush sisa baris
+    // Flush sisa chunk
     if (lineChunk.length > 0) {
       if (isAppendMode) {
         const subIds = lineChunk.map((l) => l.sub_journal_id);
@@ -484,20 +732,16 @@ async function processRealizationFile(batchId, filePath, _userId) {
       errorChunk.length = 0;
     }
 
-    // Tentukan bulan periode yang paling banyak muncul
+    const sortedMonths = Array.from(detectedMonths.keys()).sort();
     let determinedPeriod = null;
-    let maxCount = 0;
-    for (const [month, count] of detectedMonths.entries()) {
-      if (count > maxCount) {
-        maxCount = count;
-        determinedPeriod = month;
-      }
+    if (sortedMonths.length === 1) {
+      determinedPeriod = sortedMonths[0];
+    } else if (sortedMonths.length > 1) {
+      determinedPeriod = `${sortedMonths[0]} s.d. ${sortedMonths[sortedMonths.length - 1]}`;
     }
 
     const elapsedSeconds = Number(((Date.now() - startTime) / 1000).toFixed(2));
-    const rowsUsed = rowsExpense + rowsInvestment;
 
-    // Update status batch akhir ke PREVIEW
     await realizationBatchRepository.updateBatchProgress(batchId, {
       status: 'PREVIEW',
       period: determinedPeriod || batch.period,
@@ -505,15 +749,22 @@ async function processRealizationFile(batchId, filePath, _userId) {
       rows_total: rowsRead,
       rows_read: rowsRead,
       rows_used: rowsUsed,
-      rows_expense: rowsExpense,
-      rows_investment: rowsInvestment,
+      rows_expense: rowsUsed,
+      rows_investment: 0,
       rows_skipped: rowsSkipped,
       rows_without_unit: rowsWithoutUnit,
       rows_error: rowsWithoutUnit,
       read_seconds: elapsedSeconds,
+      raw_summary: {
+        format: 'pemakaian_logistik',
+        months: sortedMonths,
+        total_qty: Number(totalQtySum.toFixed(3)),
+        total_amount: totalAmountSum,
+        unmatched_items: unmatchedItemsCount,
+        items_without_coa: itemsWithoutCoaCount,
+      },
     });
 
-    // Hapus file sementara dari folder uploads setelah selesai diproses
     if (filePath && filePath.includes('uploads') && fs.existsSync(filePath)) {
       try {
         fs.unlinkSync(filePath);
@@ -525,13 +776,11 @@ async function processRealizationFile(batchId, filePath, _userId) {
     return await realizationBatchRepository.findById(batchId);
   } catch (err) {
     console.error(`Gagal memproses batch import ${batchId}:`, err);
-    // Update batch menjadi FAILED
     await realizationBatchRepository.updateBatchProgress(batchId, {
       status: 'FAILED',
       error_message: err.message,
     });
 
-    // Bersihkan file sementara di folder uploads
     if (filePath && filePath.includes('uploads') && fs.existsSync(filePath)) {
       try {
         fs.unlinkSync(filePath);
@@ -605,37 +854,31 @@ async function updateUnitAlias({ companyId, aliasName, unitId, userId }) {
     throw err;
   }
 
-  // 1. Simpan alias
-  const alias = await unitAliasRepository.upsertAlias(
-    companyId,
-    aliasName,
-    unitId,
-    userId
-  );
+  const alias = await unitAliasRepository.upsertAlias(companyId, aliasName, unitId, userId);
 
-  // 2. Petakan ulang baris jurnal PREVIEW yang cocok dengan nama alias ini
   const remappedRowsCount = await journalLineRepository.remapLinesByAlias(
     companyId,
     aliasName,
     unitId
   );
 
-  // 3. Perbarui hitungan rows_without_unit pada batch PREVIEW yang relevan
   const previewBatches = await realizationBatchRepository.findAll({
     company_id: companyId,
     status: 'PREVIEW',
   });
 
   for (const b of previewBatches.data) {
-    const unmapped = await realizationBatchRepository.getUnmappedUnits(b.id);
-    const unmappedRows = unmapped.reduce((sum, item) => sum + item.rows_count, 0);
+    const nullUnitRes = await db.query(
+      'SELECT COUNT(*)::int AS total FROM journal_lines WHERE batch_id = $1 AND unit_id IS NULL',
+      [b.id]
+    );
+    const unmappedRows = parseInt(nullUnitRes.rows[0]?.total || 0, 10);
     await realizationBatchRepository.updateBatchProgress(b.id, {
       rows_without_unit: unmappedRows,
       rows_error: unmappedRows,
     });
   }
 
-  // 4. Catat Audit
   await AuditService.log(
     userId,
     'unit_aliases',
@@ -671,13 +914,12 @@ async function confirmImport(batchId, userId) {
     throw err;
   }
 
-  // Validasi: Cek unmapped units
   const unmapped = await realizationBatchRepository.getUnmappedUnits(batchId);
   if (unmapped.length > 0 || batch.rows_without_unit > 0) {
     const err = new Error(
       `Konfirmasi gagal: masih ada ${unmapped.length} unit (${batch.rows_without_unit} baris) yang belum terpetakan. Silakan petakan unit terlebih dahulu.`
     );
-    err.status = 409; // 409 Conflict sesuai instruksi PRD & spesifikasi
+    err.status = 409;
     err.details = { unmapped_units: unmapped };
     throw err;
   }
@@ -686,27 +928,37 @@ async function confirmImport(batchId, userId) {
   try {
     await client.query('BEGIN');
 
-    // Jika mode replace_month, hapus baris CONFIRMED sebelumnya untuk perusahaan dan periode yang sama
-    if (batch.mode === 'replace_month' && batch.period) {
-      await journalLineRepository.deleteExistingConfirmedLines(
-        batch.company_id,
-        batch.period,
-        batch.id,
-        client
-      );
+    if (batch.mode === 'replace_month') {
+      const months =
+        Array.isArray(batch.raw_summary?.months) && batch.raw_summary.months.length > 0
+          ? batch.raw_summary.months
+          : await journalLineRepository.getDistinctMonthsByBatchId(batchId, client);
+
+      if (months.length > 0) {
+        await journalLineRepository.deleteExistingConfirmedLinesByMonths(
+          batch.company_id,
+          months,
+          batch.id,
+          client
+        );
+      } else if (batch.period) {
+        await journalLineRepository.deleteExistingConfirmedLines(
+          batch.company_id,
+          batch.period,
+          batch.id,
+          client
+        );
+      }
     }
 
-    // Ubah status baris jurnal menjadi CONFIRMED
     await journalLineRepository.updateBatchLinesStatus(batchId, 'CONFIRMED', client);
 
-    // Ubah status batch menjadi CONFIRMED
     const updatedBatch = await realizationBatchRepository.updateBatchProgress(
       batchId,
       { status: 'CONFIRMED' },
       client
     );
 
-    // Catat Audit
     await AuditService.log(
       userId,
       'import_batches',
@@ -742,20 +994,15 @@ async function rollbackImport(batchId, userId) {
   try {
     await client.query('BEGIN');
 
-    // Hapus seluruh baris jurnal
     await journalLineRepository.deleteByBatchId(batchId, client);
-
-    // Hapus seluruh error
     await realizationErrorRepository.deleteByBatchId(batchId, client);
 
-    // Update status batch menjadi ROLLED_BACK
     const updatedBatch = await realizationBatchRepository.updateBatchProgress(
       batchId,
       { status: 'ROLLED_BACK' },
       client
     );
 
-    // Catat Audit
     await AuditService.log(
       userId,
       'import_batches',
@@ -777,6 +1024,7 @@ async function rollbackImport(batchId, userId) {
 }
 
 module.exports = {
+  REQUIRED_HEADERS,
   validateWorkbookHeader,
   createImportBatch,
   processRealizationFile,

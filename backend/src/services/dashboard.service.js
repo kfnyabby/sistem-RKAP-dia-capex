@@ -79,6 +79,7 @@ const getSummary = async (query = {}, user = null) => {
     company_id: companyId,
     period_id: periodId,
     period_year: year,
+    comparison_year: year - 1,
     rkap_biaya: summary.rkap_biaya !== null ? Number(summary.rkap_biaya) : null,
     rkap_investasi: summary.rkap_investasi !== null ? Number(summary.rkap_investasi) : null,
     realisasi_biaya: summary.realisasi_biaya !== null ? Number(summary.realisasi_biaya) : null,
@@ -157,6 +158,9 @@ const getBudgetVsRealization = async (query = {}, user = null) => {
     ...r,
     rkap: r.rkap !== null ? Number(r.rkap) : null,
     realisasi: r.realisasi !== null ? Number(r.realisasi) : null,
+    ...(r.realisasi_qty !== undefined
+      ? { realisasi_qty: r.realisasi_qty !== null ? Number(r.realisasi_qty) : null }
+      : {}),
   }));
 };
 

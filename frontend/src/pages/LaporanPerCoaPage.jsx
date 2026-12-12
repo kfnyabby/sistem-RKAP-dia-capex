@@ -395,7 +395,7 @@ export default function LaporanPerCoaPage() {
           </div>
         </div>
         <div className="card">
-          <div className="lb">Realisasi Buku Besar</div>
+          <div className="lb">Realisasi {Number(activeYear) - 1}</div>
           <div className="vl">
             {coaReportQuery.isLoading
               ? '…'
@@ -432,7 +432,7 @@ export default function LaporanPerCoaPage() {
                 <th className="r" style={{ width: 145 }}>Diajukan (Rp)</th>
                 <th className="r" style={{ width: 140 }}>Pemangkasan (Rp)</th>
                 <th className="r" style={{ width: 145 }}>Disetujui (Rp)</th>
-                <th className="r" style={{ width: 145 }}>Realisasi (Rp)</th>
+                <th className="r" style={{ width: 145 }}>Realisasi {Number(activeYear) - 1} (Rp)</th>
                 <th style={{ width: 105, textAlign: 'center' }}>Pemakaian</th>
                 <th style={{ width: 88, textAlign: 'center' }}>Detail</th>
               </tr>

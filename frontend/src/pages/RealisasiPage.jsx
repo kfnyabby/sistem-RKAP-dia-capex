@@ -141,7 +141,7 @@ export default function RealisasiPage() {
   const confirmMutation = useMutation({
     mutationFn: (batchId) => realizationApi.confirmImport(batchId),
     onSuccess: () => {
-      setAlertSuccess('Batch import realisasi berhasil dikonfirmasi (CONFIRMED). Realisasi buku besar telah aktif.');
+      setAlertSuccess('Batch import realisasi pemakaian logistik berhasil dikonfirmasi (CONFIRMED) dan aktif sebagai pembanding tahun lalu.');
       setUploadError(null);
       queryClient.invalidateQueries({ queryKey: ['import-detail', activeBatchId] });
       queryClient.invalidateQueries({ queryKey: ['realization-history'] });
@@ -182,7 +182,7 @@ export default function RealisasiPage() {
   const handleUploadSubmit = async (e) => {
     e.preventDefault();
     if (!selectedFile) {
-      setUploadError('Pilih berkas daftar jurnal (.xlsx) terlebih dahulu.');
+      setUploadError('Pilih berkas pemakaian logistik (.xlsx) terlebih dahulu.');
       return;
     }
 
@@ -207,7 +207,7 @@ export default function RealisasiPage() {
       setAlertSuccess('Berkas berhasil diunggah dan sedang diproses di latar belakang.');
       queryClient.invalidateQueries({ queryKey: ['realization-history'] });
     } catch (err) {
-      setUploadError(err.response?.data?.message || 'Gagal mengunggah berkas daftar jurnal.');
+      setUploadError(err.response?.data?.message || 'Gagal mengunggah berkas pemakaian logistik.');
     } finally {
       setIsUploading(false);
     }
@@ -239,7 +239,7 @@ export default function RealisasiPage() {
   const handleRollback = (batchIdToRollback) => {
     const id = batchIdToRollback || activeBatchId;
     if (!id) return;
-    if (!window.confirm('Batalkan (rollback) batch import ini? Seluruh baris transaksi jurnal akan dihapus secara permanen.')) {
+    if (!window.confirm('Batalkan (rollback) batch import ini? Seluruh baris realisasi pemakaian pada batch ini akan dihapus secara permanen.')) {
       return;
     }
     rollbackMutation.mutate(id);
@@ -327,9 +327,9 @@ export default function RealisasiPage() {
         </div>
       )}
 
-      {/* 1. Formulir Unggah File Jurnal */}
+      {/* 1. Formulir Unggah File Pemakaian Logistik */}
       <div className="card" style={{ marginTop: 12 }}>
-        <h2>File daftar jurnal (xlsx)</h2>
+        <h2>File pemakaian logistik (xlsx)</h2>
         <form onSubmit={handleUploadSubmit}>
           <div className="row">
             <label htmlFor="co" style={{ minWidth: 140 }}>
@@ -346,7 +346,7 @@ export default function RealisasiPage() {
             </label>
 
             <label htmlFor="fx" style={{ flex: 1, minWidth: 260 }}>
-              File daftar jurnal (.xlsx)
+              File pemakaian logistik (.xlsx)
               <input
                 id="fx"
                 type="file"
@@ -357,15 +357,15 @@ export default function RealisasiPage() {
             </label>
 
             <label htmlFor="md" style={{ minWidth: 280 }}>
-              Bila bulan ini sudah pernah diunggah
+              Bila bulan pada file sudah pernah diunggah
               <select
                 id="md"
                 value={mode}
                 onChange={(e) => setMode(e.target.value)}
                 disabled={isUploading}
               >
-                <option value="replace_month">Ganti data bulan ini (disarankan)</option>
-                <option value="append">Tambahkan saja; lewati ID sub jurnal yang sama</option>
+                <option value="replace_month">Ganti data bulan yang sama (disarankan)</option>
+                <option value="append">Tambahkan saja; lewati baris transaksi yang sama</option>
               </select>
             </label>
 
@@ -385,7 +385,7 @@ export default function RealisasiPage() {
           <div style={{ marginTop: 14, padding: 12, background: '#FAF7F2', borderRadius: 6, border: '1px solid #E6E0D6' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
               <span style={{ fontWeight: 600, fontSize: 13, color: '#1F2233' }}>
-                ⏳ Memproses berkas jurnal di latar belakang...
+                ⏳ Memproses berkas pemakaian logistik di latar belakang...
               </span>
               <Chip variant="wn">Sedang membaca baris</Chip>
             </div>
@@ -408,7 +408,7 @@ export default function RealisasiPage() {
         {/* Informasi Periode Terdeteksi saat PREVIEW atau CONFIRMED */}
         {activeBatch && activeBatch.status !== 'PROCESSING' && (
           <p style={{ margin: '10px 0 0', fontSize: 13, color: '#5E6070' }}>
-            Periode terdeteksi dari kolom TANGGAL: <b>{activeBatch.period || '—'}</b>. Berkas ini memiliki{' '}
+            Periode terdeteksi dari kolom Tanggal Pemakaian: <b>{activeBatch.period || '—'}</b>. Berkas ini memiliki{' '}
             <b>{formatNumber(activeBatch.rows_total || activeBatch.rows_read || 0)}</b> baris. Selesai diproses dalam{' '}
             <b>{activeBatch.read_seconds || 0} detik</b>.
             {activeBatch.status === 'CONFIRMED' && (
@@ -432,16 +432,18 @@ export default function RealisasiPage() {
             <div className="lb">Dipakai sebagai realisasi</div>
             <div className="vl">{formatNumber(activeBatch.rows_used || 0)}</div>
             <div className="lb">
-              {formatNumber(activeBatch.rows_expense || 0)} biaya · {formatNumber(activeBatch.rows_investment || 0)} investasi
+              {activeBatch.raw_summary?.total_qty !== undefined
+                ? `Qty ${formatNumber(activeBatch.raw_summary.total_qty)} · Rp ${formatNumber(activeBatch.raw_summary.total_amount || 0)}`
+                : `${formatNumber(activeBatch.rows_expense || 0)} baris pemakaian`}
             </div>
           </div>
           <div className="card">
-            <div className="lb">Dilewati (bukan akun biaya/invest)</div>
+            <div className="lb">Dilewati (non-Terproses / kosong)</div>
             <div className="vl">{formatNumber(activeBatch.rows_skipped || 0)}</div>
-            <div className="lb">pendapatan, piutang, hutang, kas</div>
+            <div className="lb">Pengajuan, Draft, atau qty 0</div>
           </div>
           <div className="card">
-            <div className="lb">Baris biaya tanpa unit</div>
+            <div className="lb">Baris tanpa unit terpetakan</div>
             <div
               className="vl"
               style={{
@@ -473,7 +475,7 @@ export default function RealisasiPage() {
 
             {unmappedUnits.length === 0 ? (
               <div style={{ padding: '24px 8px', textAlign: 'center', color: '#14532D', fontSize: 13 }}>
-                ✓ Seluruh nama unit pada transaksi jurnal telah berhasil dipetakan ke master unit kerja.
+                ✓ Seluruh nama unit pada data pemakaian logistik telah berhasil dipetakan ke master unit kerja.
               </div>
             ) : (
               <table>
@@ -550,32 +552,32 @@ export default function RealisasiPage() {
               </thead>
               <tbody>
                 <tr>
-                  <td><b>TANGGAL</b></td>
-                  <td>Bulan realisasi</td>
+                  <td><b>Tanggal Pemakaian</b> <span className="lb">(wajib)</span></td>
+                  <td>Bulan &amp; tahun realisasi pembanding (tahun RKAP − 1)</td>
                 </tr>
                 <tr>
-                  <td><b>ID SUB JURNAL, IDGL</b></td>
-                  <td>Penanda unik baris dan nomor jurnal (mencegah data ganda, BR-19)</td>
+                  <td><b>Nama Unit</b> <span className="lb">(wajib)</span></td>
+                  <td>Unit kerja (kode [XXXX], nama unit, atau alias; fallback ke Nama Gudang jika kosong)</td>
                 </tr>
                 <tr>
-                  <td><b>KODE COA, NAMA COA</b></td>
-                  <td>COA; nama dicocokkan sebagai pengecekan validitas</td>
+                  <td><b>ID Barang, Nama Barang</b> <span className="lb">(wajib)</span></td>
+                  <td>Pencocokan ke Master Barang &amp; penurunan COA otomatis</td>
                 </tr>
                 <tr>
-                  <td><b>UNIT</b></td>
-                  <td>Unit kerja (kode dalam kurung atau nama instalasi)</td>
+                  <td><b>Input Pemakaian</b> <span className="lb">(wajib)</span></td>
+                  <td>Kuantitas (Qty) pemakaian barang</td>
                 </tr>
                 <tr>
-                  <td><b>DEBET, KREDIT</b></td>
-                  <td>Nilai realisasi (BR-05)</td>
+                  <td><b>Total Harga / Harga Beli</b> <span className="lb">(opsional)</span></td>
+                  <td>Nilai Rupiah realisasi; bila tidak ada di file, dihitung dari Qty × Harga Master Barang</td>
                 </tr>
                 <tr>
-                  <td><b>KETERANGAN</b></td>
-                  <td>Uraian transaksi; baris pemakaian dibaca sebagai barang</td>
+                  <td><b>Status Transaksi</b> <span className="lb">(opsional)</span></td>
+                  <td>Bila ada, hanya baris berstatus <b>Terproses</b> yang dihitung (Pengajuan &amp; Draft dilewati)</td>
                 </tr>
                 <tr>
-                  <td className="lb">Lainnya (CC, sub unit, operasional, dll.)</td>
-                  <td className="lb">Dilewati / tidak dipakai</td>
+                  <td><b>ID Pemakaian, Nama Gudang</b> <span className="lb">(opsional)</span></td>
+                  <td>Penanda deduplikasi mode tambahkan &amp; fallback unit jika Nama Unit kosong</td>
                 </tr>
               </tbody>
             </table>
@@ -594,7 +596,7 @@ export default function RealisasiPage() {
             <thead>
               <tr>
                 <th style={{ width: 80 }}>Baris #</th>
-                <th>No. Jurnal</th>
+                <th>ID Pemakaian / Kunci</th>
                 <th>Tipe Galat</th>
                 <th>Alasan / Penjelasan</th>
               </tr>
@@ -615,17 +617,17 @@ export default function RealisasiPage() {
         </div>
       )}
 
-      {/* 5. Kartu Aturan Hitung Mockup */}
+      {/* 5. Kartu Aturan Hitung */}
       <div className="card" style={{ marginTop: 12 }}>
-        <h2>Aturan hitung</h2>
+        <h2>Aturan hitung realisasi pemakaian logistik</h2>
         <p style={{ margin: '0 0 6px' }}>
-          <b>Biaya:</b> nilai = DEBET − KREDIT pada akun 4.x dan 5.x, dijumlah per COA, unit, dan bulan (BR-05).
+          <b>Tahun pembanding:</b> data realisasi otomatis dibandingkan ke RKAP tahun berikutnya (mis. data pemakaian 2026 tampil sebagai pembanding pada RKAP 2027 di Entry, Display, Dashboard, dan Laporan).
         </p>
         <p style={{ margin: '0 0 6px' }}>
-          <b>Investasi:</b> akun aset tetap (1.2.1.1.x). Aset dalam pelaksanaan (1.2.1.3) dipindah ke aset tetap lewat jurnal IBA, jadi hanya satu sisi yang dihitung agar tidak ganda.
+          <b>Filter &amp; nilai:</b> jika kolom Status Transaksi tersedia, hanya baris <b>Terproses</b> dengan Qty &gt; 0 yang dihitung. Nilai Rupiah memakai kolom <b>Total Harga</b> (dibulatkan ke rupiah bulat), atau <b>Input Pemakaian × Harga Master Barang</b> bila kolom Total Harga tidak ada.
         </p>
         <p style={{ margin: '0' }}>
-          <b>Data ganda:</b> baris dengan ID sub jurnal yang sudah ada diganti, bukan ditambah (BR-19).
+          <b>COA &amp; penggantian data:</b> COA ditentukan otomatis dari Master Barang. Mode <b>Ganti data bulan yang sama</b> mengganti seluruh bulan yang tercakup di berkas ini agar tidak terjadi data ganda.
         </p>
       </div>
 

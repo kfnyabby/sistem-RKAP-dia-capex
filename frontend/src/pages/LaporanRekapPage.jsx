@@ -262,7 +262,7 @@ export default function LaporanRekapPage() {
                 <th>Uraian</th>
                 <th style={{ width: 120 }}>Kode</th>
                 <th className="r" style={{ width: 160 }}>RKAP {activeYear}</th>
-                <th className="r" style={{ width: 160 }}>Realisasi Buku Besar</th>
+                <th className="r" style={{ width: 160 }}>Realisasi {Number(activeYear) - 1}</th>
                 <th style={{ width: 110, textAlign: 'center' }}>Pemakaian</th>
               </tr>
             </thead>

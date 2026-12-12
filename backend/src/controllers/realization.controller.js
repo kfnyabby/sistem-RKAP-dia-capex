@@ -83,7 +83,7 @@ const createImport = async (req, res, next) => {
     if (!req.file) {
       return res.status(400).json({
         success: false,
-        message: 'File Excel daftar jurnal (.xlsx) wajib diunggah.',
+        message: 'File Excel pemakaian logistik (.xlsx) wajib diunggah.',
       });
     }
 
@@ -135,7 +135,7 @@ const createImport = async (req, res, next) => {
     // Respons 202 Accepted
     return res.status(202).json({
       success: true,
-      message: 'File daftar jurnal berhasil diterima dan sedang diproses di latar belakang.',
+      message: 'File pemakaian logistik berhasil diterima dan sedang diproses di latar belakang.',
       data: {
         id: batch.id,
         batch_id: batch.id,
@@ -173,12 +173,22 @@ const listImports = async (req, res, next) => {
   }
 };
 
+const parseBatchId = (rawId) => {
+  const id = parseInt(rawId, 10);
+  if (isNaN(id) || id <= 0) {
+    const err = new Error('ID batch import tidak valid.');
+    err.status = 400;
+    throw err;
+  }
+  return id;
+};
+
 /**
  * GET /api/realization-imports/:id
  */
 const getImportDetail = async (req, res, next) => {
   try {
-    const batchId = parseInt(req.params.id, 10);
+    const batchId = parseBatchId(req.params.id);
     const batch = await realizationImportService.getImportBatch(batchId);
     res.json({
       success: true,
@@ -194,7 +204,7 @@ const getImportDetail = async (req, res, next) => {
  */
 const getUnmappedUnits = async (req, res, next) => {
   try {
-    const batchId = parseInt(req.params.id, 10);
+    const batchId = parseBatchId(req.params.id);
     const unmapped = await realizationImportService.getUnmappedUnits(batchId);
     res.json({
       success: true,
@@ -210,7 +220,7 @@ const getUnmappedUnits = async (req, res, next) => {
  */
 const getErrors = async (req, res, next) => {
   try {
-    const batchId = parseInt(req.params.id, 10);
+    const batchId = parseBatchId(req.params.id);
     const result = await realizationImportService.getBatchErrors(batchId, req.query);
     res.json({
       success: true,
@@ -253,7 +263,7 @@ const updateUnitAlias = async (req, res, next) => {
 
     res.json({
       success: true,
-      message: `Alias unit '${alias_name}' berhasil disimpan dan diterapkan pada ${result.remapped_rows} baris jurnal.`,
+      message: `Alias unit '${alias_name}' berhasil disimpan dan diterapkan pada ${result.remapped_rows} baris realisasi.`,
       data: result,
     });
   } catch (err) {
@@ -266,7 +276,7 @@ const updateUnitAlias = async (req, res, next) => {
  */
 const confirmImport = async (req, res, next) => {
   try {
-    const batchId = parseInt(req.params.id, 10);
+    const batchId = parseBatchId(req.params.id);
     const updatedBatch = await realizationImportService.confirmImport(batchId, req.user.id);
     res.json({
       success: true,
@@ -283,7 +293,7 @@ const confirmImport = async (req, res, next) => {
  */
 const rollbackImport = async (req, res, next) => {
   try {
-    const batchId = parseInt(req.params.id, 10);
+    const batchId = parseBatchId(req.params.id);
     const rolledBackBatch = await realizationImportService.rollbackImport(batchId, req.user.id);
     res.json({
       success: true,

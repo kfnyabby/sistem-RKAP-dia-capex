@@ -51,8 +51,11 @@ const getSummary = async (companyId, periodId, periodYear, accessibleUnitIds, as
       LEFT JOIN coas c ON jl.coa_id = c.id
       WHERE jl.status = 'CONFIRMED'
         AND b.company_id = $3
-        AND EXTRACT(YEAR FROM jl.trx_date) = $4
-        AND (COALESCE(c.code, jl.raw_coa_code) LIKE '4.%' OR COALESCE(c.code, jl.raw_coa_code) LIKE '5.%')
+        AND EXTRACT(YEAR FROM jl.trx_date) = ($4 - 1)
+        AND NOT EXISTS (
+          SELECT 1 FROM unnest($5::text[]) asset_coa
+          WHERE COALESCE(c.code, jl.raw_coa_code, '') LIKE (asset_coa || '%')
+        )
         AND ($2::int[] IS NULL OR jl.unit_id = ANY($2::int[]))
     ),
     real_i AS (
@@ -62,10 +65,10 @@ const getSummary = async (companyId, periodId, periodYear, accessibleUnitIds, as
       LEFT JOIN coas c ON jl.coa_id = c.id
       WHERE jl.status = 'CONFIRMED'
         AND b.company_id = $3
-        AND EXTRACT(YEAR FROM jl.trx_date) = $4
+        AND EXTRACT(YEAR FROM jl.trx_date) = ($4 - 1)
         AND EXISTS (
           SELECT 1 FROM unnest($5::text[]) asset_coa
-          WHERE COALESCE(c.code, jl.raw_coa_code) LIKE (asset_coa || '%')
+          WHERE COALESCE(c.code, jl.raw_coa_code, '') LIKE (asset_coa || '%')
         )
         AND ($2::int[] IS NULL OR jl.unit_id = ANY($2::int[]))
     )
@@ -234,7 +237,7 @@ const getBudgetVsRealization = async (
         LEFT JOIN coas c ON jl.coa_id = c.id
         WHERE jl.status = 'CONFIRMED'
           AND b.company_id = $4
-          AND EXTRACT(YEAR FROM jl.trx_date) = $5
+          AND EXTRACT(YEAR FROM jl.trx_date) = ($5 - 1)
           AND ($2::int[] IS NULL OR jl.unit_id = ANY($2::int[]))
           AND ($3::int IS NULL OR jl.unit_id = $3)
         GROUP BY jl.unit_id
@@ -297,12 +300,13 @@ const getBudgetVsRealization = async (
       realisasi_per_item AS (
         SELECT 
           jl.item_id,
-          SUM(jl.debit - jl.credit)::bigint AS realisasi
+          SUM(jl.debit - jl.credit)::bigint AS realisasi,
+          COALESCE(SUM(jl.qty), 0)::float8 AS realisasi_qty
         FROM journal_lines jl
         JOIN import_batches b ON jl.batch_id = b.id
         WHERE jl.status = 'CONFIRMED'
           AND b.company_id = $6
-          AND EXTRACT(YEAR FROM jl.trx_date) = $7
+          AND EXTRACT(YEAR FROM jl.trx_date) = ($7 - 1)
           AND jl.item_id IS NOT NULL
           AND ($2::int[] IS NULL OR jl.unit_id = ANY($2::int[]))
           AND ($3::int IS NULL OR jl.unit_id = $3)
@@ -316,6 +320,7 @@ const getBudgetVsRealization = async (
         COALESCE(rk.uom, it.uom) AS uom,
         rk.rkap,
         rc.realisasi,
+        rc.realisasi_qty,
         CASE 
           WHEN rk.rkap IS NOT NULL AND rk.rkap > 0 AND rc.realisasi IS NOT NULL 
           THEN ROUND((rc.realisasi::numeric / rk.rkap) * 100)::int
@@ -396,7 +401,7 @@ const getBudgetVsRealization = async (
       LEFT JOIN coas c ON jl.coa_id = c.id
       WHERE jl.status = 'CONFIRMED'
         AND b.company_id = $5
-        AND EXTRACT(YEAR FROM jl.trx_date) = $6
+        AND EXTRACT(YEAR FROM jl.trx_date) = ($6 - 1)
         AND ($2::int[] IS NULL OR jl.unit_id = ANY($2::int[]))
         AND ($3::int IS NULL OR jl.unit_id = $3)
         AND ($4::int IS NULL OR jl.coa_id = $4)

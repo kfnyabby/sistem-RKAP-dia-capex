@@ -158,6 +158,10 @@ export default function DashboardPage() {
     return Array.isArray(raw) ? raw : (raw?.data || []);
   }, [bvrQuery.data]);
 
+  // Tahun pembanding realisasi (tahun RKAP - 1)
+  const activeRkapYear = Number(summary?.period_year || targetPeriod?.year || periodYear || 2027);
+  const comparisonYear = summary?.comparison_year || (activeRkapYear - 1);
+
   // Data Metrik Ringkasan
   const expenseRkap = summary?.rkap_biaya;
   const expenseReal = summary?.realisasi_biaya;
@@ -386,7 +390,7 @@ export default function DashboardPage() {
 
         {/* Kartu 3: Pemakaian Anggaran Biaya */}
         <div className="card">
-          <div className="lb">Pemakaian anggaran biaya</div>
+          <div className="lb">Realisasi {comparisonYear} vs RKAP {activeRkapYear} (Biaya)</div>
           <div className="vl">
             {summaryQuery.isLoading ? (
               'Memuat...'
@@ -399,7 +403,7 @@ export default function DashboardPage() {
           <div className="lb" style={{ marginTop: '2px' }}>
             {expenseReal !== null && expenseReal !== undefined && expenseRkap !== null && expenseRkap !== undefined
               ? `${formatRupiahShort(expenseReal)} dari ${formatRupiahShort(expenseRkap)}`
-              : 'Belum ada data realisasi'}
+              : `Belum ada data realisasi ${comparisonYear}`}
           </div>
           <div style={{ height: '6px', borderRadius: '3px', background: '#ECE8F5', marginTop: '10px' }}>
             <i
@@ -416,7 +420,7 @@ export default function DashboardPage() {
 
         {/* Kartu 4: Pemakaian Anggaran Investasi */}
         <div className="card">
-          <div className="lb">Pemakaian anggaran investasi</div>
+          <div className="lb">Realisasi {comparisonYear} vs RKAP {activeRkapYear} (Investasi)</div>
           <div className="vl">
             {summaryQuery.isLoading ? (
               'Memuat...'
@@ -429,7 +433,7 @@ export default function DashboardPage() {
           <div className="lb" style={{ marginTop: '2px' }}>
             {investmentReal !== null && investmentReal !== undefined && investmentRkap !== null && investmentRkap !== undefined
               ? `${formatRupiahShort(investmentReal)} dari ${formatRupiahShort(investmentRkap)}`
-              : 'Belum ada data realisasi'}
+              : `Belum ada data realisasi ${comparisonYear}`}
           </div>
           <div style={{ height: '6px', borderRadius: '3px', background: '#ECE8F5', marginTop: '10px' }}>
             <i
@@ -560,14 +564,14 @@ export default function DashboardPage() {
 
       {/* Tabel RKAP vs Realisasi per COA (.card .sc) */}
       <div className="card sc">
-        <h2>RKAP vs realisasi per COA</h2>
+        <h2>RKAP {activeRkapYear} vs Realisasi {comparisonYear} per COA</h2>
         <table>
           <thead>
             <tr>
               <th>COA</th>
               <th>Nama</th>
-              <th className="r">RKAP</th>
-              <th className="r">Realisasi</th>
+              <th className="r">RKAP {activeRkapYear}</th>
+              <th className="r">Realisasi {comparisonYear}</th>
               <th>Pemakaian</th>
             </tr>
           </thead>

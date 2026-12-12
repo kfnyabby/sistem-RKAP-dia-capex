@@ -377,12 +377,14 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
     LEFT JOIN coa_groups cg ON cg.id = c.group_id
     LEFT JOIN companies cmp ON cmp.id = u.company_id
     LEFT JOIN LATERAL (
-      SELECT SUM(jl.debit - jl.credit)::bigint AS item_realization
+      SELECT
+        CASE WHEN COUNT(jl.id) > 0 THEN SUM(jl.debit - jl.credit)::bigint ELSE NULL END AS item_realization,
+        CASE WHEN COUNT(jl.id) > 0 THEN SUM(jl.qty)::float8 ELSE NULL END AS item_realization_qty
       FROM journal_lines jl
       WHERE jl.status = 'CONFIRMED'
         AND jl.unit_id = bd.unit_id
         AND jl.item_id = el.item_id
-        AND EXTRACT(YEAR FROM jl.trx_date) = p.year
+        AND EXTRACT(YEAR FROM jl.trx_date) = (p.year - 1)
         AND TO_CHAR(jl.trx_date, 'MM') BETWEEN $${mFromParamIdx} AND $${mToParamIdx}
     ) real_sub ON true
     WHERE ${whereClause}
@@ -396,7 +398,8 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
       COALESCE(SUM(COALESCE(el.approved_amount, el.amount)), 0)::bigint AS total_rkap,
       COALESCE(SUM(el.amount), 0)::bigint AS total_proposed,
       COALESCE(SUM(el.amount - COALESCE(el.approved_amount, el.amount)), 0)::bigint AS total_cut,
-      COALESCE(SUM(real_sub.item_realization), 0)::bigint AS total_realization
+      COALESCE(SUM(real_sub.item_realization), 0)::bigint AS total_realization,
+      COALESCE(SUM(real_sub.item_realization_qty), 0)::float8 AS total_realization_qty
     ${fromJoinClause}
   `;
 
@@ -445,6 +448,7 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
       cg.id AS coa_group_id,
       cg.name AS coa_group_name,
       real_sub.item_realization AS realization,
+      real_sub.item_realization_qty AS realization_qty,
       el.note,
       el.version,
       el.created_at,
@@ -464,6 +468,7 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
       const approvedNum = r.approved_amount != null ? Number(r.approved_amount) : null;
       const cutNum = r.cut_amount != null ? Number(r.cut_amount) : 0;
       const realNum = r.realization != null ? Number(r.realization) : null;
+      const realQty = r.realization_qty != null ? Number(r.realization_qty) : null;
       let pct = null;
       if (realNum !== null && effectiveNum > 0) {
         pct = Math.round((realNum / effectiveNum) * 100);
@@ -501,6 +506,7 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
           group_id: r.coa_group_id,
         },
         realization: realNum,
+        realization_qty: realQty,
         realization_percentage: pct,
         note: r.note,
         version: r.version,
@@ -519,6 +525,7 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
       total_proposed: Number(totalRow.total_proposed),
       total_cut: Number(totalRow.total_cut),
       total_realization: Number(totalRow.total_realization),
+      total_realization_qty: Number(totalRow.total_realization_qty || 0),
       total_units: parseInt(totalRow.total_units, 10),
       total_lines: totalLines,
     },

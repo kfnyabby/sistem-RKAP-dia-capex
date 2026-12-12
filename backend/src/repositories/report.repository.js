@@ -72,9 +72,9 @@ const getExpenseByCoa = async (filters = {}, accessibleUnitIds = null, client = 
         AND ($6::int IS NULL OR b.company_id = $6)
         AND ($7::varchar IS NULL OR UPPER(cmp.code) = $7)
         AND (
-          ($2::int IS NOT NULL AND EXTRACT(YEAR FROM jl.trx_date)::int = $2)
-          OR ($2::int IS NULL AND $1::int IS NOT NULL AND EXTRACT(YEAR FROM jl.trx_date)::int = (SELECT year FROM periods WHERE id = $1))
-          OR ($1::int IS NULL AND $2::int IS NULL AND EXTRACT(YEAR FROM jl.trx_date)::int IN (SELECT year FROM budget_years))
+          ($2::int IS NOT NULL AND EXTRACT(YEAR FROM jl.trx_date)::int = ($2 - 1))
+          OR ($2::int IS NULL AND $1::int IS NOT NULL AND EXTRACT(YEAR FROM jl.trx_date)::int = (SELECT year - 1 FROM periods WHERE id = $1))
+          OR ($1::int IS NULL AND $2::int IS NULL AND EXTRACT(YEAR FROM jl.trx_date)::int IN (SELECT year - 1 FROM budget_years))
         )
       GROUP BY jl.coa_id
     )
@@ -337,7 +337,7 @@ const getConsolidatedReport = async (
           JOIN import_batches b ON jl.batch_id = b.id
           WHERE jl.status = 'CONFIRMED'
             AND b.company_id = cmp.id
-            AND EXTRACT(YEAR FROM jl.trx_date) = $1
+            AND EXTRACT(YEAR FROM jl.trx_date) = ($1 - 1)
             AND jl.unit_id = u.id
             AND jl.coa_id = c.id
         ) AS realisasi
@@ -381,7 +381,7 @@ const getConsolidatedReport = async (
           LEFT JOIN coas c_asset ON jl.coa_id = c_asset.id
           WHERE jl.status = 'CONFIRMED'
             AND b.company_id = cmp.id
-            AND EXTRACT(YEAR FROM jl.trx_date) = $1
+            AND EXTRACT(YEAR FROM jl.trx_date) = ($1 - 1)
             AND jl.unit_id = u.id
             AND (c_asset.code LIKE '1.2.1.1.%' OR COALESCE(c_asset.id, 0) = COALESCE(c.id, -1))
         ) AS realisasi
@@ -437,7 +437,7 @@ const getConsolidatedReport = async (
           JOIN import_batches b ON jl.batch_id = b.id
           WHERE jl.status = 'CONFIRMED'
             AND b.company_id = cmp.id
-            AND EXTRACT(YEAR FROM jl.trx_date) = $1
+            AND EXTRACT(YEAR FROM jl.trx_date) = ($1 - 1)
             AND jl.unit_id = u.id
             AND jl.coa_id = it.coa_id
         ) AS realisasi
@@ -471,7 +471,7 @@ const getConsolidatedReport = async (
           LEFT JOIN coas c_asset ON jl.coa_id = c_asset.id
           WHERE jl.status = 'CONFIRMED'
             AND b.company_id = cmp.id
-            AND EXTRACT(YEAR FROM jl.trx_date) = $1
+            AND EXTRACT(YEAR FROM jl.trx_date) = ($1 - 1)
             AND jl.unit_id = u.id
             AND (c_asset.code LIKE '1.2.1.1.%' OR COALESCE(c_asset.id, 0) = COALESCE(il.coa_id, -1))
         ) AS realisasi
