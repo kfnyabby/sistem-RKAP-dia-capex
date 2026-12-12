@@ -47,12 +47,12 @@ export default function RealisasiPage() {
   const unitsQuery = useQuery({
     queryKey: ['units', companyCode],
     queryFn: async () => {
-      const data = await masterApi.getUnits({ company_code: companyCode });
-      return data || [];
+      const res = await masterApi.getUnits({ company_code: companyCode, is_active: true, per_page: 500 });
+      return Array.isArray(res) ? res : (res?.data || []);
     },
   });
 
-  const availableUnits = unitsQuery.data || [];
+  const availableUnits = Array.isArray(unitsQuery.data) ? unitsQuery.data : [];
 
   // 2. Query Detail Batch Aktif (dengan Polling jika status PROCESSING)
   const batchDetailQuery = useQuery({
@@ -82,7 +82,7 @@ export default function RealisasiPage() {
     enabled: Boolean(activeBatchId && (activeBatch?.status === 'PREVIEW' || activeBatch?.status === 'PROCESSING')),
   });
 
-  const unmappedUnits = unmappedQuery.data || [];
+  const unmappedUnits = Array.isArray(unmappedQuery.data) ? unmappedQuery.data : [];
 
   // 4. Query Galat Baris Batch
   const errorsQuery = useQuery({
@@ -95,7 +95,7 @@ export default function RealisasiPage() {
     enabled: Boolean(activeBatchId && (activeBatch?.status === 'PREVIEW' || activeBatch?.status === 'CONFIRMED')),
   });
 
-  const batchErrors = errorsQuery.data || [];
+  const batchErrors = Array.isArray(errorsQuery.data) ? errorsQuery.data : [];
 
   // 5. Query Riwayat Batch Import
   const batchHistoryQuery = useQuery({
@@ -106,7 +106,7 @@ export default function RealisasiPage() {
     },
   });
 
-  const batchHistory = batchHistoryQuery.data || [];
+  const batchHistory = Array.isArray(batchHistoryQuery.data) ? batchHistoryQuery.data : [];
 
   // Langkah Aktif: 1: Unggah, 2: Pratinjau, 3: Konfirmasi
   const currentStep = useMemo(() => {
