@@ -459,7 +459,7 @@ async function exportMatrix(query, user) {
     });
     groupRowValues.push(`TOTAL ${group.group}`);
   });
-  groupRowValues.push('TOTAL USULAN', 'TOTAL POTONGAN', 'TOTAL NET', 'SUSUT INVESTASI');
+  groupRowValues.push('TOTAL USULAN', 'TOTAL POTONGAN', 'TOTAL NET');
 
   const rowGroup = ws.addRow(groupRowValues);
   rowGroup.eachCell((cell) => {
@@ -476,7 +476,7 @@ async function exportMatrix(query, user) {
     });
     coaRowValues.push(`SUBTOTAL`);
   });
-  coaRowValues.push('TOTAL USULAN (RP)', 'TOTAL POTONGAN (RP)', 'TOTAL NET (RP)', 'BEBAN SUSUT (RP)');
+  coaRowValues.push('TOTAL USULAN (RP)', 'TOTAL POTONGAN (RP)', 'TOTAL NET (RP)');
 
   const rowCoa = ws.addRow(coaRowValues);
   rowCoa.eachCell((cell) => {
@@ -500,8 +500,7 @@ async function exportMatrix(query, user) {
         rowVals.push(
           u.total_submitted !== undefined ? Number(u.total_submitted) : Number(u.total),
           u.cut_total !== undefined ? Number(u.cut_total) : 0,
-          u.total_net !== undefined ? Number(u.total_net) : Number(u.total),
-          u.depreciation_total !== undefined ? Number(u.depreciation_total) : 0
+          u.total_net !== undefined ? Number(u.total_net) : Number(u.total)
         );
 
         const r = ws.addRow(rowVals);
@@ -523,8 +522,7 @@ async function exportMatrix(query, user) {
       instRowVals.push(
         inst.subtotal?.total_submitted !== undefined ? Number(inst.subtotal.total_submitted) : Number(inst.subtotal?.total || 0),
         inst.subtotal?.cut_total !== undefined ? Number(inst.subtotal.cut_total) : 0,
-        inst.subtotal?.total_net !== undefined ? Number(inst.subtotal.total_net) : Number(inst.subtotal?.total || 0),
-        inst.subtotal?.depreciation_total !== undefined ? Number(inst.subtotal.depreciation_total) : 0
+        inst.subtotal?.total_net !== undefined ? Number(inst.subtotal.total_net) : Number(inst.subtotal?.total || 0)
       );
 
       const ir = ws.addRow(instRowVals);
@@ -547,8 +545,7 @@ async function exportMatrix(query, user) {
     compRowVals.push(
       comp.subtotal?.total_submitted !== undefined ? Number(comp.subtotal.total_submitted) : Number(comp.subtotal?.total || 0),
       comp.subtotal?.cut_total !== undefined ? Number(comp.subtotal.cut_total) : 0,
-      comp.subtotal?.total_net !== undefined ? Number(comp.subtotal.total_net) : Number(comp.subtotal?.total || 0),
-      comp.subtotal?.depreciation_total !== undefined ? Number(comp.subtotal.depreciation_total) : 0
+      comp.subtotal?.total_net !== undefined ? Number(comp.subtotal.total_net) : Number(comp.subtotal?.total || 0)
     );
 
     const cr = ws.addRow(compRowVals);
@@ -572,8 +569,7 @@ async function exportMatrix(query, user) {
   gtRowVals.push(
     data.grand_total?.total_submitted !== undefined ? Number(data.grand_total.total_submitted) : Number(data.grand_total?.total || 0),
     data.grand_total?.cut_total !== undefined ? Number(data.grand_total.cut_total) : 0,
-    data.grand_total?.total_net !== undefined ? Number(data.grand_total.total_net) : Number(data.grand_total?.total || 0),
-    data.grand_total?.depreciation_total !== undefined ? Number(data.grand_total.depreciation_total) : 0
+    data.grand_total?.total_net !== undefined ? Number(data.grand_total.total_net) : Number(data.grand_total?.total || 0)
   );
 
   const gtr = ws.addRow(gtRowVals);

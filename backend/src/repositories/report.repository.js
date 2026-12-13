@@ -707,10 +707,17 @@ const getMatrixReport = async (
     };
   }
 
-  // 1. Query Agregasi Nilai Sel Unit x COA dan Group Totals di SQL
+  // Filter COA biaya format ERP: hanya kode COA 4.x sampai 5.99.4 (termasuk penyusutan 5.4, 5.4.1–5.4.4)
+  const matrixCoaFilter = `
+    c.code ~ '^(4|5)\\.[0-9]+(\\.[0-9]+)*$'
+    AND string_to_array(c.code, '.')::int[] <= ARRAY[5, 99, 4]
+  `;
+
+  // 1. Query Agregasi Nilai Sel Unit x COA (Biaya + Penyusutan Investasi masuk ke COA 5.4 / 5.4.x)
   const matrixSql = `
-    WITH cell_data AS (
-      SELECT 
+    WITH raw_cells AS (
+      -- Baris Anggaran Biaya (COA 4.x s.d. 5.99.4)
+      SELECT
         cmp.id AS company_id,
         cmp.code AS company_code,
         cmp.name AS company_name,
@@ -725,9 +732,9 @@ const getMatrixReport = async (
         c.id AS coa_id,
         c.code AS coa_code,
         c.name AS coa_name,
-        CASE 
-          WHEN $5 = 'submitted' THEN SUM(el.amount)::bigint 
-          ELSE SUM(COALESCE(el.approved_amount, el.amount))::bigint 
+        CASE
+          WHEN $5 = 'submitted' THEN el.amount::bigint
+          ELSE COALESCE(el.approved_amount, el.amount)::bigint
         END AS amount
       FROM expense_lines el
       JOIN budget_docs bd ON el.doc_id = bd.id
@@ -740,33 +747,93 @@ const getMatrixReport = async (
       LEFT JOIN coa_groups cg ON c.group_id = cg.id
       WHERE p.year = $1
         AND bd.type = 'BIAYA'
+        AND ${matrixCoaFilter}
         AND ($2::int[] IS NULL OR cmp.id = ANY($2::int[]))
         AND ($3::int[] IS NULL OR og.id = ANY($3::int[]))
         AND ($4::int[] IS NULL OR u.id = ANY($4::int[]))
-      GROUP BY 
-        cmp.id, cmp.code, cmp.name,
-        og.id, og.name,
-        u.id, u.code, u.name, u.classification,
-        cg.id, cg.name,
-        c.id, c.code, c.name
+
+      UNION ALL
+
+      -- Beban Penyusutan Investasi ditempatkan langsung pada COA Penyusutan (5.4, 5.4.1–5.4.4, dst.)
+      SELECT
+        cmp.id AS company_id,
+        cmp.code AS company_code,
+        cmp.name AS company_name,
+        og.id AS group_id,
+        COALESCE(og.name, 'Tanpa Instalasi') AS group_name,
+        u.id AS unit_id,
+        u.code AS unit_code,
+        u.name AS unit_name,
+        u.classification,
+        cg.id AS coa_group_id,
+        COALESCE(cg.name, 'Lain-lain') AS coa_group_name,
+        c.id AS coa_id,
+        c.code AS coa_code,
+        c.name AS coa_name,
+        CASE
+          WHEN $5 = 'submitted' AND il.approved_amount IS NOT NULL AND il.useful_life_months > 0
+            THEN ROUND((il.amount::numeric / il.useful_life_months) * GREATEST(0, 12 - il.plan_month))::bigint
+          ELSE COALESCE(il.depreciation_amount, 0)::bigint
+        END AS amount
+      FROM investment_lines il
+      JOIN budget_docs bd ON il.doc_id = bd.id
+      JOIN periods p ON bd.period_id = p.id
+      JOIN units u ON bd.unit_id = u.id
+      JOIN companies cmp ON u.company_id = cmp.id
+      LEFT JOIN org_groups og ON u.group_id = og.id
+      LEFT JOIN investment_categories ic ON il.category_id = ic.id
+      JOIN coas c ON c.id = COALESCE(il.coa_id, ic.depreciation_coa_id)
+      LEFT JOIN coa_groups cg ON c.group_id = cg.id
+      WHERE p.year = $1
+        AND bd.type = 'INVESTASI'
+        AND (c.code = '5.4' OR c.code LIKE '5.4.%')
+        AND ${matrixCoaFilter}
+        AND ($2::int[] IS NULL OR cmp.id = ANY($2::int[]))
+        AND ($3::int[] IS NULL OR og.id = ANY($3::int[]))
+        AND ($4::int[] IS NULL OR u.id = ANY($4::int[]))
+    ),
+    cell_data AS (
+      SELECT
+        company_id,
+        company_code,
+        company_name,
+        group_id,
+        group_name,
+        unit_id,
+        unit_code,
+        unit_name,
+        classification,
+        coa_group_id,
+        coa_group_name,
+        coa_id,
+        coa_code,
+        coa_name,
+        SUM(amount)::bigint AS amount
+      FROM raw_cells
+      GROUP BY
+        company_id, company_code, company_name,
+        group_id, group_name,
+        unit_id, unit_code, unit_name, classification,
+        coa_group_id, coa_group_name,
+        coa_id, coa_code, coa_name
     )
     SELECT * FROM cell_data
-    ORDER BY company_id ASC, group_name ASC, unit_code ASC, coa_code ASC;
+    ORDER BY company_id ASC, group_name ASC, unit_code ASC, string_to_array(coa_code, '.')::int[] ASC;
   `;
 
   // 2. Query Subtotals dan Grand Total murni di SQL menggunakan GROUPING SETS
   const subtotalSql = `
-    WITH cell_data AS (
-      SELECT 
+    WITH raw_cells AS (
+      SELECT
         cmp.id AS company_id,
         og.id AS group_id,
         u.id AS unit_id,
         COALESCE(cg.name, 'Lain-lain') AS coa_group_name,
         c.code AS coa_code,
-        (CASE WHEN $5 = 'submitted' THEN SUM(el.amount) ELSE SUM(COALESCE(el.approved_amount, el.amount)) END)::bigint AS amount,
-        SUM(el.amount)::bigint AS submitted,
-        SUM(el.amount - COALESCE(el.approved_amount, el.amount))::bigint AS cut,
-        SUM(COALESCE(el.approved_amount, el.amount))::bigint AS net
+        (CASE WHEN $5 = 'submitted' THEN el.amount ELSE COALESCE(el.approved_amount, el.amount) END)::bigint AS amount,
+        el.amount::bigint AS submitted,
+        (el.amount - COALESCE(el.approved_amount, el.amount))::bigint AS cut,
+        COALESCE(el.approved_amount, el.amount)::bigint AS net
       FROM expense_lines el
       JOIN budget_docs bd ON el.doc_id = bd.id
       JOIN periods p ON bd.period_id = p.id
@@ -778,11 +845,65 @@ const getMatrixReport = async (
       LEFT JOIN coa_groups cg ON c.group_id = cg.id
       WHERE p.year = $1
         AND bd.type = 'BIAYA'
+        AND ${matrixCoaFilter}
         AND ($2::int[] IS NULL OR cmp.id = ANY($2::int[]))
         AND ($3::int[] IS NULL OR og.id = ANY($3::int[]))
         AND ($4::int[] IS NULL OR u.id = ANY($4::int[]))
-      GROUP BY 
-        cmp.id, og.id, u.id, COALESCE(cg.name, 'Lain-lain'), c.code
+
+      UNION ALL
+
+      SELECT
+        cmp.id AS company_id,
+        og.id AS group_id,
+        u.id AS unit_id,
+        COALESCE(cg.name, 'Lain-lain') AS coa_group_name,
+        c.code AS coa_code,
+        (CASE
+          WHEN $5 = 'submitted' AND il.approved_amount IS NOT NULL AND il.useful_life_months > 0
+            THEN ROUND((il.amount::numeric / il.useful_life_months) * GREATEST(0, 12 - il.plan_month))
+          ELSE COALESCE(il.depreciation_amount, 0)
+        END)::bigint AS amount,
+        (CASE
+          WHEN il.approved_amount IS NOT NULL AND il.useful_life_months > 0
+            THEN ROUND((il.amount::numeric / il.useful_life_months) * GREATEST(0, 12 - il.plan_month))
+          ELSE COALESCE(il.depreciation_amount, 0)
+        END)::bigint AS submitted,
+        GREATEST(0, (CASE
+          WHEN il.approved_amount IS NOT NULL AND il.useful_life_months > 0
+            THEN ROUND((il.amount::numeric / il.useful_life_months) * GREATEST(0, 12 - il.plan_month))
+          ELSE COALESCE(il.depreciation_amount, 0)
+        END) - COALESCE(il.depreciation_amount, 0))::bigint AS cut,
+        COALESCE(il.depreciation_amount, 0)::bigint AS net
+      FROM investment_lines il
+      JOIN budget_docs bd ON il.doc_id = bd.id
+      JOIN periods p ON bd.period_id = p.id
+      JOIN units u ON bd.unit_id = u.id
+      JOIN companies cmp ON u.company_id = cmp.id
+      LEFT JOIN org_groups og ON u.group_id = og.id
+      LEFT JOIN investment_categories ic ON il.category_id = ic.id
+      JOIN coas c ON c.id = COALESCE(il.coa_id, ic.depreciation_coa_id)
+      LEFT JOIN coa_groups cg ON c.group_id = cg.id
+      WHERE p.year = $1
+        AND bd.type = 'INVESTASI'
+        AND (c.code = '5.4' OR c.code LIKE '5.4.%')
+        AND ${matrixCoaFilter}
+        AND ($2::int[] IS NULL OR cmp.id = ANY($2::int[]))
+        AND ($3::int[] IS NULL OR og.id = ANY($3::int[]))
+        AND ($4::int[] IS NULL OR u.id = ANY($4::int[]))
+    ),
+    cell_data AS (
+      SELECT
+        company_id,
+        group_id,
+        unit_id,
+        coa_group_name,
+        coa_code,
+        SUM(amount)::bigint AS amount,
+        SUM(submitted)::bigint AS submitted,
+        SUM(cut)::bigint AS cut,
+        SUM(net)::bigint AS net
+      FROM raw_cells
+      GROUP BY company_id, group_id, unit_id, coa_group_name, coa_code
     )
     SELECT 
       company_id,
@@ -846,42 +967,86 @@ const getMatrixReport = async (
     );
   `;
 
-  // 4. Query Daftar Kolom COA Aktif (dengan atau tanpa hideEmpty)
+  // 4. Query Daftar Kolom COA Aktif (hanya kategori biaya kode 4.x s.d. 5.99.4, urutan numerik natural)
   const columnsSql = hideEmpty
     ? `
-      SELECT DISTINCT
-        cg.id AS group_id,
-        COALESCE(cg.code, 'ZZZ') AS group_code,
-        COALESCE(cg.name, 'Lain-lain') AS group_name,
-        c.id AS coa_id,
-        c.code AS coa_code,
-        c.name AS coa_name
-      FROM expense_lines el
-      JOIN budget_docs bd ON el.doc_id = bd.id
-      JOIN periods p ON bd.period_id = p.id
-      JOIN units u ON bd.unit_id = u.id
-      JOIN items it ON el.item_id = it.id
-      JOIN coas c ON it.coa_id = c.id
-      LEFT JOIN coa_groups cg ON c.group_id = cg.id
-      WHERE p.year = $1
-        AND bd.type = 'BIAYA'
-        AND ($2::int[] IS NULL OR u.company_id = ANY($2::int[]))
-        AND ($3::int[] IS NULL OR u.group_id = ANY($3::int[]))
-        AND ($4::int[] IS NULL OR u.id = ANY($4::int[]))
-      ORDER BY group_code ASC, group_id ASC NULLS LAST, c.code ASC;
+      WITH used_coas AS (
+        SELECT DISTINCT
+          cg.id AS group_id,
+          cg.code AS group_code,
+          COALESCE(cg.name, 'Lain-lain') AS group_name,
+          c.id AS coa_id,
+          c.code AS coa_code,
+          c.name AS coa_name
+        FROM expense_lines el
+        JOIN budget_docs bd ON el.doc_id = bd.id
+        JOIN periods p ON bd.period_id = p.id
+        JOIN units u ON bd.unit_id = u.id
+        JOIN items it ON el.item_id = it.id
+        JOIN coas c ON it.coa_id = c.id
+        LEFT JOIN coa_groups cg ON c.group_id = cg.id
+        WHERE p.year = $1
+          AND bd.type = 'BIAYA'
+          AND ${matrixCoaFilter}
+          AND ($2::int[] IS NULL OR u.company_id = ANY($2::int[]))
+          AND ($3::int[] IS NULL OR u.group_id = ANY($3::int[]))
+          AND ($4::int[] IS NULL OR u.id = ANY($4::int[]))
+
+        UNION
+
+        SELECT DISTINCT
+          cg.id AS group_id,
+          cg.code AS group_code,
+          COALESCE(cg.name, 'Lain-lain') AS group_name,
+          c.id AS coa_id,
+          c.code AS coa_code,
+          c.name AS coa_name
+        FROM investment_lines il
+        JOIN budget_docs bd ON il.doc_id = bd.id
+        JOIN periods p ON bd.period_id = p.id
+        JOIN units u ON bd.unit_id = u.id
+        LEFT JOIN investment_categories ic ON il.category_id = ic.id
+        JOIN coas c ON c.id = COALESCE(il.coa_id, ic.depreciation_coa_id)
+        LEFT JOIN coa_groups cg ON c.group_id = cg.id
+        WHERE p.year = $1
+          AND bd.type = 'INVESTASI'
+          AND (c.code = '5.4' OR c.code LIKE '5.4.%')
+          AND ${matrixCoaFilter}
+          AND ($2::int[] IS NULL OR u.company_id = ANY($2::int[]))
+          AND ($3::int[] IS NULL OR u.group_id = ANY($3::int[]))
+          AND ($4::int[] IS NULL OR u.id = ANY($4::int[]))
+      )
+      SELECT *
+      FROM used_coas
+      ORDER BY
+        CASE
+          WHEN group_code ~ '^[0-9]+(\\.[0-9]+)*$' THEN string_to_array(group_code, '.')::int[]
+          WHEN coa_code LIKE '4.%' THEN ARRAY[4]
+          ELSE ARRAY[999]
+        END ASC,
+        group_id ASC NULLS LAST,
+        string_to_array(coa_code, '.')::int[] ASC;
     `
     : `
-      SELECT 
+      SELECT
         cg.id AS group_id,
-        COALESCE(cg.code, 'ZZZ') AS group_code,
+        cg.code AS group_code,
         COALESCE(cg.name, 'Lain-lain') AS group_name,
         c.id AS coa_id,
         c.code AS coa_code,
         c.name AS coa_name
       FROM coas c
       LEFT JOIN coa_groups cg ON c.group_id = cg.id
-      WHERE c.category = 'biaya' AND c.is_active = true
-      ORDER BY group_code ASC, cg.id ASC NULLS LAST, c.code ASC;
+      WHERE c.is_active = true
+        AND ${matrixCoaFilter}
+      ORDER BY
+        CASE
+          WHEN cg.code ~ '^[0-9]+(\\.[0-9]+)*$' THEN string_to_array(cg.code, '.')::int[]
+          WHEN c.code LIKE '4.%' THEN ARRAY[4]
+          ELSE ARRAY[999]
+        END ASC,
+        cg.id ASC NULLS LAST,
+        string_to_array(c.code, '.')::int[] ASC;
     `;
 
   // 5. Daftar seluruh unit aktif sesuai cakupan akses (dipakai saat hideEmpty = false)

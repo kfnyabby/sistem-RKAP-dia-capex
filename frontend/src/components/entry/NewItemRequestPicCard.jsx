@@ -182,7 +182,7 @@ export default function NewItemRequestPicCard({
 
   return (
     <div className="card">
-      <h2>Permintaan barang baru (tidak ada di daftar)</h2>
+      <h2>Permintaan Tambahan</h2>
       <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#5E6070' }}>
         Isi bila barang yang dibutuhkan belum ada di master. Setelah dikirim, Akuntansi menentukan COA-nya dan menambahkan barang ke master. Barang baru belum masuk total sampai COA ditentukan.
       </p>

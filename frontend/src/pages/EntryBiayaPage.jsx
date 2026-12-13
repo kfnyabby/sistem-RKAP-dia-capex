@@ -690,7 +690,7 @@ export default function EntryBiayaPage() {
                 className="btn b2"
                 onClick={() => setIsAddMasterOpen(true)}
               >
-                + Tambah dari master
+                + Tambah Barang
               </button>
               <button
                 type="button"
@@ -698,7 +698,7 @@ export default function EntryBiayaPage() {
                 onClick={() => setIsRefreshPriceOpen(true)}
                 title="Perbarui snapshot harga dengan master terkini"
               >
-                Perbarui harga
+                Perbarui Harga
               </button>
             </>
           )}

@@ -228,6 +228,9 @@ export default function LaporanPerCoaPage() {
   return (
     <>
       <style>{`
+        .rk-wrap { max-height: calc(100vh - 280px); overflow: auto; }
+        .rk { border-collapse: separate; border-spacing: 0; width: 100%; }
+        .rk thead th { position: sticky; top: 0; z-index: 6; background: #F3F1EA; box-shadow: inset 0 -2px 0 #D8D1C5; }
         .rk tr.c td { background: #232B4A; color: #fff; font-weight: 600; border-top: 0; padding: 10px 8px; }
         .rk tr.s td { font-weight: 600; background: #F3F1EA; border-bottom: 2px solid #E6E0D6; padding: 8px; }
         .rk tr.t td { background: #3D4E9C; color: #fff; font-weight: 700; padding: 10px 8px; }
@@ -407,7 +410,7 @@ export default function LaporanPerCoaPage() {
       </div>
 
       {/* Tabel Laporan per COA Dikelompokkan per Kelompok COA */}
-      <div className="card sc" style={{ padding: 0 }}>
+      <div className="card sc rk-wrap" style={{ padding: 0 }}>
         {coaReportQuery.isLoading ? (
           <div style={{ padding: 48, textAlign: 'center', color: '#5E6070', fontSize: 13 }}>
             Memuat laporan anggaran biaya per COA...

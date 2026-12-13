@@ -117,6 +117,9 @@ export default function LaporanRekapPage() {
   return (
     <>
       <style>{`
+        .rk-wrap { max-height: calc(100vh - 250px); overflow: auto; }
+        .rk { border-collapse: separate; border-spacing: 0; width: 100%; }
+        .rk thead th { position: sticky; top: 0; z-index: 6; background: #F3F1EA; box-shadow: inset 0 -2px 0 #D8D1C5; }
         .rk tr.c td { background: #232B4A; color: #fff; font-weight: 600; border-top: 0; padding: 10px 8px; }
         .rk tr.u td { border-top: 3px solid #232B4A; background: #F3F1EA; font-weight: 600; padding: 9px 8px; }
         .rk tr.s td { font-weight: 600; background: #FAF7F2; border-bottom: 2px solid #E6E0D6; padding: 8px; }
@@ -242,7 +245,7 @@ export default function LaporanRekapPage() {
       </div>
 
       {/* Tabel Rekapitulasi Hierarkis (.rk) */}
-      <div className="card sc" style={{ padding: 0 }}>
+      <div className="card sc rk-wrap" style={{ padding: 0 }}>
         {consolidatedQuery.isLoading ? (
           <div style={{ padding: 48, textAlign: 'center', color: '#5E6070', fontSize: 13 }}>
             Memuat laporan rekapitulasi anggaran gabungan...

@@ -130,10 +130,20 @@ export default function LaporanMatriksPage() {
   return (
     <>
       <style>{`
-        .mx th, .mx td { white-space: nowrap; border: 1px solid #E6E0D6; padding: 8px 10px; }
+        .mx-wrap { max-height: calc(100vh - 260px); overflow: auto; position: relative; }
+        .mx { border-collapse: separate; border-spacing: 0; }
+        .mx th, .mx td { white-space: nowrap; border-right: 1px solid #E6E0D6; border-bottom: 1px solid #E6E0D6; padding: 8px 10px; box-sizing: border-box; }
+        .mx thead tr:first-child th { border-top: 1px solid #E6E0D6; }
+        .mx th:first-child, .mx td:first-child { border-left: 1px solid #E6E0D6; }
+        .mx thead tr:nth-child(1) th { position: sticky; top: 0; z-index: 10; height: 38px; }
+        .mx thead tr:nth-child(2) th { position: sticky; top: 38px; z-index: 10; height: 56px; padding: 6px 8px; vertical-align: middle; }
+        .mx thead tr:nth-child(3) th { position: sticky; top: 94px; z-index: 10; height: 32px; padding: 6px 8px; box-shadow: inset 0 -2px 0 #CFC7B8; }
+        .mx thead tr:nth-child(1) th[rowspan="3"] { box-shadow: inset 0 -2px 0 #CFC7B8; }
+        .mx thead tr:nth-child(2) th[rowspan="2"] { box-shadow: inset 0 -2px 0 #CFC7B8; }
         .mx .h1 { background: #F3F1EA; color: #1F2233; text-align: left; }
         .mx .cat { background: #F6E7B4; color: #4A3500; text-align: center; font-weight: 700; }
-        .mx .cn { background: #ECE8F5; color: #3A3F63; text-align: center; font-weight: 500; font-size: 12px; white-space: normal; min-width: 92px; }
+        .mx .cn { background: #ECE8F5; color: #3A3F63; text-align: center; font-weight: 500; font-size: 12px; white-space: normal; min-width: 112px; max-width: 148px; }
+        .mx .cn-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; max-height: 42px; line-height: 14px; }
         .mx .cd { background: #E6E0D6; color: #3A3F63; text-align: center; font-size: 12px; }
         .mx .tt2 { background: #232B4A; color: #fff; text-align: center; }
         .mx td.n { text-align: right; }
@@ -149,13 +159,13 @@ export default function LaporanMatriksPage() {
         .mx tr.gr td.tot { background: #3D4E9C; color: #fff; }
         .mx tr.gr td.z, .mx tr.gr td.tot.z { color: rgba(255, 255, 255, 0.55); font-weight: 400; }
         .mx tr.st td.tot { background: #E4DDF3; }
-        .mx .s1 { position: sticky; left: 0; z-index: 2; background: #fff; min-width: 64px; }
-        .mx .s2 { position: sticky; left: 64px; z-index: 2; background: #fff; min-width: 250px; }
-        .mx tr.g td.s1, .mx tr.g td.s2 { background: #2F7F5B; }
-        .mx tr.st td.s1, .mx tr.st td.s2 { background: #ECE8F5; }
-        .mx tr.gr td.s1, .mx tr.gr td.s2 { background: #3D4E9C; }
-        .mx th.s1, .mx th.s2 { z-index: 3; background: #F3F1EA; }
-        .mx td.gl.s1, .mx td.gl.s2 { z-index: 2; }
+        .mx .s1 { position: sticky; left: 0; z-index: 5; background: #fff; width: 90px; min-width: 90px; max-width: 90px; }
+        .mx .s2 { position: sticky; left: 90px; z-index: 5; background: #fff; min-width: 260px; box-shadow: 2px 0 6px -2px rgba(31, 34, 51, 0.16); }
+        .mx tr.g td.s1, .mx tr.g td.s2 { background: #2F7F5B; z-index: 5; }
+        .mx tr.st td.s1, .mx tr.st td.s2 { background: #ECE8F5; z-index: 5; }
+        .mx tr.gr td.s1, .mx tr.gr td.s2 { background: #3D4E9C; z-index: 5; }
+        .mx thead tr:nth-child(1) th.s1 { position: sticky; top: 0; left: 0; z-index: 20; background: #F3F1EA; }
+        .mx thead tr:nth-child(1) th.s2 { position: sticky; top: 0; left: 90px; z-index: 20; background: #F3F1EA; box-shadow: inset 0 -2px 0 #CFC7B8, 2px 0 6px -2px rgba(31, 34, 51, 0.16); }
       `}</style>
 
       <PageHeader
@@ -283,7 +293,7 @@ export default function LaporanMatriksPage() {
       </div>
 
       {/* Tabel Matriks Unit x COA (.mx) */}
-      <div className="card sc" style={{ padding: 0 }}>
+      <div className="card sc mx-wrap" style={{ padding: 0 }}>
         {matrixQuery.isLoading ? (
           <div style={{ padding: 48, textAlign: 'center', color: '#5E6070', fontSize: 13 }}>
             Memuat matriks anggaran unit × COA format ERP...
@@ -312,7 +322,6 @@ export default function LaporanMatriksPage() {
                 <th className="tt2" rowSpan={3}>TOTAL BIAYA</th>
                 <th className="tt2" rowSpan={3}>PEMANGKASAN</th>
                 <th className="tt2" rowSpan={3}>SETELAH PEMANGKASAN</th>
-                <th className="tt2" rowSpan={3}>SUSUT {activeYear}</th>
               </tr>
 
               {/* Header Baris 2: Nama COA (.cn), Subtotal Kelompok (.tt2) */}
@@ -348,9 +357,6 @@ export default function LaporanMatriksPage() {
                   {(grandTotal.cut_total || 0) > 0 ? `−${formatRupiah(grandTotal.cut_total)}` : '0'}
                 </td>
                 <td className="tt">Rp {formatRupiah(grandTotal.total_net ?? grandTotal.total ?? 0)}</td>
-                <td className="tot">
-                  {(grandTotal.depreciation_total || 0) > 0 ? formatRupiah(grandTotal.depreciation_total) : '0'}
-                </td>
               </tr>
             </tbody>
           </table>
@@ -358,7 +364,7 @@ export default function LaporanMatriksPage() {
       </div>
 
       <p style={{ margin: '12px 0 0', fontSize: 13, color: '#5E6070' }}>
-        Kelompok COA mengikuti Jenis COA di master data. Nama kelompok mengikuti sheet BIAYA CN. PEMANGKASAN = selisih nilai diajukan dan nilai disetujui oleh Manager atau Akuntansi (ditampilkan negatif). SUSUT {activeYear} = penyusutan investasi tahun RKAP, informasi tambahan yang tidak dijumlahkan ke TOTAL BIAYA. Klasifikasi unit (Penunjang Intermediate, Pusat Laba) menjadi atribut unit.
+        Matriks menampilkan kategori biaya saja (kode COA 4.x s.d. 5.99.4). Beban penyusutan investasi tahun {activeYear} ditempatkan langsung pada kolom COA Penyusutan (5.4, 5.4.1–5.4.4) sehingga sudah tercakup dalam TOTAL BIAYA. PEMANGKASAN = selisih nilai diajukan dan nilai disetujui (ditampilkan negatif).
       </p>
     </>
   );
@@ -368,8 +374,8 @@ function GroupSubHeaders({ grp }) {
   return (
     <>
       {(Array.isArray(grp?.coas) ? grp.coas : []).map((coa) => (
-        <th key={coa.code} className="cn">
-          {coa.name}
+        <th key={coa.code} className="cn" title={`${coa.code} — ${coa.name}`}>
+          <div className="cn-text">{coa.name}</div>
         </th>
       ))}
       <th className="tt2" rowSpan={2}>
@@ -421,9 +427,6 @@ function CompanyMatrixRows({ comp, columns }) {
           {(comp.subtotal?.cut_total || 0) > 0 ? `−${formatRupiah(comp.subtotal.cut_total)}` : '0'}
         </td>
         <td className="tt">Rp {formatRupiah(comp.subtotal?.total_net ?? comp.subtotal?.total ?? 0)}</td>
-        <td className="tot">
-          {(comp.subtotal?.depreciation_total || 0) > 0 ? formatRupiah(comp.subtotal.depreciation_total) : '0'}
-        </td>
       </tr>
     </>
   );
@@ -461,9 +464,6 @@ function InstalasiMatrixRows({ comp, inst, columns }) {
             {(unit.cut_total || 0) > 0 ? `−${formatRupiah(unit.cut_total)}` : '0'}
           </td>
           <td className="tt">Rp {formatRupiah(unit.total_net ?? unit.total ?? 0)}</td>
-          <td className={(unit.depreciation_total || 0) > 0 ? 'n' : 'n z'}>
-            {(unit.depreciation_total || 0) > 0 ? formatRupiah(unit.depreciation_total) : '0'}
-          </td>
         </tr>
       ))}
 
@@ -492,9 +492,6 @@ function InstalasiMatrixRows({ comp, inst, columns }) {
           {(inst.subtotal?.cut_total || 0) > 0 ? `−${formatRupiah(inst.subtotal.cut_total)}` : '0'}
         </td>
         <td className="gb gt">Rp {formatRupiah(inst.subtotal?.total_net ?? inst.subtotal?.total ?? 0)}</td>
-        <td className="gb">
-          {(inst.subtotal?.depreciation_total || 0) > 0 ? formatRupiah(inst.subtotal.depreciation_total) : '0'}
-        </td>
       </tr>
     </>
   );

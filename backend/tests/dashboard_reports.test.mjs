@@ -620,15 +620,16 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
       expect(Array.isArray(res.body.columns)).toBe(true);
       expect(Array.isArray(res.body.companies)).toBe(true);
 
-      // Verifikasi kolom muncul
+      // Verifikasi kolom muncul (termasuk COA penyusutan 5.4.2.99)
       const allCoaCodes = [];
       res.body.columns.forEach((g) => {
         g.coas.forEach((c) => allCoaCodes.push(c.code));
       });
       expect(allCoaCodes).toContain('5.8.3.99');
       expect(allCoaCodes).toContain('4.1.7.99');
+      expect(allCoaCodes).toContain('5.4.2.99');
 
-      // Verifikasi Unit 1 di CN
+      // Verifikasi Unit 1 di CN (Biaya 1.000.000 + Penyusutan 5.4.2.99 sebesar 1.600.000 = 2.600.000)
       const compCn = res.body.companies.find((c) => c.code === 'CN');
       expect(compCn).toBeDefined();
 
@@ -639,14 +640,16 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
       expect(u1).toBeDefined();
       expect(u1.values['5.8.3.99']).toBe(500000);
       expect(u1.values['4.1.7.99']).toBe(500000);
-      expect(u1.total).toBe(1000000);
+      expect(u1.values['5.4.2.99']).toBe(1600000);
+      expect(u1.total).toBe(2600000);
 
-      // Subtotal Instalasi untuk 4.1.7.99: Unit 1 (500k) + Unit 2 (1.000k) = 1.500.000
+      // Subtotal Instalasi: Unit 1 (2.600k) + Unit 2 (1.000k) = 3.600.000
       expect(inst.subtotal.values['4.1.7.99']).toBe(1500000);
-      expect(inst.subtotal.total).toBe(2000000);
+      expect(inst.subtotal.values['5.4.2.99']).toBe(1600000);
+      expect(inst.subtotal.total).toBe(3600000);
 
-      // Grand Total Matriks Gabungan Biaya: CN (2.000.000) + CNH (200.000) = 2.200.000
-      expect(res.body.grand_total.total).toBe(2200000);
+      // Grand Total Matriks Gabungan Biaya + Penyusutan: CN (3.600.000) + CNH (200.000 + 1.500.000) = 5.300.000
+      expect(res.body.grand_total.total).toBe(5300000);
     });
 
     it('Secara default (hide_empty=false) menampilkan seluruh unit aktif & COA biaya master dengan nilai 0, tetap menghormati hak akses unit', async () => {
@@ -659,10 +662,15 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
       const emptyUnitId = emptyUnitRes.rows[0].id;
 
       try {
-        // 1. Default tanpa hide_empty => semua COA biaya aktif + semua unit aktif (termasuk yang kosong)
+        // 1. Default tanpa hide_empty => hanya COA biaya kode 4.x s.d. 5.99.4 + semua unit aktif (termasuk yang kosong)
         const resAll = await akuntansiAgent.get(`/api/reports/matrix?period_year=${testYear}`);
         expect(resAll.status).toBe(200);
         expect(resAll.body.columns.length).toBeGreaterThan(0);
+
+        const allMatrixCodes = [];
+        resAll.body.columns.forEach((g) => g.coas.forEach((c) => allMatrixCodes.push(c.code)));
+        expect(allMatrixCodes.every((code) => /^(4|5)\.\d+(\.\d+)*$/.test(code))).toBe(true);
+        expect(allMatrixCodes.some((code) => code.startsWith('1.') || code.startsWith('2.') || code.startsWith('3.'))).toBe(false);
 
         const allUnitIds = [];
         resAll.body.companies.forEach((c) =>

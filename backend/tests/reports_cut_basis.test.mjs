@@ -16,7 +16,9 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
 
   let coa1Id;
   let coa2Id;
+  let coaDeprId;
   let coaGroupId;
+  let coaGroupDeprId;
   let item1Id;
   let item2Id;
   let categoryId;
@@ -48,7 +50,7 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
     await db.query("DELETE FROM org_groups WHERE name = 'Instalasi Bedah Uji 55'");
     await db.query("DELETE FROM items WHERE code IN ('ITM-55-01', 'ITM-55-02')");
     await db.query("DELETE FROM investment_categories WHERE name = 'Peralatan Medis Uji 55'");
-    await db.query("DELETE FROM coas WHERE code IN ('5.8.3.55', '5.8.2.55')");
+    await db.query("DELETE FROM coas WHERE code IN ('5.8.3.55', '5.8.2.55', '5.4.2.55')");
 
     // 1. Ambil Perusahaan CN
     const compRes = await db.query("SELECT id FROM companies WHERE code = 'CN'");
@@ -93,6 +95,9 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
     const cgRes = await db.query('SELECT id FROM coa_groups LIMIT 1');
     coaGroupId = cgRes.rows[0]?.id || null;
 
+    const cgDeprRes = await db.query("SELECT id FROM coa_groups WHERE code = '5.4' LIMIT 1");
+    coaGroupDeprId = cgDeprRes.rows[0]?.id || coaGroupId;
+
     const coa1Res = await db.query(
       `INSERT INTO coas (group_id, code, name, category, is_active)
        VALUES ($1, '5.8.3.55', 'Biaya Cetak 55', 'biaya', true)
@@ -108,6 +113,14 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
       [coaGroupId]
     );
     coa2Id = coa2Res.rows[0].id;
+
+    const coaDeprRes = await db.query(
+      `INSERT INTO coas (group_id, code, name, category, is_active)
+       VALUES ($1, '5.4.2.55', 'Biaya Penyusutan Peralatan Medis 55', 'biaya', true)
+       RETURNING id`,
+      [coaGroupDeprId]
+    );
+    coaDeprId = coaDeprRes.rows[0].id;
 
     const itm1Res = await db.query(
       `INSERT INTO items (code, name, uom, coa_id, is_active)
@@ -125,12 +138,12 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
     );
     item2Id = itm2Res.rows[0].id;
 
-    // 6. Buat Kategori Investasi (masa manfaat 48 bulan)
+    // 6. Buat Kategori Investasi (masa manfaat 48 bulan, COA Penyusutan 5.4.2.55)
     const catRes = await db.query(
       `INSERT INTO investment_categories (name, useful_life_months, depreciation_coa_id)
        VALUES ('Peralatan Medis Uji 55', 48, $1)
        RETURNING id`,
-      [coa1Id]
+      [coaDeprId]
     );
     categoryId = catRes.rows[0].id;
 
@@ -201,9 +214,9 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
     docInvestUnit1Id = d2.rows[0].id;
 
     await db.query(
-      `INSERT INTO investment_lines (doc_id, category_id, name, qty, price, amount, approved_amount, cut_reason, cut_by, cut_at, plan_month, useful_life_months, depreciation_amount, version, created_by)
-       VALUES ($1, $2, 'Mesin Bedah Modern 55', 1, 20000000, 20000000, 12000000, 'Pangkas spesifikasi 8jt', $3, NOW(), 3, 48, 2250000, 1, $3)`,
-      [docInvestUnit1Id, categoryId, aktUser.rows[0].id]
+      `INSERT INTO investment_lines (doc_id, category_id, coa_id, name, qty, price, amount, approved_amount, cut_reason, cut_by, cut_at, plan_month, useful_life_months, depreciation_amount, version, created_by)
+       VALUES ($1, $2, $3, 'Mesin Bedah Modern 55', 1, 20000000, 20000000, 12000000, 'Pangkas spesifikasi 8jt', $4, NOW(), 3, 48, 2250000, 1, $4)`,
+      [docInvestUnit1Id, categoryId, coaDeprId, aktUser.rows[0].id]
     );
 
     // Dokumen Biaya Unit 2
@@ -253,13 +266,13 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
     if (categoryId) {
       await db.query('DELETE FROM investment_categories WHERE id = $1', [categoryId]);
     }
-    if (coa1Id || coa2Id) {
-      await db.query("DELETE FROM coas WHERE code IN ('5.8.3.55', '5.8.2.55')");
+    if (coa1Id || coa2Id || coaDeprId) {
+      await db.query("DELETE FROM coas WHERE code IN ('5.8.3.55', '5.8.2.55', '5.4.2.55')");
     }
   });
 
   describe('1. GET /api/reports/matrix (Matriks Unit x COA)', () => {
-    it('Secara default (basis=net), menyajikan nilai efektif, 4 metrik per unit/instalasi/perusahaan/gabungan, dan penyusutan terpisah', async () => {
+    it('Secara default (basis=net), menyajikan nilai efektif serta menempatkan penyusutan investasi langsung pada COA 5.4.x', async () => {
       const res = await akuntansiAgent.get(`/api/reports/matrix?period_year=${testYear}&hide_empty=true`);
       expect(res.status).toBe(200);
       expect(res.body.basis).toBe('net');
@@ -273,21 +286,22 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
       const inst = comp.instalasi.find((i) => i.name === 'Instalasi Bedah Uji 55');
       expect(inst).toBeDefined();
 
-      // Verifikasi Unit 1
+      // Verifikasi Unit 1: Biaya (700k + 500k = 1.200k net, 1.500k submitted) + Penyusutan 5.4.2.55 (2.250k net, 3.750k submitted)
       const u1 = inst.units.find((u) => u.code === '9951');
       expect(u1).toBeDefined();
-      expect(u1.values['5.8.3.55']).toBe(700000); // 1.000.000 dipangkas menjadi 700.000
-      expect(u1.values['5.8.2.55']).toBe(500000); // 500.000 tidak dipangkas
-      expect(u1.total).toBe(1200000); // Total efektif biaya = 700k + 500k = 1.200.000
-      expect(u1.total_submitted).toBe(1500000); // Usulan awal = 1.000.000 + 500.000
-      expect(u1.cut_total).toBe(300000); // Potongan = 300.000
-      expect(u1.total_net).toBe(1200000); // Efektif = 1.200.000
-      expect(u1.depreciation_total).toBe(2250000); // Susut investasi = 2.250.000 (tidak menambah u1.total)
+      expect(u1.values['5.8.3.55']).toBe(700000);
+      expect(u1.values['5.8.2.55']).toBe(500000);
+      expect(u1.values['5.4.2.55']).toBe(2250000);
+      expect(u1.total).toBe(3450000); // 700k + 500k + 2.250k
+      expect(u1.total_submitted).toBe(5250000); // 1.500k + 3.750k
+      expect(u1.cut_total).toBe(1800000); // 300k + 1.500k
+      expect(u1.total_net).toBe(3450000);
+      expect(u1.depreciation_total).toBe(2250000);
 
       // Verifikasi Unit 2
       const u2 = inst.units.find((u) => u.code === '9952');
       expect(u2).toBeDefined();
-      expect(u2.values['5.8.3.55']).toBe(600000); // 800.000 dipangkas menjadi 600.000
+      expect(u2.values['5.8.3.55']).toBe(600000);
       expect(u2.total).toBe(600000);
       expect(u2.total_submitted).toBe(800000);
       expect(u2.cut_total).toBe(200000);
@@ -295,30 +309,31 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
       expect(u2.depreciation_total).toBe(0);
 
       // Verifikasi Subtotal Instalasi (Unit 1 + Unit 2)
-      expect(inst.subtotal.values['5.8.3.55']).toBe(1300000); // 700k + 600k = 1.300.000
+      expect(inst.subtotal.values['5.8.3.55']).toBe(1300000);
       expect(inst.subtotal.values['5.8.2.55']).toBe(500000);
-      expect(inst.subtotal.total).toBe(1800000);
-      expect(inst.subtotal.total_submitted).toBe(2300000); // 1.500.000 + 800.000
-      expect(inst.subtotal.cut_total).toBe(500000); // 300.000 + 200.000
-      expect(inst.subtotal.total_net).toBe(1800000); // 1.200.000 + 600.000
-      expect(inst.subtotal.depreciation_total).toBe(2250000); // 2.250.000 + 0
+      expect(inst.subtotal.values['5.4.2.55']).toBe(2250000);
+      expect(inst.subtotal.total).toBe(4050000);
+      expect(inst.subtotal.total_submitted).toBe(6050000);
+      expect(inst.subtotal.cut_total).toBe(2000000);
+      expect(inst.subtotal.total_net).toBe(4050000);
+      expect(inst.subtotal.depreciation_total).toBe(2250000);
 
       // Verifikasi Subtotal Perusahaan
-      expect(comp.subtotal.total).toBe(1800000);
-      expect(comp.subtotal.total_submitted).toBe(2300000);
-      expect(comp.subtotal.cut_total).toBe(500000);
-      expect(comp.subtotal.total_net).toBe(1800000);
+      expect(comp.subtotal.total).toBe(4050000);
+      expect(comp.subtotal.total_submitted).toBe(6050000);
+      expect(comp.subtotal.cut_total).toBe(2000000);
+      expect(comp.subtotal.total_net).toBe(4050000);
       expect(comp.subtotal.depreciation_total).toBe(2250000);
 
       // Verifikasi Grand Total Gabungan
-      expect(res.body.grand_total.total).toBe(1800000);
-      expect(res.body.grand_total.total_submitted).toBe(2300000);
-      expect(res.body.grand_total.cut_total).toBe(500000);
-      expect(res.body.grand_total.total_net).toBe(1800000);
+      expect(res.body.grand_total.total).toBe(4050000);
+      expect(res.body.grand_total.total_submitted).toBe(6050000);
+      expect(res.body.grand_total.cut_total).toBe(2000000);
+      expect(res.body.grand_total.total_net).toBe(4050000);
       expect(res.body.grand_total.depreciation_total).toBe(2250000);
     });
 
-    it('Saat basis=submitted, menyajikan nilai usulan asli pada sel matriks dan total biaya', async () => {
+    it('Saat basis=submitted, menyajikan nilai usulan asli pada sel matriks (termasuk penyusutan sebelum pemangkasan)', async () => {
       const res = await akuntansiAgent.get(`/api/reports/matrix?period_year=${testYear}&basis=submitted&hide_empty=true`);
       expect(res.status).toBe(200);
       expect(res.body.basis).toBe('submitted');
@@ -328,29 +343,31 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
       const u1 = inst.units.find((u) => u.code === '9951');
       const u2 = inst.units.find((u) => u.code === '9952');
 
-      // Sel Unit 1 menampilkan usulan awal
-      expect(u1.values['5.8.3.55']).toBe(1000000); // Nilai usulan awal
+      // Sel Unit 1 menampilkan usulan awal (termasuk penyusutan 5.4.2.55 sebelum pemangkasan = 3.750.000)
+      expect(u1.values['5.8.3.55']).toBe(1000000);
       expect(u1.values['5.8.2.55']).toBe(500000);
-      expect(u1.total).toBe(1500000); // Total basis submitted
+      expect(u1.values['5.4.2.55']).toBe(3750000);
+      expect(u1.total).toBe(5250000);
 
       // Sel Unit 2 menampilkan usulan awal
-      expect(u2.values['5.8.3.55']).toBe(800000); // Nilai usulan awal
+      expect(u2.values['5.8.3.55']).toBe(800000);
       expect(u2.total).toBe(800000);
 
       // Subtotal Instalasi pada basis submitted
-      expect(inst.subtotal.values['5.8.3.55']).toBe(1800000); // 1.000.000 + 800.000
-      expect(inst.subtotal.total).toBe(2300000); // 1.500.000 + 800.000
+      expect(inst.subtotal.values['5.8.3.55']).toBe(1800000);
+      expect(inst.subtotal.values['5.4.2.55']).toBe(3750000);
+      expect(inst.subtotal.total).toBe(6050000);
 
-      // 4 Metrik tetap utuh dan tepat
-      expect(inst.subtotal.total_submitted).toBe(2300000);
-      expect(inst.subtotal.cut_total).toBe(500000);
-      expect(inst.subtotal.total_net).toBe(1800000);
+      // Metrik tetap utuh dan tepat
+      expect(inst.subtotal.total_submitted).toBe(6050000);
+      expect(inst.subtotal.cut_total).toBe(2000000);
+      expect(inst.subtotal.total_net).toBe(4050000);
       expect(inst.subtotal.depreciation_total).toBe(2250000);
 
-      expect(res.body.grand_total.total).toBe(2300000);
-      expect(res.body.grand_total.total_submitted).toBe(2300000);
-      expect(res.body.grand_total.cut_total).toBe(500000);
-      expect(res.body.grand_total.total_net).toBe(1800000);
+      expect(res.body.grand_total.total).toBe(6050000);
+      expect(res.body.grand_total.total_submitted).toBe(6050000);
+      expect(res.body.grand_total.cut_total).toBe(2000000);
+      expect(res.body.grand_total.total_net).toBe(4050000);
       expect(res.body.grand_total.depreciation_total).toBe(2250000);
     });
 
@@ -363,7 +380,7 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
     it('Manager dengan wewenang unit kerja melihat nilai matriks dan metrik yang sesuai', async () => {
       const res = await managerAgent.get(`/api/reports/matrix?period_year=${testYear}&hide_empty=true`);
       expect(res.status).toBe(200);
-      expect(res.body.grand_total.total).toBe(1800000);
+      expect(res.body.grand_total.total).toBe(4050000);
       expect(res.body.grand_total.depreciation_total).toBe(2250000);
     });
   });
