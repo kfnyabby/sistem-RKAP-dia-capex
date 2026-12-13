@@ -50,6 +50,15 @@ const getMatrix = async (req, res, next) => {
   }
 };
 
+const getPendingCoa = async (req, res, next) => {
+  try {
+    const data = await reportService.getPendingCoa(req.query, req.user);
+    res.json(data);
+  } catch (err) {
+    next(err);
+  }
+};
+
 const exportReport = async (req, res, next) => {
   try {
     const { buffer, filename } = await reportExportService.generateReportExport(req.query, req.user);
@@ -67,5 +76,6 @@ module.exports = {
   getInvestmentSummary,
   getConsolidated,
   getMatrix,
+  getPendingCoa,
   exportReport,
 };

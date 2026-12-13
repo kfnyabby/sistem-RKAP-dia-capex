@@ -391,4 +391,70 @@ describe('Laporan Biaya per COA (Pemangkasan, Realisasi BR-05, Filter & Export E
       .set('Cookie', aktCookie);
     expect(notFoundRes.status).toBe(404);
   });
+
+  it('Mendeteksi COA belum ditentukan via GET /api/reports/pending-coa dan memblokir ekspor laporan dengan 409 Conflict', async () => {
+    // 1. Awalnya tidak ada item/baris tanpa COA pada tahun uji
+    const cleanCheck = await request(app)
+      .get(`/api/reports/pending-coa?period_year=${testYear}&company_code=CN`)
+      .set('Cookie', aktCookie);
+    expect(cleanCheck.status).toBe(200);
+    expect(cleanCheck.body.has_unassigned_coa).toBe(false);
+    expect(cleanCheck.body.total_count).toBe(0);
+
+    // 2. Tambahkan permintaan barang baru berstatus MENUNGGU_COA di unit2 (bukan milik PIC)
+    const nirRes = await db.query(
+      `INSERT INTO new_item_requests (doc_id, unit_id, name, uom, qty, est_price, amount, status)
+       VALUES ($1, $2, $3, 'Box', 2, 250000, 500000, 'MENUNGGU_COA') RETURNING id`,
+      [cleanup.docIds[1], unit2Id, `Barang Baru Tanpa COA ${ts}`]
+    );
+    const nirId = nirRes.rows[0].id;
+
+    try {
+      // Akuntansi melihat has_unassigned_coa = true
+      const aktPending = await request(app)
+        .get(`/api/reports/pending-coa?period_year=${testYear}&company_code=CN`)
+        .set('Cookie', aktCookie);
+      expect(aktPending.status).toBe(200);
+      expect(aktPending.body.has_unassigned_coa).toBe(true);
+      expect(aktPending.body.total_count).toBe(1);
+      expect(aktPending.body.new_item_requests_count).toBe(1);
+      expect(aktPending.body.items[0].item_name).toBe(`Barang Baru Tanpa COA ${ts}`);
+
+      // PIC (hanya unit1) tidak melihat item unit2
+      const picPending = await request(app)
+        .get(`/api/reports/pending-coa?period_year=${testYear}&company_code=CN`)
+        .set('Cookie', picCookie);
+      expect(picPending.status).toBe(200);
+      expect(picPending.body.has_unassigned_coa).toBe(false);
+
+      // Ekspor seluruh 3 laporan (expense-by-coa, consolidated, matrix) ditolak 409 Conflict
+      for (const reportType of ['expense-by-coa', 'consolidated', 'matrix']) {
+        const expRes = await request(app)
+          .get(`/api/reports/export?report=${reportType}&format=xlsx&period_year=${testYear}&company_code=CN`)
+          .set('Cookie', aktCookie);
+        expect(expRes.status).toBe(409);
+        expect(expRes.body.code).toBe('UNASSIGNED_COA_EXISTS');
+        expect(expRes.body.message).toMatch(/belum ditentukan COA/i);
+      }
+
+      // Setelah COA ditentukan, pending menjadi false dan ekspor kembali lolos (200)
+      await db.query(
+        "UPDATE new_item_requests SET status = 'COA_DITENTUKAN', assigned_coa_id = $1 WHERE id = $2",
+        [coa2Id, nirId]
+      );
+
+      const resolvedCheck = await request(app)
+        .get(`/api/reports/pending-coa?period_year=${testYear}&company_code=CN`)
+        .set('Cookie', aktCookie);
+      expect(resolvedCheck.status).toBe(200);
+      expect(resolvedCheck.body.has_unassigned_coa).toBe(false);
+
+      const expOk = await request(app)
+        .get(`/api/reports/export?report=expense-by-coa&format=xlsx&period_year=${testYear}&company_code=CN`)
+        .set('Cookie', aktCookie);
+      expect(expOk.status).toBe(200);
+    } finally {
+      await db.query('DELETE FROM new_item_requests WHERE id = $1', [nirId]);
+    }
+  });
 });

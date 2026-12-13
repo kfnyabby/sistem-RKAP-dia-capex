@@ -1312,6 +1312,176 @@ const getMatrixReport = async (
   };
 };
 
+/**
+ * 5. Cek item/baris anggaran yang belum ditentukan COA-nya pada cakupan periode & filter laporan.
+ * Mencakup:
+ *  - new_item_requests yang assigned_coa_id IS NULL dan status IN ('DRAFT', 'MENUNGGU_COA')
+ *  - expense_lines yang items.coa_id IS NULL
+ *  - investment_lines yang COALESCE(il.coa_id, ic.depreciation_coa_id) IS NULL
+ */
+const getPendingCoaSummary = async (filters = {}, accessibleUnitIds = null, client = db) => {
+  if (accessibleUnitIds !== null && accessibleUnitIds.length === 0) {
+    return {
+      has_unassigned_coa: false,
+      total_count: 0,
+      new_item_requests_count: 0,
+      expense_lines_count: 0,
+      investment_lines_count: 0,
+      items: [],
+    };
+  }
+
+  const {
+    period_id = null,
+    period_year = null,
+    company_id = null,
+    company_ids = null,
+    company_code = null,
+    unit_id = null,
+  } = filters;
+
+  const normCompanyCode =
+    company_code && String(company_code).trim().toUpperCase() !== 'ALL'
+      ? String(company_code).trim().toUpperCase()
+      : null;
+
+  const normCompanyIds = Array.isArray(company_ids) && company_ids.length > 0 ? company_ids : null;
+
+  const sql = `
+    WITH pending_all AS (
+      -- 1. Permintaan barang baru yang belum ditentukan COA
+      SELECT
+        'NEW_ITEM_REQUEST'::varchar AS source,
+        nir.id AS record_id,
+        cmp.code AS company_code,
+        u.code AS unit_code,
+        u.name AS unit_name,
+        nir.name AS item_name,
+        nir.status AS status,
+        nir.amount::bigint AS amount
+      FROM new_item_requests nir
+      JOIN budget_docs bd ON nir.doc_id = bd.id
+      JOIN periods p ON bd.period_id = p.id
+      JOIN units u ON nir.unit_id = u.id
+      JOIN companies cmp ON u.company_id = cmp.id
+      WHERE nir.assigned_coa_id IS NULL
+        AND nir.status IN ('DRAFT', 'MENUNGGU_COA')
+        AND ($1::int IS NULL OR bd.period_id = $1)
+        AND ($2::int IS NULL OR p.year = $2)
+        AND ($3::int IS NULL OR cmp.id = $3)
+        AND ($4::int[] IS NULL OR cmp.id = ANY($4::int[]))
+        AND ($5::varchar IS NULL OR UPPER(cmp.code) = $5)
+        AND ($6::int[] IS NULL OR u.id = ANY($6::int[]))
+        AND ($7::int IS NULL OR u.id = $7)
+
+      UNION ALL
+
+      -- 2. Baris Anggaran Biaya yang master barangnya belum memiliki COA
+      SELECT
+        'EXPENSE_LINE'::varchar AS source,
+        el.id AS record_id,
+        cmp.code AS company_code,
+        u.code AS unit_code,
+        u.name AS unit_name,
+        it.name AS item_name,
+        bd.status AS status,
+        COALESCE(el.approved_amount, el.amount)::bigint AS amount
+      FROM expense_lines el
+      JOIN budget_docs bd ON el.doc_id = bd.id
+      JOIN periods p ON bd.period_id = p.id
+      JOIN units u ON bd.unit_id = u.id
+      JOIN companies cmp ON u.company_id = cmp.id
+      JOIN items it ON el.item_id = it.id
+      WHERE bd.type = 'BIAYA'
+        AND it.coa_id IS NULL
+        AND ($1::int IS NULL OR bd.period_id = $1)
+        AND ($2::int IS NULL OR p.year = $2)
+        AND ($3::int IS NULL OR cmp.id = $3)
+        AND ($4::int[] IS NULL OR cmp.id = ANY($4::int[]))
+        AND ($5::varchar IS NULL OR UPPER(cmp.code) = $5)
+        AND ($6::int[] IS NULL OR u.id = ANY($6::int[]))
+        AND ($7::int IS NULL OR u.id = $7)
+
+      UNION ALL
+
+      -- 3. Baris Anggaran Investasi yang belum memiliki COA penyusutan
+      SELECT
+        'INVESTMENT_LINE'::varchar AS source,
+        il.id AS record_id,
+        cmp.code AS company_code,
+        u.code AS unit_code,
+        u.name AS unit_name,
+        il.name AS item_name,
+        bd.status AS status,
+        COALESCE(il.approved_amount, il.amount)::bigint AS amount
+      FROM investment_lines il
+      JOIN budget_docs bd ON il.doc_id = bd.id
+      JOIN periods p ON bd.period_id = p.id
+      JOIN units u ON bd.unit_id = u.id
+      JOIN companies cmp ON u.company_id = cmp.id
+      LEFT JOIN investment_categories ic ON il.category_id = ic.id
+      WHERE bd.type = 'INVESTASI'
+        AND COALESCE(il.coa_id, ic.depreciation_coa_id) IS NULL
+        AND ($1::int IS NULL OR bd.period_id = $1)
+        AND ($2::int IS NULL OR p.year = $2)
+        AND ($3::int IS NULL OR cmp.id = $3)
+        AND ($4::int[] IS NULL OR cmp.id = ANY($4::int[]))
+        AND ($5::varchar IS NULL OR UPPER(cmp.code) = $5)
+        AND ($6::int[] IS NULL OR u.id = ANY($6::int[]))
+        AND ($7::int IS NULL OR u.id = $7)
+    )
+    SELECT
+      COUNT(*)::int AS total_count,
+      COUNT(*) FILTER (WHERE source = 'NEW_ITEM_REQUEST')::int AS new_item_requests_count,
+      COUNT(*) FILTER (WHERE source = 'EXPENSE_LINE')::int AS expense_lines_count,
+      COUNT(*) FILTER (WHERE source = 'INVESTMENT_LINE')::int AS investment_lines_count,
+      COALESCE(
+        (
+          SELECT JSON_AGG(sub)
+          FROM (
+            SELECT source, record_id AS id, company_code, unit_code, unit_name, item_name, status, amount
+            FROM pending_all
+            ORDER BY company_code ASC, unit_code ASC NULLS LAST, record_id ASC
+            LIMIT 10
+          ) sub
+        ),
+        '[]'::json
+      ) AS items
+    FROM pending_all;
+  `;
+
+  const params = [
+    period_id ? parseInt(period_id, 10) : null,
+    period_year ? parseInt(period_year, 10) : null,
+    company_id ? parseInt(company_id, 10) : null,
+    normCompanyIds,
+    normCompanyCode,
+    accessibleUnitIds,
+    unit_id ? parseInt(unit_id, 10) : null,
+  ];
+
+  const res = await client.query(sql, params);
+  const row = res.rows[0] || {
+    total_count: 0,
+    new_item_requests_count: 0,
+    expense_lines_count: 0,
+    investment_lines_count: 0,
+    items: [],
+  };
+
+  const totalCount = Number(row.total_count) || 0;
+  return {
+    has_unassigned_coa: totalCount > 0,
+    total_count: totalCount,
+    new_item_requests_count: Number(row.new_item_requests_count) || 0,
+    expense_lines_count: Number(row.expense_lines_count) || 0,
+    investment_lines_count: Number(row.investment_lines_count) || 0,
+    items: Array.isArray(row.items)
+      ? row.items.map((it) => ({ ...it, amount: Number(it.amount) || 0 }))
+      : [],
+  };
+};
+
 module.exports = {
   getExpenseByCoa,
   findCoaSummaryById,
@@ -1319,4 +1489,5 @@ module.exports = {
   getInvestmentSummary,
   getConsolidatedReport,
   getMatrixReport,
+  getPendingCoaSummary,
 };

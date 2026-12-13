@@ -236,10 +236,30 @@ const getMatrix = async (query = {}, user = null) => {
   return result;
 };
 
+/**
+ * 5. GET /api/reports/pending-coa
+ * Mengecek apakah masih ada item/baris anggaran tanpa COA yang memblokir ekspor laporan.
+ */
+const getPendingCoa = async (query = {}, user = null) => {
+  const accessibleUnitIds = await resolveAccessibleUnitIds(user);
+
+  const filters = {
+    period_id: parseOptionalPositiveInt(query.period_id, 'period_id'),
+    period_year: parseOptionalPositiveInt(query.period_year, 'period_year'),
+    company_id: parseOptionalPositiveInt(query.company_id, 'company_id'),
+    company_ids: parseIdsArray(query.company_ids),
+    company_code: query.company_code,
+    unit_id: parseOptionalPositiveInt(query.unit_id, 'unit_id'),
+  };
+
+  return await reportRepository.getPendingCoaSummary(filters, accessibleUnitIds);
+};
+
 module.exports = {
   getExpenseByCoa,
   getExpenseByCoaDetails,
   getInvestmentSummary,
   getConsolidated,
   getMatrix,
+  getPendingCoa,
 };

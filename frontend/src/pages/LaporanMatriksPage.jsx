@@ -6,6 +6,7 @@ import budgetApi from '../api/budget.api';
 import masterApi from '../api/master.api';
 import PageHeader from '../components/common/PageHeader';
 import Chip from '../components/common/Chip';
+import PendingCoaAlertBanner from '../components/laporan/PendingCoaAlertBanner';
 
 function formatRupiah(val) {
   if (val === null || val === undefined || isNaN(val)) return '0';
@@ -94,8 +95,31 @@ export default function LaporanMatriksPage() {
   const companies = useMemo(() => matrixData?.companies || [], [matrixData?.companies]);
   const grandTotal = matrixData?.grand_total || { values: {}, group_totals: {}, total: 0 };
 
+  // 5. Cek item/baris yang belum ditentukan COA-nya (memblokir ekspor)
+  const pendingCoaQuery = useQuery({
+    queryKey: ['report-pending-coa', 'matrix', activeYear, companyFilter, refCompanies],
+    queryFn: async () => {
+      const params = { period_year: activeYear };
+      if (companyFilter !== 'ALL') {
+        const found = refCompanies.find((c) => c.code === companyFilter);
+        if (found) params.company_ids = String(found.id);
+        else params.company_code = companyFilter;
+      }
+      return await reportApi.getPendingCoa(params);
+    },
+    enabled: Boolean(activeYear),
+  });
+  const pendingCoa = pendingCoaQuery.data;
+  const hasUnassignedCoa = Boolean(pendingCoa?.has_unassigned_coa);
+
   // Handler Export Excel Template ERP
   const handleExportExcel = async () => {
+    if (hasUnassignedCoa) {
+      alert(
+        `Ekspor diblokir: masih ada ${pendingCoa.total_count} item/baris yang belum ditentukan COA-nya.`
+      );
+      return;
+    }
     try {
       setIsExporting(true);
       const params = {
@@ -121,7 +145,11 @@ export default function LaporanMatriksPage() {
       link.remove();
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      alert(err.response?.data?.message || 'Gagal mengekspor laporan matriks ke Excel');
+      const msg = await reportApi.extractBlobErrorMessage(
+        err,
+        'Gagal mengekspor laporan matriks ke Excel'
+      );
+      alert(msg);
     } finally {
       setIsExporting(false);
     }
@@ -271,7 +299,12 @@ export default function LaporanMatriksPage() {
             type="button"
             className="btn b2"
             onClick={handleExportExcel}
-            disabled={isExporting}
+            disabled={isExporting || hasUnassignedCoa}
+            title={
+              hasUnassignedCoa
+                ? 'Tidak dapat mengekspor karena masih ada COA yang belum ditentukan'
+                : undefined
+            }
             style={{ minHeight: '44px' }}
           >
             {isExporting ? 'Mengekspor...' : 'Export Excel (format template ERP)'}
@@ -279,18 +312,7 @@ export default function LaporanMatriksPage() {
         </div>
       </div>
 
-      {/* Banner Informasi ERP Format */}
-      <div
-        className="card"
-        style={{
-          background: '#DDF0E6',
-          borderColor: '#B7DCC8',
-          color: '#14532D',
-          marginBottom: 16,
-        }}
-      >
-        <b>Template Biaya RKAP · Periode: TH {activeYear} · ERP Version</b> · Satu baris per unit, satu kolom per COA, dikelompokkan per instalasi dengan subtotal. Geser ke kanan untuk kelompok COA berikutnya.
-      </div>
+      <PendingCoaAlertBanner pendingCoa={pendingCoa} />
 
       {/* Tabel Matriks Unit x COA (.mx) */}
       <div className="card sc mx-wrap" style={{ padding: 0 }}>

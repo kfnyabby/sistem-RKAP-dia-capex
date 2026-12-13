@@ -926,6 +926,23 @@ async function exportDisplayInvestasi(query, user) {
 }
 
 /**
+ * Validasi pra-ekspor laporan: blokir ekspor bila masih ada item/baris anggaran yang belum ditentukan COA-nya.
+ */
+async function assertNoPendingCoaForExport(query, user) {
+  const pending = await reportService.getPendingCoa(query, user);
+  if (pending.has_unassigned_coa) {
+    const error = new Error(
+      `Ekspor diblokir: masih terdapat ${pending.total_count} item/baris anggaran yang belum ditentukan COA-nya. Selesaikan penentuan COA terlebih dahulu di menu Proses → Penentuan COA.`
+    );
+    error.status = 409;
+    error.statusCode = 409;
+    error.code = 'UNASSIGNED_COA_EXISTS';
+    error.details = pending;
+    throw error;
+  }
+}
+
+/**
  * Main Dispatcher Export
  */
 async function generateReportExport(query, user) {
@@ -944,6 +961,11 @@ async function generateReportExport(query, user) {
     error.status = 400;
     error.code = 'UNSUPPORTED_EXPORT_FORMAT';
     throw error;
+  }
+
+  // Untuk seluruh laporan (Rekap, Matriks, Laporan per COA, Investasi), blokir ekspor jika masih ada COA belum ditentukan
+  if (['expense-by-coa', 'investment-summary', 'consolidated', 'matrix'].includes(reportType)) {
+    await assertNoPendingCoaForExport(query, user);
   }
 
   switch (reportType) {

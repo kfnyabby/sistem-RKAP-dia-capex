@@ -11,6 +11,7 @@ router.get('/reports/expense-by-coa/:coaId/details', reportController.getExpense
 router.get('/reports/investment-summary', reportController.getInvestmentSummary);
 router.get('/reports/consolidated', reportController.getConsolidated);
 router.get('/reports/matrix', reportController.getMatrix);
+router.get('/reports/pending-coa', reportController.getPendingCoa);
 router.get('/reports/export', reportController.exportReport);
 
 module.exports = router;

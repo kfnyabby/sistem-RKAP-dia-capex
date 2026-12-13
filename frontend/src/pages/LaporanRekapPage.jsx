@@ -6,6 +6,7 @@ import budgetApi from '../api/budget.api';
 import masterApi from '../api/master.api';
 import PageHeader from '../components/common/PageHeader';
 import Chip from '../components/common/Chip';
+import PendingCoaAlertBanner from '../components/laporan/PendingCoaAlertBanner';
 
 function formatRupiah(val) {
   if (val === null || val === undefined || isNaN(val)) return '—';
@@ -79,8 +80,28 @@ export default function LaporanRekapPage() {
 
   const reportData = consolidatedQuery.data;
 
+  // 4. Cek item/baris yang belum ditentukan COA-nya (memblokir ekspor)
+  const pendingCoaQuery = useQuery({
+    queryKey: ['report-pending-coa', 'consolidated', activeYear, companyFilter, unitFilter],
+    queryFn: async () => {
+      const params = { period_year: activeYear };
+      if (companyFilter === 'CN' || companyFilter === 'CNH') params.company_code = companyFilter;
+      if (unitFilter) params.unit_id = unitFilter;
+      return await reportApi.getPendingCoa(params);
+    },
+    enabled: Boolean(activeYear),
+  });
+  const pendingCoa = pendingCoaQuery.data;
+  const hasUnassignedCoa = Boolean(pendingCoa?.has_unassigned_coa);
+
   // Handler Export Excel
   const handleExportExcel = async () => {
+    if (hasUnassignedCoa) {
+      alert(
+        `Ekspor diblokir: masih ada ${pendingCoa.total_count} item/baris yang belum ditentukan COA-nya.`
+      );
+      return;
+    }
     try {
       setIsExporting(true);
       const params = {
@@ -105,7 +126,11 @@ export default function LaporanRekapPage() {
       link.remove();
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      alert(err.response?.data?.message || 'Gagal mengekspor laporan ke Excel');
+      const msg = await reportApi.extractBlobErrorMessage(
+        err,
+        'Gagal mengekspor laporan ke Excel'
+      );
+      alert(msg);
     } finally {
       setIsExporting(false);
     }
@@ -236,13 +261,20 @@ export default function LaporanRekapPage() {
             type="button"
             className="btn b2"
             onClick={handleExportExcel}
-            disabled={isExporting}
+            disabled={isExporting || hasUnassignedCoa}
+            title={
+              hasUnassignedCoa
+                ? 'Tidak dapat mengekspor karena masih ada COA yang belum ditentukan'
+                : undefined
+            }
             style={{ minHeight: '44px' }}
           >
             {isExporting ? 'Mengekspor...' : 'Export Excel'}
           </button>
         </div>
       </div>
+
+      <PendingCoaAlertBanner pendingCoa={pendingCoa} />
 
       {/* Tabel Rekapitulasi Hierarkis (.rk) */}
       <div className="card sc rk-wrap" style={{ padding: 0 }}>
