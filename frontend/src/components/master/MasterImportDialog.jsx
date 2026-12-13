@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
 import masterApi from '../../api/master.api';
+import SearchableSelect from '../common/SearchableSelect';
 
 export default function MasterImportDialog({ isOpen, onClose, type = 'items', onSuccess }) {
   const [file, setFile] = useState(null);
@@ -242,7 +243,7 @@ export default function MasterImportDialog({ isOpen, onClose, type = 'items', on
                 <div className="row" style={{ alignItems: 'flex-end' }}>
                   <label style={{ flex: 1, minWidth: '180px' }}>
                     Entitas Perusahaan Target HPP
-                    <select
+                    <SearchableSelect
                       value={companyCode}
                       onChange={(e) => {
                         setCompanyCode(e.target.value);
@@ -253,7 +254,7 @@ export default function MasterImportDialog({ isOpen, onClose, type = 'items', on
                       <option value="CN">PT CN (Rumah Sakit)</option>
                       <option value="CNH">PT CNH (Klinik & Holding)</option>
                       <option value="ALL">PT CN &amp; PT CNH (Sekaligus)</option>
-                    </select>
+                    </SearchableSelect>
                   </label>
 
                   <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px', cursor: 'pointer', paddingBottom: '10px' }}>

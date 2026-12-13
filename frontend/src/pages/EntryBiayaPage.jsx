@@ -10,8 +10,8 @@ import { workflowApi } from '../api/workflow.api';
 import PageHeader from '../components/common/PageHeader';
 import Chip from '../components/common/Chip';
 import Banner from '../components/common/Banner';
+import SearchableSelect from '../components/common/SearchableSelect';
 import AddMasterItemDialog from '../components/entry/AddMasterItemDialog';
-import RefreshPriceConfirmDialog from '../components/entry/RefreshPriceConfirmDialog';
 import NewItemRequestPicCard from '../components/entry/NewItemRequestPicCard';
 
 function formatRupiah(value) {
@@ -55,7 +55,6 @@ export default function EntryBiayaPage() {
 
   // State Modal
   const [isAddMasterOpen, setIsAddMasterOpen] = useState(false);
-  const [isRefreshPriceOpen, setIsRefreshPriceOpen] = useState(false);
 
   // State Auto-Save & Debounce
   const [lineQtys, setLineQtys] = useState({});
@@ -361,23 +360,7 @@ export default function EntryBiayaPage() {
     },
   });
 
-  // 12. Mutasi Perbarui Harga Master (POST /api/budget-docs/:id/refresh-prices)
-  const refreshPricesMutation = useMutation({
-    mutationFn: async () => {
-      return await budgetApi.refreshDocPrices(docId);
-    },
-    onSuccess: (res) => {
-      setIsRefreshPriceOpen(false);
-      alert(res?.message || 'Harga master berhasil diperbarui.');
-      queryClient.invalidateQueries({ queryKey: ['expenseLines', docId] });
-      queryClient.invalidateQueries({ queryKey: ['budgetDocActive'] });
-    },
-    onError: (err) => {
-      alert(err.response?.data?.message || 'Gagal memperbarui harga master.');
-    },
-  });
-
-  // 13. Mutasi Inisialisasi Draft Dokumen Baru
+  // 12. Mutasi Inisialisasi Draft Dokumen Baru
   const createDocMutation = useMutation({
     mutationFn: async () => {
       return await budgetApi.createBudgetDoc({
@@ -563,12 +546,12 @@ export default function EntryBiayaPage() {
       </div>
 
       {/* 5. Filter Berurutan Sesuai Mockup */}
-      <div className="row" style={{ alignItems: 'flex-end', gap: '12px' }}>
+      <div className="row filter-row" style={{ alignItems: 'flex-end', gap: '10px' }}>
         {/* Pemilih Unit sesuai cakupan penugasan pengguna */}
         {unitsData.length > 0 && (
           <label htmlFor="unit">
             Unit Kerja
-            <select
+            <SearchableSelect
               id="unit"
               value={effectiveUnitId}
               onChange={(e) => setSelectedUnitId(e.target.value)}
@@ -581,7 +564,7 @@ export default function EntryBiayaPage() {
                   </option>
                 );
               })}
-            </select>
+            </SearchableSelect>
           </label>
         )}
 
@@ -599,7 +582,7 @@ export default function EntryBiayaPage() {
         {/* 2. Jenis COA */}
         <label htmlFor="jns">
           Jenis COA
-          <select
+          <SearchableSelect
             id="jns"
             value={selectedGroupId}
             onChange={(e) => {
@@ -613,13 +596,13 @@ export default function EntryBiayaPage() {
                 {g.name}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
 
         {/* 3. COA */}
         <label htmlFor="coa">
           COA
-          <select
+          <SearchableSelect
             id="coa"
             value={selectedCoaId}
             onChange={(e) => setSelectedCoaId(e.target.value)}
@@ -630,13 +613,13 @@ export default function EntryBiayaPage() {
                 {c.code} {c.name}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
 
         {/* 4. Periode */}
         <label htmlFor="per">
           Periode
-          <select
+          <SearchableSelect
             id="per"
             value={selectedPeriodYear}
             onChange={(e) => setSelectedPeriodYear(e.target.value)}
@@ -646,13 +629,13 @@ export default function EntryBiayaPage() {
                 {p.name || `RKAP ${p.year}`}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
 
         {/* 5. Realisasi dari bulan */}
         <label htmlFor="b1">
           Realisasi {comparisonYear} dari bulan
-          <select
+          <SearchableSelect
             id="b1"
             value={startMonth}
             onChange={(e) => setStartMonth(e.target.value)}
@@ -662,13 +645,13 @@ export default function EntryBiayaPage() {
                 {m.label}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
 
         {/* s.d. bulan */}
         <label htmlFor="b2">
           s.d. bulan
-          <select
+          <SearchableSelect
             id="b2"
             value={endMonth}
             onChange={(e) => setEndMonth(e.target.value)}
@@ -678,29 +661,19 @@ export default function EntryBiayaPage() {
                 {m.label}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
 
         {/* Tombol Aksi Tambahan */}
         <div style={{ marginLeft: 'auto', display: 'flex', gap: '8px' }}>
           {!isReadOnly && docId && (
-            <>
-              <button
-                type="button"
-                className="btn b2"
-                onClick={() => setIsAddMasterOpen(true)}
-              >
-                + Tambah Barang
-              </button>
-              <button
-                type="button"
-                className="btn b2"
-                onClick={() => setIsRefreshPriceOpen(true)}
-                title="Perbarui snapshot harga dengan master terkini"
-              >
-                Perbarui Harga
-              </button>
-            </>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setIsAddMasterOpen(true)}
+            >
+              + Tambah Barang
+            </button>
           )}
         </div>
       </div>
@@ -788,7 +761,7 @@ export default function EntryBiayaPage() {
                 <tr>
                   <td colSpan={isReadOnly ? 8 : 9} style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}>
                     Belum ada baris anggaran biaya pada dokumen ini. Klik tombol{' '}
-                    <b>&ldquo;+ Tambah dari master&rdquo;</b> untuk menambahkan barang.
+                    <b>&ldquo;+ Tambah Barang&rdquo;</b> untuk menambahkan barang.
                   </td>
                 </tr>
               ) : (
@@ -993,15 +966,6 @@ export default function EntryBiayaPage() {
             refetchLines();
             refetchDoc();
           }}
-        />
-      )}
-
-      {isRefreshPriceOpen && (
-        <RefreshPriceConfirmDialog
-          isOpen={isRefreshPriceOpen}
-          onClose={() => setIsRefreshPriceOpen(false)}
-          onConfirm={() => refreshPricesMutation.mutate()}
-          isPending={refreshPricesMutation.isPending}
         />
       )}
     </>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { useMutation } from '@tanstack/react-query';
 import masterApi from '../../api/master.api';
+import SearchableSelect from '../common/SearchableSelect';
 
 export default function InvestmentCategoryModal({
   isOpen,
@@ -121,7 +122,7 @@ export default function InvestmentCategoryModal({
 
             <label>
               Akun COA Biaya Penyusutan
-              <select
+              <SearchableSelect
                 value={depreciationCoaId}
                 onChange={(e) => setDepreciationCoaId(e.target.value)}
               >
@@ -131,7 +132,7 @@ export default function InvestmentCategoryModal({
                     {c.code} - {c.name}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
               <span style={{ fontSize: '11px', color: '#5E6070', marginTop: '3px' }}>
                 Akun beban penyusutan yang akan otomatis dipilih saat pengajuan anggaran investasi.
               </span>

@@ -7,6 +7,7 @@ import masterApi from '../api/master.api';
 import reportApi from '../api/report.api';
 import PageHeader from '../components/common/PageHeader';
 import DisplaySubNav from '../components/display/DisplaySubNav';
+import SearchableSelect from '../components/common/SearchableSelect';
 
 function formatRupiah(val) {
   if (val === null || val === undefined || isNaN(val)) return '—';
@@ -296,52 +297,52 @@ export default function DisplayInvestasiPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="row">
+      <div className="row filter-row">
         <label htmlFor="fu">
           Unit
-          <select id="fu" value={unitFilter} onChange={handleUnitChange}>
+          <SearchableSelect id="fu" value={unitFilter} onChange={handleUnitChange}>
             <option value="">Semua unit</option>
             {units.map((u) => (
               <option key={u.id} value={u.id}>
                 [{u.code}] {u.name}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
 
         <label htmlFor="fs">
           Status dokumen
-          <select id="fs" value={docStatusFilter} onChange={handleDocStatusChange}>
+          <SearchableSelect id="fs" value={docStatusFilter} onChange={handleDocStatusChange}>
             <option value="ALL">Semua</option>
             <option value="DRAFT">Draft</option>
             <option value="DIAJUKAN">Diajukan</option>
             <option value="DISETUJUI">Disetujui</option>
             <option value="FINAL">Final</option>
-          </select>
+          </SearchableSelect>
         </label>
 
         <label htmlFor="fk">
           Kategori investasi
-          <select id="fk" value={categoryFilter} onChange={handleCategoryChange}>
+          <SearchableSelect id="fk" value={categoryFilter} onChange={handleCategoryChange}>
             <option value="">Semua kategori</option>
             {categories.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.name}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
 
         <label htmlFor="fp">
           Prioritas
-          <select id="fp" value={priorityFilter} onChange={handlePriorityChange}>
+          <SearchableSelect id="fp" value={priorityFilter} onChange={handlePriorityChange}>
             <option value="">Semua</option>
             {priorities.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
 
         <label htmlFor="fb">
@@ -359,7 +360,6 @@ export default function DisplayInvestasiPage() {
           className="btn b2"
           onClick={handleExportExcel}
           disabled={isExporting}
-          style={{ minHeight: '44px' }}
         >
           {isExporting ? 'Mengekspor...' : 'Export Excel'}
         </button>

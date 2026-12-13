@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
+import SearchableSelect from '../common/SearchableSelect';
 
 export default function PeriodOverrideModal({
   isOpen,
@@ -123,22 +124,14 @@ export default function PeriodOverrideModal({
           {/* Pilihan Jenis Dokumen */}
           <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#5E6070' }}>
             Jenis Dokumen Anggaran
-            <select
+            <SearchableSelect
               value={docType}
               onChange={(e) => setDocType(e.target.value)}
-              style={{
-                font: 'inherit',
-                border: '1px solid #B9B4C9',
-                borderRadius: '6px',
-                padding: '9px',
-                minHeight: '44px',
-                background: '#fff',
-              }}
             >
               <option value="SEMUA">Semua (Biaya &amp; Investasi)</option>
               <option value="BIAYA">Hanya Anggaran Biaya</option>
               <option value="INVESTASI">Hanya Anggaran Investasi</option>
-            </select>
+            </SearchableSelect>
           </label>
 
           {/* Batas Waktu Baru (Opsional saat Buka) */}

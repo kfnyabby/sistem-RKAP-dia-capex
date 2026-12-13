@@ -6,6 +6,7 @@ const unitRepository = require('../repositories/unit.repository');
 const userRepository = require('../repositories/user.repository');
 const referenceRepository = require('../repositories/reference.repository');
 const auditService = require('./audit.service');
+const expenseBudgetService = require('./expenseBudget.service');
 
 // --- ITEMS ---
 const listItems = async (params) => {
@@ -99,6 +100,7 @@ const updateItem = async (id, data, actorId) => {
     );
 
     if (Array.isArray(data.prices) && data.prices.length > 0) {
+      const changedCompanyIds = new Set();
       for (const p of data.prices) {
         const compRes = await client.query(
           'SELECT id, code FROM companies WHERE UPPER(code) = UPPER($1)',
@@ -129,7 +131,14 @@ const updateItem = async (id, data, actorId) => {
             actorId,
             client
           );
+          if (newPrice > 0) {
+            changedCompanyIds.add(company.id);
+          }
         }
+      }
+
+      for (const companyId of changedCompanyIds) {
+        await expenseBudgetService.syncDraftDocsForItems(companyId, [id], actorId, client);
       }
     }
 
@@ -163,6 +172,7 @@ const updateItemPrices = async (id, pricesData, actorId) => {
   try {
     await client.query('BEGIN');
 
+    const changedCompanyIds = new Set();
     for (const p of pricesData) {
       const compCode = String(p.company_code || '').trim();
       const compRes = await client.query(
@@ -194,7 +204,14 @@ const updateItemPrices = async (id, pricesData, actorId) => {
           actorId,
           client
         );
+        if (newPrice > 0) {
+          changedCompanyIds.add(company.id);
+        }
       }
+    }
+
+    for (const companyId of changedCompanyIds) {
+      await expenseBudgetService.syncDraftDocsForItems(companyId, [id], actorId, client);
     }
 
     await auditService.log(actorId, 'items', id, 'update_item_prices', null, pricesData, client);

@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import budgetApi from '../../api/budget.api';
 import { masterApi } from '../../api/master.api';
+import SearchableSelect from '../common/SearchableSelect';
 
 function formatRupiah(value) {
   if (value === null || value === undefined || isNaN(value)) return '0';
@@ -163,6 +164,7 @@ export default function AddMasterItemDialog({ isOpen, onClose, docId, onItemAdde
 
         {/* Filter & Pencarian */}
         <div
+          className="filter-row"
           style={{
             padding: '16px 20px',
             borderBottom: '1px solid #F0EBE2',
@@ -182,7 +184,7 @@ export default function AddMasterItemDialog({ isOpen, onClose, docId, onItemAdde
           </label>
           <label style={{ flex: '1', minWidth: '160px' }}>
             Jenis COA
-            <select
+            <SearchableSelect
               value={selectedGroupId}
               onChange={(e) => setSelectedGroupId(e.target.value)}
             >
@@ -192,7 +194,7 @@ export default function AddMasterItemDialog({ isOpen, onClose, docId, onItemAdde
                   {g.name}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
         </div>
 

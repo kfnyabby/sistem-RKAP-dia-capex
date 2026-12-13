@@ -5,6 +5,7 @@ import PageHeader from '../components/common/PageHeader';
 import Chip from '../components/common/Chip';
 import Banner from '../components/common/Banner';
 import RupiahInput from '../components/common/RupiahInput';
+import SearchableSelect from '../components/common/SearchableSelect';
 import { newItemRequestApi } from '../api/newItemRequest.api';
 import masterApi from '../api/master.api';
 
@@ -241,10 +242,10 @@ export default function PenentuanCoaPage() {
 
       {/* Baris Filter Mockup (.row) */}
       <div className="card" style={{ padding: '12px 16px', marginBottom: 16 }}>
-        <div className="row">
+        <div className="row filter-row">
           <label htmlFor="fs" style={{ minWidth: 160 }}>
             Status
-            <select
+            <SearchableSelect
               id="fs"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -252,12 +253,12 @@ export default function PenentuanCoaPage() {
               <option value="MENUNGGU_COA">Menunggu COA</option>
               <option value="COA_DITENTUKAN">COA ditentukan</option>
               <option value="ALL">Semua</option>
-            </select>
+            </SearchableSelect>
           </label>
 
           <label htmlFor="fu" style={{ minWidth: 200 }}>
             Unit
-            <select
+            <SearchableSelect
               id="fu"
               value={unitFilter}
               onChange={(e) => setUnitFilter(e.target.value)}
@@ -268,7 +269,7 @@ export default function PenentuanCoaPage() {
                   [{u.code}] {u.name}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
 
           <label htmlFor="fc" style={{ flex: 1, minWidth: 200 }}>
@@ -402,7 +403,7 @@ export default function PenentuanCoaPage() {
                 <form onSubmit={handleSubmitAssign} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <label htmlFor="jc">
                     Jenis COA
-                    <select
+                    <SearchableSelect
                       id="jc"
                       value={selectedGroupId}
                       onChange={(e) => {
@@ -416,12 +417,12 @@ export default function PenentuanCoaPage() {
                           {g.name}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </label>
 
                   <label htmlFor="cx">
                     COA <span style={{ color: '#8A1F1B' }}>*</span>
-                    <select
+                    <SearchableSelect
                       id="cx"
                       value={coaId}
                       onChange={(e) => setCoaId(e.target.value)}
@@ -433,7 +434,7 @@ export default function PenentuanCoaPage() {
                           {c.code} {c.name}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </label>
 
                   <label htmlFor="kb">
@@ -486,7 +487,7 @@ export default function PenentuanCoaPage() {
                     type="submit"
                     className="btn"
                     disabled={assignMutation.isPending}
-                    style={{ width: '100%', minHeight: 44 }}
+                    style={{ width: '110%' }}
                   >
                     {assignMutation.isPending ? 'Menyimpan ke Master...' : 'Tentukan COA dan tambahkan ke master'}
                   </button>

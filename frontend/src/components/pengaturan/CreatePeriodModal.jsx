@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import budgetApi from '../../api/budget.api';
+import SearchableSelect from '../common/SearchableSelect';
 
 export default function CreatePeriodModal({
   isOpen,
@@ -127,7 +128,7 @@ export default function CreatePeriodModal({
           <div className="row">
             <label style={{ flex: 1, minWidth: '160px' }}>
               Perusahaan
-              <select
+              <SearchableSelect
                 value={formData.company_id}
                 onChange={(e) => setFormData({ ...formData, company_id: e.target.value })}
                 required
@@ -137,7 +138,7 @@ export default function CreatePeriodModal({
                     {c.code} — {c.name}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
 
             <label style={{ flex: 1, minWidth: '120px' }}>

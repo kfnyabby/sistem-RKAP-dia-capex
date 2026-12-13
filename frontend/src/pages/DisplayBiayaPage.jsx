@@ -6,6 +6,7 @@ import masterApi from '../api/master.api';
 import reportApi from '../api/report.api';
 import PageHeader from '../components/common/PageHeader';
 import DisplaySubNav from '../components/display/DisplaySubNav';
+import SearchableSelect from '../components/common/SearchableSelect';
 
 function formatRupiah(val) {
   if (val === null || val === undefined || isNaN(val)) return '—';
@@ -282,52 +283,52 @@ export default function DisplayBiayaPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="row">
+      <div className="row filter-row">
         <label htmlFor="fu">
           Unit
-          <select id="fu" value={unitFilter} onChange={handleUnitChange}>
+          <SearchableSelect id="fu" value={unitFilter} onChange={handleUnitChange}>
             <option value="">Semua unit</option>
             {units.map((u) => (
               <option key={u.id} value={u.id}>
                 [{u.code}] {u.name}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
 
         <label htmlFor="fs">
           Status dokumen
-          <select id="fs" value={docStatusFilter} onChange={handleDocStatusChange}>
+          <SearchableSelect id="fs" value={docStatusFilter} onChange={handleDocStatusChange}>
             <option value="ALL">Semua</option>
             <option value="DRAFT">Draft</option>
             <option value="DIAJUKAN">Diajukan</option>
             <option value="DISETUJUI">Disetujui</option>
             <option value="FINAL">Final</option>
-          </select>
+          </SearchableSelect>
         </label>
 
         <label htmlFor="fj">
           Jenis COA
-          <select id="fj" value={coaGroupFilter} onChange={handleCoaGroupChange}>
+          <SearchableSelect id="fj" value={coaGroupFilter} onChange={handleCoaGroupChange}>
             <option value="">Semua jenis</option>
             {coaGroups.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
 
         <label htmlFor="fc">
           COA
-          <select id="fc" value={coaFilter} onChange={handleCoaChange}>
+          <SearchableSelect id="fc" value={coaFilter} onChange={handleCoaChange}>
             <option value="">Semua COA</option>
             {coas.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.code} {c.name}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
 
         <label htmlFor="fb">
@@ -345,7 +346,6 @@ export default function DisplayBiayaPage() {
           className="btn b2"
           onClick={handleExportExcel}
           disabled={isExporting}
-          style={{ minHeight: '44px' }}
         >
           {isExporting ? 'Mengekspor...' : 'Export Excel'}
         </button>

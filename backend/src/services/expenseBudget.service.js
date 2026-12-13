@@ -9,12 +9,105 @@ const listDocs = async (filters, user) => {
   return await budgetDocRepository.findAll(filters, user);
 };
 
+const syncDraftDocsForItems = async (companyId, itemIds, actorId, client) => {
+  const affectedDocs = await expenseLineRepository.syncDraftLinesForItems(
+    companyId,
+    itemIds,
+    client
+  );
+
+  for (const row of affectedDocs) {
+    const updatedDoc = await budgetDocRepository.recalculateTotal(row.doc_id, client);
+    await AuditService.log(
+      actorId || null,
+      'budget_docs',
+      parseInt(row.doc_id, 10),
+      'AUTO_SYNC_DOC_PRICES',
+      {
+        total_amount_before: parseInt(row.old_total, 10) || 0,
+      },
+      {
+        doc_id: parseInt(row.doc_id, 10),
+        updated_lines: row.updated_lines,
+        total_amount_after: parseInt(updatedDoc?.total_amount, 10) || 0,
+      },
+      client
+    );
+  }
+
+  return affectedDocs;
+};
+
+const syncDraftDocPricesIfStale = async (doc, actorId) => {
+  if (!doc || doc.type !== 'BIAYA' || (doc.status !== 'DRAFT' && doc.status !== 'DIKEMBALIKAN')) {
+    return false;
+  }
+
+  const hasStale = await expenseLineRepository.hasStaleDraftPricesForDoc(doc.id, doc.company_id);
+  if (!hasStale) {
+    return false;
+  }
+
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const lockRes = await client.query(
+      'SELECT id, status, total_amount FROM budget_docs WHERE id = $1 FOR UPDATE',
+      [parseInt(doc.id, 10)]
+    );
+    const lockedDoc = lockRes.rows[0];
+    if (!lockedDoc || (lockedDoc.status !== 'DRAFT' && lockedDoc.status !== 'DIKEMBALIKAN')) {
+      await client.query('ROLLBACK');
+      return false;
+    }
+
+    const updatedRows = await expenseLineRepository.syncDraftLinesForDoc(
+      doc.id,
+      doc.company_id,
+      client
+    );
+
+    if (updatedRows.length > 0) {
+      const updatedDoc = await budgetDocRepository.recalculateTotal(doc.id, client);
+      await AuditService.log(
+        actorId || null,
+        'budget_docs',
+        parseInt(doc.id, 10),
+        'AUTO_SYNC_DOC_PRICES',
+        {
+          total_amount_before: parseInt(lockedDoc.total_amount, 10) || 0,
+        },
+        {
+          doc_id: parseInt(doc.id, 10),
+          updated_lines: updatedRows.length,
+          total_amount_after: parseInt(updatedDoc?.total_amount, 10) || 0,
+        },
+        client
+      );
+    }
+
+    await client.query('COMMIT');
+    return updatedRows.length > 0;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+};
+
 const getDocDetail = async (docId, user) => {
-  const doc = await budgetDocRepository.findById(docId, user);
+  let doc = await budgetDocRepository.findById(docId, user);
   if (!doc) {
     const error = new Error('Akses ditolak: Anda tidak memiliki akses ke dokumen unit ini');
     error.status = 403;
     throw error;
+  }
+
+  const synced = await syncDraftDocPricesIfStale(doc, user?.id);
+  if (synced) {
+    doc = await budgetDocRepository.findById(docId, user);
   }
 
   const totalsByCoa = await budgetDocRepository.getTotalsByCoa(docId);
@@ -101,6 +194,8 @@ const listExpenseLines = async (docId, filters, user) => {
     throw error;
   }
 
+  await syncDraftDocPricesIfStale(doc, user?.id);
+
   return await expenseLineRepository.findByDocId(docId, filters);
 };
 
@@ -153,28 +248,29 @@ const saveExpenseLines = async (docId, lines, user) => {
           throw err;
         }
 
-        // 2. Snapshot harga immutability (BR-03)
-        let priceSnapshot = parseInt(existingLine.price_snapshot, 10);
-        if (priceSnapshot <= 0) {
-          // Fallback bila saat pertama tersimpan harga bernilai 0
-          const masterPrice = await expenseLineRepository.getItemMasterPrice(
-            existingLine.item_id,
-            doc.company_id,
-            doc.period_id,
-            client
-          );
-          if (masterPrice === null || masterPrice <= 0) {
-            const itemRes = await client.query('SELECT name FROM items WHERE id = $1', [
-              existingLine.item_id,
-            ]);
-            const itemName = itemRes.rows[0]?.name || 'Barang';
-            const err = new Error(
-              `Barang '${itemName}' belum memiliki harga pada periode ini`
-            );
-            err.status = 422;
-            throw err;
-          }
+        // 2. Sinkronisasi harga master terkini untuk dokumen DRAFT/DIKEMBALIKAN (BR-03 diperbarui)
+        const masterPrice = await expenseLineRepository.getItemMasterPrice(
+          existingLine.item_id,
+          doc.company_id,
+          doc.period_id,
+          client
+        );
+        const existingSnapshot = parseInt(existingLine.price_snapshot, 10);
+        let priceSnapshot;
+        if (masterPrice !== null && masterPrice > 0) {
           priceSnapshot = masterPrice;
+        } else if (existingSnapshot > 0) {
+          priceSnapshot = existingSnapshot;
+        } else {
+          const itemRes = await client.query('SELECT name FROM items WHERE id = $1', [
+            existingLine.item_id,
+          ]);
+          const itemName = itemRes.rows[0]?.name || 'Barang';
+          const err = new Error(
+            `Barang '${itemName}' belum memiliki harga pada periode ini`
+          );
+          err.status = 422;
+          throw err;
         }
 
         const qty = parseInt(line.qty, 10);
@@ -469,6 +565,7 @@ module.exports = {
   deleteExpenseLine,
   getAvailableItemsForDoc,
   refreshDocPrices,
+  syncDraftDocsForItems,
   listCrossUnitExpense,
 };
 

@@ -7,6 +7,7 @@ import masterApi from '../api/master.api';
 import PageHeader from '../components/common/PageHeader';
 import Chip from '../components/common/Chip';
 import PendingCoaAlertBanner from '../components/laporan/PendingCoaAlertBanner';
+import SearchableSelect from '../components/common/SearchableSelect';
 
 function formatRupiah(val) {
   if (val === null || val === undefined || isNaN(val)) return '0';
@@ -228,10 +229,10 @@ export default function LaporanMatriksPage() {
 
       {/* Baris Filter Mockup */}
       <div className="card" style={{ padding: '12px 16px', marginBottom: 16 }}>
-        <div className="row">
+        <div className="row filter-row">
           <label htmlFor="fp" style={{ minWidth: 150 }}>
             Perusahaan
-            <select
+            <SearchableSelect
               id="fp"
               value={companyFilter}
               onChange={(e) => setCompanyFilter(e.target.value)}
@@ -239,12 +240,12 @@ export default function LaporanMatriksPage() {
               <option value="ALL">CN dan CNH</option>
               <option value="CN">CN</option>
               <option value="CNH">CNH</option>
-            </select>
+            </SearchableSelect>
           </label>
 
           <label htmlFor="fy" style={{ minWidth: 120 }}>
             Periode
-            <select
+            <SearchableSelect
               id="fy"
               value={activeYear}
               onChange={(e) => setSelectedYear(e.target.value)}
@@ -254,12 +255,12 @@ export default function LaporanMatriksPage() {
                   TH {p.year}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
 
           <label htmlFor="fk" style={{ flex: 1, minWidth: 200 }}>
             Kelompok COA
-            <select
+            <SearchableSelect
               id="fk"
               value={selectedGroupId}
               onChange={(e) => setSelectedGroupId(e.target.value)}
@@ -270,22 +271,22 @@ export default function LaporanMatriksPage() {
                   {g.name}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
 
           <label htmlFor="fd" style={{ minWidth: 200 }}>
             Dasar angka kolom COA
-            <select
+            <SearchableSelect
               id="fd"
               value={basis}
               onChange={(e) => setBasis(e.target.value)}
             >
               <option value="net">Setelah pemangkasan</option>
               <option value="submitted">Sebelum pemangkasan (diajukan)</option>
-            </select>
+            </SearchableSelect>
           </label>
 
-          <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 6, cursor: 'pointer', height: '44px' }}>
+          <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 6, cursor: 'pointer', height: '34px' }}>
             <input
               type="checkbox"
               checked={hideEmpty}
@@ -305,7 +306,6 @@ export default function LaporanMatriksPage() {
                 ? 'Tidak dapat mengekspor karena masih ada COA yang belum ditentukan'
                 : undefined
             }
-            style={{ minHeight: '44px' }}
           >
             {isExporting ? 'Mengekspor...' : 'Export Excel (format template ERP)'}
           </button>

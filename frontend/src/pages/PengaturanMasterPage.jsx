@@ -14,6 +14,7 @@ import InvestmentCategoryModal from '../components/master/InvestmentCategoryModa
 import CoaGroupFormModal from '../components/master/CoaGroupFormModal';
 import CoaFormModal from '../components/master/CoaFormModal';
 import UnitFormModal from '../components/master/UnitFormModal';
+import SearchableSelect from '../components/common/SearchableSelect';
 
 export default function PengaturanMasterPage() {
   const queryClient = useQueryClient();
@@ -521,7 +522,7 @@ export default function PengaturanMasterPage() {
           )}
 
           {/* Baris Filter & Tombol Aksi */}
-          <div className="row" style={{ alignItems: 'flex-end' }}>
+          <div className="row filter-row" style={{ alignItems: 'flex-end' }}>
             <label htmlFor="sb" style={{ flex: 1, minWidth: '180px' }}>
               Cari barang
               <input
@@ -534,7 +535,7 @@ export default function PengaturanMasterPage() {
 
             <label htmlFor="sc" style={{ minWidth: '180px' }}>
               COA biaya
-              <select
+              <SearchableSelect
                 id="sc"
                 value={itemCoaFilter}
                 onChange={(e) => {
@@ -550,12 +551,12 @@ export default function PengaturanMasterPage() {
                       {c.code} {c.name}
                     </option>
                   ))}
-              </select>
+              </SearchableSelect>
             </label>
 
             <label htmlFor="sg" style={{ minWidth: '160px' }}>
               Golongan
-              <select
+              <SearchableSelect
                 id="sg"
                 value={itemGroupFilter}
                 onChange={(e) => {
@@ -569,12 +570,12 @@ export default function PengaturanMasterPage() {
                     {grp}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
 
             <label htmlFor="ss" style={{ minWidth: '130px' }}>
               Status
-              <select
+              <SearchableSelect
                 id="ss"
                 value={itemStatusFilter}
                 onChange={(e) => {
@@ -585,7 +586,7 @@ export default function PengaturanMasterPage() {
                 <option value="">Semua status</option>
                 <option value="true">Aktif</option>
                 <option value="false">Tidak aktif</option>
-              </select>
+              </SearchableSelect>
             </label>
 
             <button
@@ -793,19 +794,20 @@ export default function PengaturanMasterPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <label style={{ flexDirection: 'row', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
                 Per halaman:
-                <select
+                <SearchableSelect
                   value={itemLimit}
                   onChange={(e) => {
                     setItemLimit(Number(e.target.value));
                     setItemPage(1);
                     setSelectedIds([]);
                   }}
-                  style={{ minHeight: '36px', padding: '4px 8px' }}
+                  className="ss-btn-match"
+                  style={{ width: '74px' }}
                 >
                   <option value="20">20</option>
                   <option value="50">50</option>
                   <option value="100">100</option>
-                </select>
+                </SearchableSelect>
               </label>
 
               <button
@@ -816,7 +818,7 @@ export default function PengaturanMasterPage() {
                   setItemPage((p) => Math.max(1, p - 1));
                   setSelectedIds([]);
                 }}
-                style={{ minHeight: '36px', padding: '0 12px' }}
+                style={{ padding: '0 12px' }}
               >
                 &larr; Sebelumnya
               </button>
@@ -833,7 +835,7 @@ export default function PengaturanMasterPage() {
                   setItemPage((p) => Math.min(totalPages, p + 1));
                   setSelectedIds([]);
                 }}
-                style={{ minHeight: '36px', padding: '0 12px' }}
+                style={{ padding: '0 12px' }}
               >
                 Selanjutnya &rarr;
               </button>
@@ -851,7 +853,7 @@ export default function PengaturanMasterPage() {
           ======================================================== */}
       {activeTab === 'coa' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div className="row" style={{ alignItems: 'flex-end' }}>
+          <div className="row filter-row" style={{ alignItems: 'flex-end' }}>
             <label style={{ flex: 1, minWidth: '180px' }}>
               Cari akun COA
               <input
@@ -863,23 +865,23 @@ export default function PengaturanMasterPage() {
 
             <label style={{ minWidth: '150px' }}>
               Kategori
-              <select value={coaCatFilter} onChange={(e) => setCoaCatFilter(e.target.value)}>
+              <SearchableSelect value={coaCatFilter} onChange={(e) => setCoaCatFilter(e.target.value)}>
                 <option value="">Semua Kategori</option>
                 <option value="biaya">Biaya</option>
                 <option value="investasi">Investasi</option>
-              </select>
+              </SearchableSelect>
             </label>
 
             <label style={{ minWidth: '180px' }}>
               Kelompok Akun
-              <select value={coaGroupFilter} onChange={(e) => setCoaGroupFilter(e.target.value)}>
+              <SearchableSelect value={coaGroupFilter} onChange={(e) => setCoaGroupFilter(e.target.value)}>
                 <option value="">Semua Kelompok</option>
                 {coaGroups.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.code} {g.name}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
 
             <button
@@ -1416,7 +1418,7 @@ export default function PengaturanMasterPage() {
           ======================================================== */}
       {activeTab === 'unit' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div className="row" style={{ alignItems: 'flex-end' }}>
+          <div className="row filter-row" style={{ alignItems: 'flex-end' }}>
             <label style={{ flex: 1, minWidth: '180px' }}>
               Cari unit kerja
               <input
@@ -1428,7 +1430,7 @@ export default function PengaturanMasterPage() {
 
             <label style={{ minWidth: '160px' }}>
               Perusahaan
-              <select
+              <SearchableSelect
                 value={unitCompanyFilter}
                 onChange={(e) => setUnitCompanyFilter(e.target.value)}
               >
@@ -1438,19 +1440,19 @@ export default function PengaturanMasterPage() {
                     {c.code} - {c.name}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
 
             <label style={{ minWidth: '160px' }}>
               Status Review
-              <select
+              <SearchableSelect
                 value={unitReviewFilter}
                 onChange={(e) => setUnitReviewFilter(e.target.value)}
               >
                 <option value="">Semua Unit</option>
                 <option value="needs_review">Perlu Dicek Saja</option>
                 <option value="clean">Sudah Terverifikasi</option>
-              </select>
+              </SearchableSelect>
             </label>
 
             <button

@@ -12,6 +12,7 @@ import PageHeader from '../components/common/PageHeader';
 import Chip from '../components/common/Chip';
 import Banner from '../components/common/Banner';
 import RupiahInput from '../components/common/RupiahInput';
+import SearchableSelect from '../components/common/SearchableSelect';
 
 function formatRupiah(value) {
   if (value === null || value === undefined || isNaN(value)) return '0';
@@ -638,11 +639,11 @@ export default function EntryInvestasiPage() {
       </div>
 
       {/* 5. Kontrol Pemilih Unit & Rentang Bulan */}
-      <div className="row" style={{ alignItems: 'flex-end', gap: '12px' }}>
+      <div className="row filter-row" style={{ alignItems: 'flex-end', gap: '10px' }}>
         {unitsData.length > 0 && (
           <label htmlFor="unit">
             Unit Kerja
-            <select
+            <SearchableSelect
               id="unit"
               value={effectiveUnitId}
               onChange={(e) => setSelectedUnitId(e.target.value)}
@@ -655,13 +656,13 @@ export default function EntryInvestasiPage() {
                   </option>
                 );
               })}
-            </select>
+            </SearchableSelect>
           </label>
         )}
 
         <label htmlFor="inv-start-month">
           Dari bulan
-          <select
+          <SearchableSelect
             id="inv-start-month"
             value={startMonth}
             onChange={(e) => {
@@ -675,12 +676,12 @@ export default function EntryInvestasiPage() {
                 {m.fullLabel}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
 
         <label htmlFor="inv-end-month">
           s.d. bulan
-          <select
+          <SearchableSelect
             id="inv-end-month"
             value={endMonth}
             onChange={(e) => {
@@ -694,7 +695,7 @@ export default function EntryInvestasiPage() {
                 {m.fullLabel}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
       </div>
 
@@ -954,7 +955,7 @@ export default function EntryInvestasiPage() {
               {/* Jenis Investasi */}
               <label htmlFor="jn">
                 Jenis investasi
-                <select
+                <SearchableSelect
                   id="jn"
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
@@ -965,7 +966,7 @@ export default function EntryInvestasiPage() {
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </label>
 
               {/* Susut / Masa Layak Pakai */}
@@ -982,7 +983,7 @@ export default function EntryInvestasiPage() {
               {/* Prioritas */}
               <label htmlFor="pr">
                 Prioritas
-                <select
+                <SearchableSelect
                   id="pr"
                   value={priorityId}
                   onChange={(e) => setPriorityId(e.target.value)}
@@ -993,7 +994,7 @@ export default function EntryInvestasiPage() {
                       {p.name}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </label>
 
               {/* Nama Barang atau Kegiatan */}
@@ -1037,7 +1038,7 @@ export default function EntryInvestasiPage() {
               {/* Bulan Rencana */}
               <label htmlFor="bl">
                 Bulan rencana
-                <select
+                <SearchableSelect
                   id="bl"
                   value={planMonth}
                   onChange={(e) => setPlanMonth(parseInt(e.target.value, 10))}
@@ -1048,7 +1049,7 @@ export default function EntryInvestasiPage() {
                       {m.label} ({m.fullLabel})
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </label>
 
               {/* Estimasi Penyusutan Tahun Berjalan */}
@@ -1170,7 +1171,7 @@ export default function EntryInvestasiPage() {
                   ? 'Menyimpan...'
                   : editingLineId
                   ? 'Simpan Perubahan'
-                  : 'Tambah baris'}
+                  : 'Simpan Draft'}
               </button>
 
               <span

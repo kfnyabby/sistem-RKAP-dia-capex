@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import masterApi from '../../api/master.api';
+import SearchableSelect from '../common/SearchableSelect';
 
 export default function UnitFormModal({ isOpen, onClose, unit, coaList = [], companies = [], onSuccess, onDelete }) {
   const [formData, setFormData] = useState({
@@ -147,7 +148,7 @@ export default function UnitFormModal({ isOpen, onClose, unit, coaList = [], com
             <div className="row">
               <label style={{ flex: 1, minWidth: '140px' }}>
                 Perusahaan
-                <select
+                <SearchableSelect
                   value={formData.company_id}
                   onChange={(e) => setFormData({ ...formData, company_id: e.target.value })}
                   disabled={Boolean(unit?.id)}
@@ -157,7 +158,7 @@ export default function UnitFormModal({ isOpen, onClose, unit, coaList = [], com
                       {c.code} - {c.name}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </label>
 
               <label style={{ flex: 1, minWidth: '140px' }}>
@@ -207,19 +208,19 @@ export default function UnitFormModal({ isOpen, onClose, unit, coaList = [], com
             <div className="row">
               <label style={{ flex: 1, minWidth: '140px' }}>
                 Klasifikasi Unit
-                <select
+                <SearchableSelect
                   value={formData.classification}
                   onChange={(e) => setFormData({ ...formData, classification: e.target.value })}
                 >
                   <option value="Pusat Biaya">Pusat Biaya</option>
                   <option value="Pusat Laba">Pusat Laba</option>
                   <option value="Penunjang Intermediate">Penunjang Intermediate</option>
-                </select>
+                </SearchableSelect>
               </label>
 
               <label style={{ flex: 1, minWidth: '140px' }}>
                 COA Pendapatan (Bila Ada)
-                <select
+                <SearchableSelect
                   value={formData.revenue_coa_id}
                   onChange={(e) => setFormData({ ...formData, revenue_coa_id: e.target.value })}
                 >
@@ -229,7 +230,7 @@ export default function UnitFormModal({ isOpen, onClose, unit, coaList = [], com
                       {c.code} - {c.name}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </label>
             </div>
 

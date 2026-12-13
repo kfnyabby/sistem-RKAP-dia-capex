@@ -532,6 +532,102 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
   };
 };
 
+const syncDraftLinesForItems = async (companyId, itemIds, client = db) => {
+  const parsedCompanyId = parseInt(companyId, 10);
+  if (!parsedCompanyId || !Array.isArray(itemIds) || itemIds.length === 0) {
+    return [];
+  }
+
+  const normalizedIds = Array.from(
+    new Set(itemIds.map((id) => parseInt(id, 10)).filter((id) => !isNaN(id) && id > 0))
+  );
+  if (normalizedIds.length === 0) {
+    return [];
+  }
+
+  const res = await client.query(
+    `WITH updated_lines AS (
+       UPDATE expense_lines el
+       SET price_snapshot = ip.price,
+           amount = ROUND(ip.price::NUMERIC * el.qty)::BIGINT,
+           approved_amount = CASE
+             WHEN el.approved_amount IS NOT NULL AND el.approved_amount > ROUND(ip.price::NUMERIC * el.qty)::BIGINT
+               THEN ROUND(ip.price::NUMERIC * el.qty)::BIGINT
+             ELSE el.approved_amount
+           END,
+           version = COALESCE(el.version, 1) + 1,
+           updated_at = NOW()
+       FROM budget_docs bd
+       JOIN units u ON u.id = bd.unit_id
+       JOIN item_prices ip ON ip.company_id = u.company_id
+       WHERE el.doc_id = bd.id
+         AND el.item_id = ip.item_id
+         AND bd.type = 'BIAYA'
+         AND bd.status IN ('DRAFT', 'DIKEMBALIKAN')
+         AND u.company_id = $1
+         AND el.item_id = ANY($2::int[])
+         AND ip.price > 0
+         AND el.price_snapshot IS DISTINCT FROM ip.price
+       RETURNING el.doc_id, bd.total_amount AS old_total
+     )
+     SELECT doc_id, MAX(old_total) AS old_total, COUNT(*)::int AS updated_lines
+     FROM updated_lines
+     GROUP BY doc_id`,
+    [parsedCompanyId, normalizedIds]
+  );
+
+  return res.rows;
+};
+
+const hasStaleDraftPricesForDoc = async (docId, companyId, client = db) => {
+  const parsedDocId = parseInt(docId, 10);
+  const parsedCompanyId = parseInt(companyId, 10);
+  if (!parsedDocId || !parsedCompanyId) return false;
+
+  const res = await client.query(
+    `SELECT EXISTS (
+       SELECT 1
+       FROM expense_lines el
+       JOIN item_prices ip ON ip.item_id = el.item_id AND ip.company_id = $2
+       WHERE el.doc_id = $1
+         AND ip.price > 0
+         AND el.price_snapshot IS DISTINCT FROM ip.price
+     ) AS has_stale`,
+    [parsedDocId, parsedCompanyId]
+  );
+
+  return Boolean(res.rows[0]?.has_stale);
+};
+
+const syncDraftLinesForDoc = async (docId, companyId, client = db) => {
+  const parsedDocId = parseInt(docId, 10);
+  const parsedCompanyId = parseInt(companyId, 10);
+  if (!parsedDocId || !parsedCompanyId) return [];
+
+  const res = await client.query(
+    `UPDATE expense_lines el
+     SET price_snapshot = ip.price,
+         amount = ROUND(ip.price::NUMERIC * el.qty)::BIGINT,
+         approved_amount = CASE
+           WHEN el.approved_amount IS NOT NULL AND el.approved_amount > ROUND(ip.price::NUMERIC * el.qty)::BIGINT
+             THEN ROUND(ip.price::NUMERIC * el.qty)::BIGINT
+           ELSE el.approved_amount
+         END,
+         version = COALESCE(el.version, 1) + 1,
+         updated_at = NOW()
+     FROM item_prices ip
+     WHERE el.doc_id = $1
+       AND el.item_id = ip.item_id
+       AND ip.company_id = $2
+       AND ip.price > 0
+       AND el.price_snapshot IS DISTINCT FROM ip.price
+     RETURNING el.id`,
+    [parsedDocId, parsedCompanyId]
+  );
+
+  return res.rows;
+};
+
 module.exports = {
   findByDocId,
   findById,
@@ -543,5 +639,8 @@ module.exports = {
   cancelCut,
   deleteById,
   findAllCrossUnit,
+  syncDraftLinesForItems,
+  hasStaleDraftPricesForDoc,
+  syncDraftLinesForDoc,
 };
 

@@ -7,6 +7,7 @@ import PengaturanSubNav from '../components/pengaturan/PengaturanSubNav';
 import TogglePeriodModal from '../components/pengaturan/TogglePeriodModal';
 import PeriodOverrideModal from '../components/pengaturan/PeriodOverrideModal';
 import CreatePeriodModal from '../components/pengaturan/CreatePeriodModal';
+import SearchableSelect from '../components/common/SearchableSelect';
 import budgetApi from '../api/budget.api';
 import submissionAccessApi from '../api/submissionAccess.api';
 import settingApi from '../api/setting.api';
@@ -399,21 +400,21 @@ export default function PengaturanPeriodePage() {
           {/* Pemilihan Periode Aktif */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '12px', color: '#5E6070', fontWeight: 500 }}>Periode Aktif:</span>
-            <select
+            <SearchableSelect
               value={selectedPeriodId}
               onChange={(e) => {
                 setSelectedPeriodId(e.target.value);
                 setSelectedUnitIds([]);
               }}
               disabled={loadingPeriods}
-              style={{ minHeight: '36px', padding: '4px 10px', fontSize: '13px' }}
+              style={{ minWidth: '220px' }}
             >
               {periods.map((p) => (
                 <option key={p.id || p.period_id} value={p.id || p.period_id}>
                   {p.company_code || 'CN'} — RKAP {p.year} ({p.submission_state || 'BUKA'})
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
         </div>
 
@@ -550,7 +551,7 @@ export default function PengaturanPeriodePage() {
               value={searchUnit}
               onChange={(e) => setSearchUnit(e.target.value)}
               placeholder="Cari unit (kode / nama)..."
-              style={{ minHeight: '36px', padding: '4px 10px', fontSize: '13px', width: '220px' }}
+              style={{ minHeight: '34px', height: '34px', padding: '4px 10px', fontSize: '13px', width: '220px' }}
             />
           </div>
         </div>

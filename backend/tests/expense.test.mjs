@@ -352,62 +352,32 @@ describe('Expense Budget Test Suite (Fase 3)', () => {
     });
   });
 
-  describe('4. Snapshot Harga Immutability (BR-03)', () => {
-    it('Harga snapshot tetap saat harga master di item_prices diubah', async () => {
-      const targetItem = testItemIds[0]; // TEST-EXP-001, initial price 10.000
+  describe('4. Sinkronisasi Harga Otomatis (DRAFT/DIKEMBALIKAN) & Immutability (BR-03)', () => {
+    it('Harga dokumen DRAFT otomatis diperbarui saat Akuntansi mengubah harga master via PATCH /api/items/:id/prices', async () => {
+      const targetItem = testItemIds[0]; // TEST-EXP-001, initial price 10.000, qty 2
 
-      // Ubah harga master menjadi Rp 999.000 di item_prices
-      await db.query(
-        'UPDATE item_prices SET price = 999000 WHERE item_id = $1 AND company_id = 1',
-        [targetItem.id]
-      );
+      // Ubah harga master menjadi Rp 999.000 melalui API Master Data
+      const priceUpdateRes = await request(app)
+        .patch(`/api/items/${targetItem.id}/prices`)
+        .set('Cookie', aktDya.cookie)
+        .set('X-CSRF-Token', aktDya.csrfToken)
+        .send({
+          prices: [{ company_code: 'CN', price: 999000 }],
+        });
 
-      // Baca baris biaya di dokumen via API
+      expect(priceUpdateRes.status).toBe(200);
+
+      // Verifikasi price_snapshot otomatis berubah menjadi 999.000 dan amount menjadi 1.998.000
       const linesRes = await request(app)
         .get(`/api/budget-docs/${testDocUnit1Id}/expense-lines?search=${targetItem.code}`)
         .set('Cookie', picRina.cookie);
 
       expect(linesRes.status).toBe(200);
       expect(linesRes.body.data.length).toBe(1);
+      expect(linesRes.body.data[0].price).toBe(999000);
+      expect(linesRes.body.data[0].amount).toBe(1998000);
 
-      const line = linesRes.body.data[0];
-      // Harga snapshot tetap 10.000, jumlah tetap 20.000
-      expect(line.price).toBe(10000);
-      expect(line.amount).toBe(20000);
-
-      // Verifikasi grand total dokumen tetap Rp 6.000.000
-      const docRes = await request(app)
-        .get(`/api/budget-docs/${testDocUnit1Id}`)
-        .set('Cookie', picRina.cookie);
-
-      expect(docRes.status).toBe(200);
-      expect(docRes.body.total_amount).toBe(6000000);
-    });
-
-    it('POST /api/budget-docs/:id/refresh-prices memperbarui price_snapshot dengan harga master terbaru dan menghitung ulang jumlah', async () => {
-      const targetItem = testItemIds[0]; // TEST-EXP-001, harga master sudah 999.000
-
-      // Eksekusi refresh-prices
-      const refreshRes = await request(app)
-        .post(`/api/budget-docs/${testDocUnit1Id}/refresh-prices`)
-        .set('Cookie', picRina.cookie)
-        .set('X-CSRF-Token', picRina.csrfToken);
-
-      expect(refreshRes.status).toBe(200);
-      expect(refreshRes.body.success).toBe(true);
-      expect(refreshRes.body.updated_lines).toBe(1);
-
-      // Verifikasi price_snapshot kini berubah menjadi 999.000 dan amount menjadi 1.998.000
-      const linesRes = await request(app)
-        .get(`/api/budget-docs/${testDocUnit1Id}/expense-lines?search=${targetItem.code}`)
-        .set('Cookie', picRina.cookie);
-
-      expect(linesRes.status).toBe(200);
-      const line = linesRes.body.data[0];
-      expect(line.price).toBe(999000);
-      expect(line.amount).toBe(1998000);
-
-      // Verifikasi total dokumen baru = 6.000.000 - 20.000 + 1.998.000 = 7.978.000
+      // Verifikasi grand total dokumen otomatis menjadi Rp 7.978.000
       const docRes = await request(app)
         .get(`/api/budget-docs/${testDocUnit1Id}`)
         .set('Cookie', picRina.cookie);
@@ -415,22 +385,103 @@ describe('Expense Budget Test Suite (Fase 3)', () => {
       expect(docRes.status).toBe(200);
       expect(docRes.body.total_amount).toBe(7978000);
 
-      // Verifikasi catatan audit log
+      // Verifikasi audit log AUTO_SYNC_DOC_PRICES tercatat
       const auditRes = await db.query(
-        "SELECT * FROM audit_logs WHERE entity = 'budget_docs' AND entity_id = $1 AND action = 'REFRESH_DOC_PRICES' ORDER BY id DESC LIMIT 1",
+        "SELECT * FROM audit_logs WHERE entity = 'budget_docs' AND entity_id = $1 AND action = 'AUTO_SYNC_DOC_PRICES' ORDER BY id DESC LIMIT 1",
         [testDocUnit1Id]
       );
       expect(auditRes.rows.length).toBe(1);
+    });
 
-      // Kembalikan harga master item 0 kembali ke 10.000 dan refresh kembali agar total kembali ke 6.000.000
+    it('Harga dokumen DIKEMBALIKAN otomatis tersinkronisasi dan DRAFT menyembuhkan diri (self-heal) bila DB master berubah langsung', async () => {
+      const targetItem = testItemIds[0];
+
+      // 1. Set status ke DIKEMBALIKAN, lalu ubah harga via API menjadi 50.000
+      await db.query("UPDATE budget_docs SET status = 'DIKEMBALIKAN' WHERE id = $1", [testDocUnit1Id]);
+
+      const returnedUpdateRes = await request(app)
+        .patch(`/api/items/${targetItem.id}/prices`)
+        .set('Cookie', aktDya.cookie)
+        .set('X-CSRF-Token', aktDya.csrfToken)
+        .send({
+          prices: [{ company_code: 'CN', price: 50000 }],
+        });
+      expect(returnedUpdateRes.status).toBe(200);
+
+      const returnedLinesRes = await request(app)
+        .get(`/api/budget-docs/${testDocUnit1Id}/expense-lines?search=${targetItem.code}`)
+        .set('Cookie', picRina.cookie);
+      expect(returnedLinesRes.status).toBe(200);
+      expect(returnedLinesRes.body.data[0].price).toBe(50000);
+      expect(returnedLinesRes.body.data[0].amount).toBe(100000);
+
+      // 2. Kembalikan ke DRAFT lalu ubah item_prices langsung di DB ke 10.000 (simulasi perubahan langsung di DB)
+      await db.query("UPDATE budget_docs SET status = 'DRAFT' WHERE id = $1", [testDocUnit1Id]);
       await db.query(
         'UPDATE item_prices SET price = 10000 WHERE item_id = $1 AND company_id = 1',
         [targetItem.id]
       );
+
+      // Membaca baris & detail dokumen harus otomatis menyembuhkan harga kembali ke 10.000 & total 6.000.000
+      const healedLinesRes = await request(app)
+        .get(`/api/budget-docs/${testDocUnit1Id}/expense-lines?search=${targetItem.code}`)
+        .set('Cookie', picRina.cookie);
+      expect(healedLinesRes.status).toBe(200);
+      expect(healedLinesRes.body.data[0].price).toBe(10000);
+      expect(healedLinesRes.body.data[0].amount).toBe(20000);
+
+      const healedDocRes = await request(app)
+        .get(`/api/budget-docs/${testDocUnit1Id}`)
+        .set('Cookie', picRina.cookie);
+      expect(healedDocRes.status).toBe(200);
+      expect(healedDocRes.body.total_amount).toBe(6000000);
+    });
+
+    it('Dokumen DIAJUKAN dan FINAL tetap immutable (BR-03) saat harga master diubah', async () => {
+      const targetItem = testItemIds[0];
+
+      // 1. Set dokumen ke FINAL lalu ubah harga master via API menjadi 888.000
+      await db.query("UPDATE budget_docs SET status = 'FINAL' WHERE id = $1", [testDocUnit1Id]);
+
+      const finalPriceRes = await request(app)
+        .patch(`/api/items/${targetItem.id}/prices`)
+        .set('Cookie', aktDya.cookie)
+        .set('X-CSRF-Token', aktDya.csrfToken)
+        .send({
+          prices: [{ company_code: 'CN', price: 888000 }],
+        });
+      expect(finalPriceRes.status).toBe(200);
+
+      const finalLinesRes = await request(app)
+        .get(`/api/budget-docs/${testDocUnit1Id}/expense-lines?search=${targetItem.code}`)
+        .set('Cookie', picRina.cookie);
+      expect(finalLinesRes.status).toBe(200);
+      expect(finalLinesRes.body.data[0].price).toBe(10000);
+      expect(finalLinesRes.body.data[0].amount).toBe(20000);
+
+      const finalDocRes = await request(app)
+        .get(`/api/budget-docs/${testDocUnit1Id}`)
+        .set('Cookie', picRina.cookie);
+      expect(finalDocRes.status).toBe(200);
+      expect(finalDocRes.body.total_amount).toBe(6000000);
+
+      // 2. Uji status DIAJUKAN juga tetap immutable
+      await db.query("UPDATE budget_docs SET status = 'DIAJUKAN' WHERE id = $1", [testDocUnit1Id]);
+      const submittedLinesRes = await request(app)
+        .get(`/api/budget-docs/${testDocUnit1Id}/expense-lines?search=${targetItem.code}`)
+        .set('Cookie', picRina.cookie);
+      expect(submittedLinesRes.status).toBe(200);
+      expect(submittedLinesRes.body.data[0].price).toBe(10000);
+
+      // Kembalikan harga master ke 10.000 (saat status masih non-DRAFT) lalu pulihkan status ke DRAFT untuk suite berikutnya
       await request(app)
-        .post(`/api/budget-docs/${testDocUnit1Id}/refresh-prices`)
-        .set('Cookie', picRina.cookie)
-        .set('X-CSRF-Token', picRina.csrfToken);
+        .patch(`/api/items/${targetItem.id}/prices`)
+        .set('Cookie', aktDya.cookie)
+        .set('X-CSRF-Token', aktDya.csrfToken)
+        .send({
+          prices: [{ company_code: 'CN', price: 10000 }],
+        });
+      await db.query("UPDATE budget_docs SET status = 'DRAFT' WHERE id = $1", [testDocUnit1Id]);
     });
 
     it('POST /api/budget-docs/:id/refresh-prices menolak jika user tidak memiliki akses unit atau dokumen bukan DRAFT', async () => {

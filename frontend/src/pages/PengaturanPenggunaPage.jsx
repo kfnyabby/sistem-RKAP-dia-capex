@@ -8,6 +8,7 @@ import userApi from '../api/user.api';
 import { masterApi } from '../api/master.api';
 import { useAuth } from '../auth/AuthContext';
 import ResetPasswordModal from '../components/pengaturan/ResetPasswordModal';
+import SearchableSelect from '../components/common/SearchableSelect';
 
 export default function PengaturanPenggunaPage() {
   const { user: currentUser } = useAuth();
@@ -446,7 +447,7 @@ export default function PengaturanPenggunaPage() {
             {/* Role */}
             <label htmlFor="ur">
               Role
-              <select
+              <SearchableSelect
                 id="ur"
                 value={formData.role}
                 onChange={(e) => setFormData({ ...formData, role: e.target.value })}
@@ -454,7 +455,7 @@ export default function PengaturanPenggunaPage() {
                 <option value="pic">PIC Unit</option>
                 <option value="manager">Manager</option>
                 <option value="akuntansi">Akuntansi</option>
-              </select>
+              </SearchableSelect>
             </label>
 
             {/* Fieldset Unit Ditugaskan */}
@@ -478,17 +479,17 @@ export default function PengaturanPenggunaPage() {
                       onChange={(e) => setUnitSearch(e.target.value)}
                       style={{ minHeight: '34px', padding: '4px 8px', fontSize: '12px', flex: 1 }}
                     />
-                    <select
+                    <SearchableSelect
                       value={unitCompanyFilter}
                       onChange={(e) => setUnitCompanyFilter(e.target.value)}
                       className="chip-select"
-                      style={{ minHeight: '34px', fontSize: '11px' }}
+                      style={{ fontSize: '11px' }}
                       title="Filter Perusahaan Unit"
                     >
                       <option value="ALL">Semua</option>
                       <option value="CN">CN</option>
                       <option value="CNH">CNH</option>
-                    </select>
+                    </SearchableSelect>
                   </div>
 
                   {/* Ringkasan Jumlah Unit Terpilih */}

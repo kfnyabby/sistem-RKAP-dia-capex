@@ -8,6 +8,7 @@ import { masterApi } from '../api/master.api';
 import PageHeader from '../components/common/PageHeader';
 import Chip from '../components/common/Chip';
 import Banner from '../components/common/Banner';
+import SearchableSelect from '../components/common/SearchableSelect';
 
 function formatRupiah(value) {
   if (value === null || value === undefined || isNaN(value)) return '0';
@@ -294,11 +295,11 @@ export default function LaptopPcPage() {
       </div>
 
       {/* 3. Baris Filter & Kontrol Aksi */}
-      <div className="row" style={{ alignItems: 'flex-end', gap: '12px' }}>
+      <div className="row filter-row" style={{ alignItems: 'flex-end', gap: '10px' }}>
         {/* Filter Periode */}
         <label htmlFor="lp-period">
           Periode
-          <select
+          <SearchableSelect
             id="lp-period"
             value={selectedPeriodYear}
             onChange={(e) => setSelectedPeriodYear(e.target.value)}
@@ -308,13 +309,13 @@ export default function LaptopPcPage() {
                 {p.name || `RKAP ${p.year}`}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
 
         {/* Filter Unit */}
         <label htmlFor="lu">
           Unit
-          <select
+          <SearchableSelect
             id="lu"
             value={selectedUnitId}
             onChange={(e) => setSelectedUnitId(e.target.value)}
@@ -328,13 +329,13 @@ export default function LaptopPcPage() {
                 </option>
               );
             })}
-          </select>
+          </SearchableSelect>
         </label>
 
         {/* Filter Prioritas */}
         <label htmlFor="lp">
           Prioritas
-          <select
+          <SearchableSelect
             id="lp"
             value={selectedPriorityId}
             onChange={(e) => setSelectedPriorityId(e.target.value)}
@@ -345,7 +346,7 @@ export default function LaptopPcPage() {
                 {p.name}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </label>
 
         {/* Tombol Aksi Kanan */}

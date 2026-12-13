@@ -5,6 +5,7 @@ const coaRepository = require('../repositories/coa.repository');
 const investmentCategoryRepository = require('../repositories/investmentCategory.repository');
 const importLogRepository = require('../repositories/importLog.repository');
 const auditService = require('./audit.service');
+const expenseBudgetService = require('./expenseBudget.service');
 
 const normalizeHeader = (h) =>
   String(h || '')
@@ -297,6 +298,8 @@ const importItems = async (fileBuffer, filename = 'Master_Barang.xlsx', options 
     try {
       await client.query('BEGIN');
 
+      const changedItemIdsByCompany = new Map();
+
       for (const row of parsedRows) {
         const savedItem = await itemRepository.upsertItem(
           {
@@ -341,8 +344,24 @@ const importItems = async (fileBuffer, filename = 'Master_Barang.xlsx', options 
               actorId,
               client
             );
+            if (row.price > 0) {
+              if (!changedItemIdsByCompany.has(change.company_id)) {
+                changedItemIdsByCompany.set(change.company_id, new Set());
+              }
+              changedItemIdsByCompany.get(change.company_id).add(savedItem.id);
+            }
           }
         }
+      }
+
+      // Sinkronkan otomatis harga ke dokumen DRAFT / DIKEMBALIKAN yang menggunakan barang terkait
+      for (const [companyId, itemIdSet] of changedItemIdsByCompany.entries()) {
+        await expenseBudgetService.syncDraftDocsForItems(
+          companyId,
+          Array.from(itemIdSet),
+          actorId,
+          client
+        );
       }
 
       // Catat ke log import

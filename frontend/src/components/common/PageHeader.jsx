@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import api from '../../api/axios';
 import HeaderNotificationBell from '../layout/HeaderNotificationBell';
+import SearchableSelect from './SearchableSelect';
 
 export default function PageHeader({
   title,
@@ -146,7 +147,7 @@ export default function PageHeader({
 
       <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
         {/* Pemilih Entitas Perusahaan Sah */}
-        <select
+        <SearchableSelect
           value={activeCompany}
           onChange={(e) => handleCompanySelect(e.target.value)}
           className="chip-select"
@@ -157,10 +158,10 @@ export default function PageHeader({
               {c.name || c.code}
             </option>
           ))}
-        </select>
+        </SearchableSelect>
 
         {/* Pemilih Periode Sah */}
-        <select
+        <SearchableSelect
           value={activePeriod}
           onChange={(e) => handlePeriodSelect(e.target.value)}
           className="chip-select"
@@ -171,7 +172,7 @@ export default function PageHeader({
               {p.name || `RKAP ${p.year}`}
             </option>
           ))}
-        </select>
+        </SearchableSelect>
 
         {/* Chip status ringkas sesuai mockup */}
         <span className="chip nt">

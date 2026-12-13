@@ -8,6 +8,7 @@ import PageHeader from '../components/common/PageHeader';
 import Chip from '../components/common/Chip';
 import CoaDetailModal from '../components/laporan/CoaDetailModal';
 import PendingCoaAlertBanner from '../components/laporan/PendingCoaAlertBanner';
+import SearchableSelect from '../components/common/SearchableSelect';
 
 function formatRupiah(val) {
   if (val === null || val === undefined || isNaN(val)) return '—';
@@ -308,10 +309,10 @@ export default function LaporanPerCoaPage() {
 
       {/* Baris Filter */}
       <div className="card" style={{ padding: '12px 16px', marginBottom: 16 }}>
-        <div className="row">
+        <div className="row filter-row">
           <label htmlFor="fy" style={{ minWidth: 110 }}>
             Periode
-            <select
+            <SearchableSelect
               id="fy"
               value={activeYear}
               onChange={(e) => setSelectedYear(e.target.value)}
@@ -321,12 +322,12 @@ export default function LaporanPerCoaPage() {
                   TH {y}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
 
           <label htmlFor="fp" style={{ minWidth: 140 }}>
             Perusahaan
-            <select
+            <SearchableSelect
               id="fp"
               value={companyFilter}
               onChange={(e) => {
@@ -337,12 +338,12 @@ export default function LaporanPerCoaPage() {
               <option value="ALL">CN dan CNH</option>
               <option value="CN">CN</option>
               <option value="CNH">CNH</option>
-            </select>
+            </SearchableSelect>
           </label>
 
           <label htmlFor="fg" style={{ minWidth: 180 }}>
             Kelompok COA
-            <select
+            <SearchableSelect
               id="fg"
               value={groupFilter}
               onChange={(e) => setGroupFilter(e.target.value)}
@@ -353,12 +354,12 @@ export default function LaporanPerCoaPage() {
                   {g.code} {g.name}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
 
           <label htmlFor="fu" style={{ minWidth: 180, flex: 1 }}>
             Unit
-            <select
+            <SearchableSelect
               id="fu"
               value={unitFilter}
               onChange={(e) => setUnitFilter(e.target.value)}
@@ -369,7 +370,7 @@ export default function LaporanPerCoaPage() {
                   [{u.code || '—'}] {u.name}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
 
           <label htmlFor="fq" style={{ minWidth: 170 }}>
@@ -393,7 +394,6 @@ export default function LaporanPerCoaPage() {
                 ? 'Tidak dapat mengekspor karena masih ada COA yang belum ditentukan'
                 : undefined
             }
-            style={{ minHeight: '44px' }}
           >
             {isExporting ? 'Mengekspor...' : 'Export Excel'}
           </button>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import RupiahInput from '../common/RupiahInput';
 import masterApi from '../../api/master.api';
+import SearchableSelect from '../common/SearchableSelect';
 
 export default function ItemFormModal({ isOpen, onClose, item, coaList = [], groupList = [], onSuccess, onDelete }) {
   const [formData, setFormData] = useState({
@@ -203,7 +204,7 @@ export default function ItemFormModal({ isOpen, onClose, item, coaList = [], gro
 
             <label>
               COA Biaya (Bagan Akun Pengeluaran)
-              <select
+              <SearchableSelect
                 value={formData.coa_id}
                 onChange={(e) => setFormData({ ...formData, coa_id: e.target.value })}
               >
@@ -213,12 +214,12 @@ export default function ItemFormModal({ isOpen, onClose, item, coaList = [], gro
                     {c.code} - {c.name}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
 
             <label>
               COA Persediaan (Opsional)
-              <select
+              <SearchableSelect
                 value={formData.inventory_coa_id}
                 onChange={(e) => setFormData({ ...formData, inventory_coa_id: e.target.value })}
               >
@@ -228,7 +229,7 @@ export default function ItemFormModal({ isOpen, onClose, item, coaList = [], gro
                     {c.code} - {c.name}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
 
             {!item?.id && (

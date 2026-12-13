@@ -7,6 +7,7 @@ import masterApi from '../api/master.api';
 import PageHeader from '../components/common/PageHeader';
 import Chip from '../components/common/Chip';
 import PendingCoaAlertBanner from '../components/laporan/PendingCoaAlertBanner';
+import SearchableSelect from '../components/common/SearchableSelect';
 
 function formatRupiah(val) {
   if (val === null || val === undefined || isNaN(val)) return '—';
@@ -184,10 +185,10 @@ export default function LaporanRekapPage() {
 
       {/* Baris Filter Mockup */}
       <div className="card" style={{ padding: '12px 16px', marginBottom: 16 }}>
-        <div className="row">
+        <div className="row filter-row">
           <label htmlFor="fy" style={{ minWidth: 120 }}>
             Periode
-            <select
+            <SearchableSelect
               id="fy"
               value={activeYear}
               onChange={(e) => setSelectedYear(e.target.value)}
@@ -197,12 +198,12 @@ export default function LaporanRekapPage() {
                   TH {p.year}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
 
           <label htmlFor="fp" style={{ minWidth: 150 }}>
             Perusahaan
-            <select
+            <SearchableSelect
               id="fp"
               value={companyFilter}
               onChange={(e) => {
@@ -213,12 +214,12 @@ export default function LaporanRekapPage() {
               <option value="ALL">CN dan CNH</option>
               <option value="CN">CN</option>
               <option value="CNH">CNH</option>
-            </select>
+            </SearchableSelect>
           </label>
 
           <label htmlFor="fj" style={{ minWidth: 170 }}>
             Jenis
-            <select
+            <SearchableSelect
               id="fj"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
@@ -226,12 +227,12 @@ export default function LaporanRekapPage() {
               <option value="ALL">Biaya dan Investasi</option>
               <option value="BIAYA">Biaya</option>
               <option value="INVESTASI">Investasi</option>
-            </select>
+            </SearchableSelect>
           </label>
 
           <label htmlFor="fu" style={{ flex: 1, minWidth: 200 }}>
             Unit
-            <select
+            <SearchableSelect
               id="fu"
               value={unitFilter}
               onChange={(e) => setUnitFilter(e.target.value)}
@@ -242,19 +243,19 @@ export default function LaporanRekapPage() {
                   [{u.code}] {u.name}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
 
           <label htmlFor="fd" style={{ minWidth: 190 }}>
             Dasar angka
-            <select
+            <SearchableSelect
               id="fd"
               value={basis}
               onChange={(e) => setBasis(e.target.value)}
             >
               <option value="net">Setelah pemangkasan (net)</option>
               <option value="submitted">Sebelum pemangkasan (diajukan)</option>
-            </select>
+            </SearchableSelect>
           </label>
 
           <button
@@ -267,7 +268,6 @@ export default function LaporanRekapPage() {
                 ? 'Tidak dapat mengekspor karena masih ada COA yang belum ditentukan'
                 : undefined
             }
-            style={{ minHeight: '44px' }}
           >
             {isExporting ? 'Mengekspor...' : 'Export Excel'}
           </button>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import masterApi from '../../api/master.api';
+import SearchableSelect from '../common/SearchableSelect';
 
 export default function CoaFormModal({ isOpen, onClose, coa, groupList = [], onSuccess, onDelete }) {
   const [formData, setFormData] = useState({
@@ -139,18 +140,18 @@ export default function CoaFormModal({ isOpen, onClose, coa, groupList = [], onS
 
             <label>
               Kategori Akun
-              <select
+              <SearchableSelect
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
               >
                 <option value="biaya">Biaya (Operasional &amp; Pemeliharaan)</option>
                 <option value="investasi">Investasi (Aset Tetap)</option>
-              </select>
+              </SearchableSelect>
             </label>
 
             <label>
               Kelompok Akun (Jenis COA)
-              <select
+              <SearchableSelect
                 value={formData.group_id}
                 onChange={(e) => setFormData({ ...formData, group_id: e.target.value })}
               >
@@ -160,7 +161,7 @@ export default function CoaFormModal({ isOpen, onClose, coa, groupList = [], onS
                     {g.code} - {g.name}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
 
             <div style={{ display: 'flex', gap: '8px', marginTop: '8px', alignItems: 'center' }}>

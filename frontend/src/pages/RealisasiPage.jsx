@@ -4,6 +4,7 @@ import realizationApi from '../api/realization.api';
 import masterApi from '../api/master.api';
 import PageHeader from '../components/common/PageHeader';
 import Chip from '../components/common/Chip';
+import SearchableSelect from '../components/common/SearchableSelect';
 
 function formatNumber(val) {
   if (val === null || val === undefined || isNaN(val)) return '0';
@@ -334,7 +335,7 @@ export default function RealisasiPage() {
           <div className="row">
             <label htmlFor="co" style={{ minWidth: 140 }}>
               Perusahaan
-              <select
+              <SearchableSelect
                 id="co"
                 value={companyCode}
                 onChange={(e) => setCompanyCode(e.target.value)}
@@ -342,7 +343,7 @@ export default function RealisasiPage() {
               >
                 <option value="CN">CN</option>
                 <option value="CNH">CNH</option>
-              </select>
+              </SearchableSelect>
             </label>
 
             <label htmlFor="fx" style={{ flex: 1, minWidth: 260 }}>
@@ -358,7 +359,7 @@ export default function RealisasiPage() {
 
             <label htmlFor="md" style={{ minWidth: 280 }}>
               Bila bulan pada file sudah pernah diunggah
-              <select
+              <SearchableSelect
                 id="md"
                 value={mode}
                 onChange={(e) => setMode(e.target.value)}
@@ -366,14 +367,13 @@ export default function RealisasiPage() {
               >
                 <option value="replace_month">Ganti data bulan yang sama (disarankan)</option>
                 <option value="append">Tambahkan saja; lewati baris transaksi yang sama</option>
-              </select>
+              </SearchableSelect>
             </label>
 
             <button
               type="submit"
               className="btn b2"
               disabled={!selectedFile || isUploading}
-              style={{ minHeight: '44px' }}
             >
               {isUploading ? 'Mengunggah...' : 'Unggah dan pratinjau'}
             </button>
@@ -498,7 +498,7 @@ export default function RealisasiPage() {
                       </td>
                       <td>
                         <label htmlFor={`unit-map-${i}`} style={{ gap: 0, width: '100%' }}>
-                          <select
+                          <SearchableSelect
                             id={`unit-map-${i}`}
                             aria-label={`Petakan ${u.raw_unit}`}
                             value={mappingSelections[u.raw_unit] || ''}
@@ -516,7 +516,7 @@ export default function RealisasiPage() {
                                 [{unit.code}] {unit.name}
                               </option>
                             ))}
-                          </select>
+                          </SearchableSelect>
                         </label>
                       </td>
                       <td style={{ textAlign: 'center' }}>

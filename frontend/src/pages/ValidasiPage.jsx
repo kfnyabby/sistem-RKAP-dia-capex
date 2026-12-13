@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import PageHeader from '../components/common/PageHeader';
 import Chip from '../components/common/Chip';
 import DocDetailModal from '../components/proses/DocDetailModal';
+import SearchableSelect from '../components/common/SearchableSelect';
 
 function formatRupiah(val) {
   if (val === null || val === undefined || isNaN(val)) return '0';
@@ -319,10 +320,10 @@ export default function ValidasiPage() {
 
       {/* Filter Bar */}
       <div className="card" style={{ padding: '12px 16px', marginBottom: 16 }}>
-        <div className="row" style={{ alignItems: 'flex-end' }}>
+        <div className="row filter-row" style={{ alignItems: 'flex-end' }}>
           <label style={{ minWidth: 180 }}>
             Periode RKAP
-            <select
+            <SearchableSelect
               value={currentPeriodId}
               onChange={(e) => {
                 setSelectedPeriodId(e.target.value);
@@ -335,24 +336,24 @@ export default function ValidasiPage() {
                   {p.company_code ? `${p.company_code} — ` : ''}Tahun {p.year} ({p.status})
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </label>
 
           <label style={{ minWidth: 140 }}>
             Jenis Dokumen
-            <select
+            <SearchableSelect
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
             >
               <option value="">Semua Jenis</option>
               <option value="BIAYA">Biaya</option>
               <option value="INVESTASI">Investasi</option>
-            </select>
+            </SearchableSelect>
           </label>
 
           <label style={{ minWidth: 150 }}>
             Status Dokumen
-            <select
+            <SearchableSelect
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
@@ -361,7 +362,7 @@ export default function ValidasiPage() {
               <option value="FINAL">Final (Terkunci)</option>
               <option value="DIKEMBALIKAN">Dikembalikan</option>
               <option value="ALL">Semua Status</option>
-            </select>
+            </SearchableSelect>
           </label>
 
           <label style={{ flex: 1, minWidth: 180 }}>
@@ -380,7 +381,6 @@ export default function ValidasiPage() {
               className="btn"
               disabled={selectedBulkDocIds.length === 0 || bulkFinalizeMutation.isPending}
               onClick={handleBulkFinalize}
-              style={{ minHeight: '44px' }}
             >
               {bulkFinalizeMutation.isPending
                 ? 'Memfinalisasi...'
@@ -576,7 +576,7 @@ export default function ValidasiPage() {
                 type="button"
                 className="btn b2"
                 onClick={() => setReviewModalDoc(activeDoc)}
-                style={{ width: '100%', marginBottom: 12, minHeight: '38px', fontSize: 13 }}
+                style={{ width: '100%', marginBottom: 12 }}
               >
                 🔍 Buka Rincian Lengkap & Komentar
               </button>

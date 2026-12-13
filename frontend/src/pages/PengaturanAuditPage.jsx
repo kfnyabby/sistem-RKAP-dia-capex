@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import PageHeader from '../components/common/PageHeader';
 import Chip from '../components/common/Chip';
 import PengaturanSubNav from '../components/pengaturan/PengaturanSubNav';
+import SearchableSelect from '../components/common/SearchableSelect';
 import auditApi from '../api/audit.api';
 import userApi from '../api/user.api';
 
@@ -249,10 +250,10 @@ export default function PengaturanAuditPage() {
 
       {/* Baris Filter Mockup (.row) */}
       <div className="card" style={{ padding: '12px 16px', marginBottom: 16 }}>
-        <div className="row">
+        <div className="row filter-row">
           <label htmlFor="ae" style={{ minWidth: 160 }}>
             Entitas
-            <select
+            <SearchableSelect
               id="ae"
               value={entityFilter}
               onChange={(e) => {
@@ -268,7 +269,7 @@ export default function PengaturanAuditPage() {
               <option value="units">Unit</option>
               <option value="items">Master barang</option>
               <option value="settings">Pengaturan sistem</option>
-            </select>
+            </SearchableSelect>
           </label>
 
           <label htmlFor="ap" style={{ flex: 1, minWidth: 180 }}>
@@ -327,7 +328,6 @@ export default function PengaturanAuditPage() {
                 setEndDate('');
                 setPage(1);
               }}
-              style={{ minHeight: '44px' }}
             >
               Reset Filter
             </button>
@@ -406,20 +406,20 @@ export default function PengaturanAuditPage() {
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <label htmlFor="limit-sel" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, margin: 0 }}>
               <span>Baris:</span>
-              <select
+              <SearchableSelect
                 id="limit-sel"
                 value={limit}
                 onChange={(e) => {
                   setLimit(Number(e.target.value));
                   setPage(1);
                 }}
-                style={{ minHeight: '34px', padding: '4px 8px' }}
+                style={{ width: '76px' }}
               >
                 <option value={10}>10</option>
                 <option value={20}>20</option>
                 <option value={50}>50</option>
                 <option value={100}>100</option>
-              </select>
+              </SearchableSelect>
             </label>
 
             <button
