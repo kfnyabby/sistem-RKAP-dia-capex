@@ -491,6 +491,10 @@ describe('Realization Logistics Usage Test Suite', () => {
       expect(itemRow).toBeDefined();
       expect(Number(itemRow.total_qty)).toBe(8);
       expect(Number(itemRow.total_realization)).toBe(100000);
+      expect(Number(itemRow.master_price)).toBe(12500);
+      expect(Number(itemRow.coa_id)).toBe(testCoaId);
+      expect(itemRow.coa_code).toBe(testCoaCode);
+      expect(itemRow.is_active).toBe(true);
 
       const coaRes = await request(app)
         .get(`/api/realizations?group_by=coa&coa_id=${testCoaId}&start_month=2026-03&end_month=2026-03`)

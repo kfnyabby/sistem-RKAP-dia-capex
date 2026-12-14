@@ -370,14 +370,32 @@ const getRealizationsAggregation = async (
       COALESCE(it.code, jl.raw_item_code) AS item_code,
       COALESCE(it.name, jl.raw_item_name) AS item_name,
       it.uom AS uom,
+      COALESCE(it.is_active, false) AS is_active,
+      COALESCE(ic.id, c.id) AS coa_id,
+      COALESCE(ic.code, c.code, jl.raw_coa_code) AS coa_code,
+      COALESCE(ic.name, c.name, jl.raw_coa_name) AS coa_name,
+      COALESCE(ic.group_id, c.group_id) AS group_id,
+      COALESCE(icg.name, cg.name, 'Lainnya') AS group_name,
+      COALESCE(MAX(ip.price), 0)::bigint AS master_price,
       SUM(jl.debit)::bigint AS total_debit,
       SUM(jl.credit)::bigint AS total_credit,
       SUM(${realizationCaseExpr})::bigint AS total_realization,
       COALESCE(SUM(jl.qty), 0)::float8 AS total_qty,
       COUNT(jl.id)::int AS line_count
     `;
-    groupByCols = 'it.id, COALESCE(it.code, jl.raw_item_code), COALESCE(it.name, jl.raw_item_name), it.uom';
-    orderByCols = 'item_name ASC NULLS LAST';
+    groupByCols = `
+      it.id,
+      COALESCE(it.code, jl.raw_item_code),
+      COALESCE(it.name, jl.raw_item_name),
+      it.uom,
+      COALESCE(it.is_active, false),
+      COALESCE(ic.id, c.id),
+      COALESCE(ic.code, c.code, jl.raw_coa_code),
+      COALESCE(ic.name, c.name, jl.raw_coa_name),
+      COALESCE(ic.group_id, c.group_id),
+      COALESCE(icg.name, cg.name, 'Lainnya')
+    `;
+    orderByCols = 'coa_code ASC NULLS LAST, item_name ASC NULLS LAST';
   } else {
     // Detail breakdown COA + Unit + Bulan
     selectCols = `
@@ -398,6 +416,16 @@ const getRealizationsAggregation = async (
     orderByCols = 'month ASC, coa_code ASC NULLS LAST, u.code ASC NULLS LAST';
   }
 
+  const itemExtraJoins =
+    groupBy === 'item'
+      ? `
+    LEFT JOIN coa_groups cg ON c.group_id = cg.id
+    LEFT JOIN coas ic ON it.coa_id = ic.id
+    LEFT JOIN coa_groups icg ON ic.group_id = icg.id
+    LEFT JOIN item_prices ip ON ip.item_id = it.id AND ip.company_id = b.company_id
+      `
+      : '';
+
   const sql = `
     SELECT ${selectCols}
     FROM journal_lines jl
@@ -406,6 +434,7 @@ const getRealizationsAggregation = async (
     LEFT JOIN coas c ON jl.coa_id = c.id
     LEFT JOIN units u ON jl.unit_id = u.id
     LEFT JOIN items it ON jl.item_id = it.id
+    ${itemExtraJoins}
     WHERE ${whereClause}
     GROUP BY ${groupByCols}
     ORDER BY ${orderByCols};

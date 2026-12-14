@@ -331,6 +331,42 @@ export default function RealisasiPage() {
       {/* 1. Formulir Unggah File Pemakaian Logistik */}
       <div className="card" style={{ marginTop: 12 }}>
         <h2>File pemakaian logistik (xlsx)</h2>
+
+        {/* Keterangan Aturan Format & Kolom Import */}
+        <div
+          style={{
+            marginBottom: 14,
+            padding: '10px 14px',
+            background: '#FAF7F2',
+            border: '1px solid #E6E0D6',
+            borderRadius: 6,
+            fontSize: 12.5,
+            color: '#3A3F63',
+            lineHeight: 1.55,
+          }}
+        >
+          <div style={{ fontWeight: 600, color: '#1F2233', marginBottom: 4 }}>
+            Aturan Format &amp; Kolom Berkas Import (.xlsx, maks. 150 MB):
+          </div>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            <li>
+              <b>5 Kolom Wajib</b> (harus ada di baris header):{' '}
+              <code>Tanggal Pemakaian</code>, <code>Nama Unit</code>, <code>ID Barang</code>,{' '}
+              <code>Nama Barang</code>, dan <code>Input Pemakaian</code>.
+            </li>
+            <li>
+              <b>Kolom Opsional</b> (otomatis dibaca bila tersedia):{' '}
+              <code>Status Transaksi</code> (hanya baris berstatus <b>Terproses</b> dengan pemakaian &gt; 0 yang dihitung; <i>Draft</i>/<i>Pengajuan</i> dilewati),{' '}
+              <code>Total Harga</code> / <code>Harga Beli</code> (bila tidak ada, Rupiah dihitung dari <i>Input Pemakaian × Harga Master</i>),{' '}
+              <code>Nama Gudang</code> (cadangan bila <code>Nama Unit</code> kosong), dan{' '}
+              <code>ID Pemakaian</code> (deteksi duplikat pada mode <i>Tambahkan saja</i>).
+            </li>
+            <li>
+              <b>Pemetaan Otomatis:</b> Akun COA diturunkan otomatis dari Master Barang berdasarkan <code>ID Barang</code> / <code>Nama Barang</code>, dan satu berkas boleh memuat satu maupun beberapa bulan sekaligus.
+            </li>
+          </ul>
+        </div>
+
         <form onSubmit={handleUploadSubmit}>
           <div className="row">
             <label htmlFor="co" style={{ minWidth: 140 }}>

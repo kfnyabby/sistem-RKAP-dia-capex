@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useMemo, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
@@ -51,7 +51,7 @@ export default function EntryBiayaPage() {
   const [selectedGroupId, setSelectedGroupId] = useState('');
   const [selectedCoaId, setSelectedCoaId] = useState('');
   const [startMonth, setStartMonth] = useState('01');
-  const [endMonth, setEndMonth] = useState('10');
+  const [endMonth, setEndMonth] = useState('12');
 
   // State Modal
   const [isAddMasterOpen, setIsAddMasterOpen] = useState(false);
@@ -210,7 +210,7 @@ export default function EntryBiayaPage() {
     queryKey: ['expenseLines', docId, search, selectedGroupId, selectedCoaId],
     queryFn: async () => {
       if (!docId) return { data: [], meta: {} };
-      const params = {};
+      const params = { per_page: 1000 };
       if (search.trim()) params.search = search.trim();
       if (selectedGroupId) params.group_id = selectedGroupId;
       if (selectedCoaId) params.coa_id = selectedCoaId;
@@ -219,24 +219,9 @@ export default function EntryBiayaPage() {
     enabled: !!docId,
   });
 
-  const lines = useMemo(() => {
+  const savedLines = useMemo(() => {
     return expenseLinesData?.data || [];
   }, [expenseLinesData]);
-
-  // Sinkronisasi state lokal Qty dari data server
-  useEffect(() => {
-    if (lines.length > 0) {
-      setLineQtys((prev) => {
-        const next = { ...prev };
-        lines.forEach((l) => {
-          if (next[l.id] === undefined) {
-            next[l.id] = l.qty;
-          }
-        });
-        return next;
-      });
-    }
-  }, [lines]);
 
   const comparisonYear = useMemo(() => {
     const baseYear = Number(selectedPeriod?.year || selectedPeriodYear || 2027);
@@ -244,7 +229,7 @@ export default function EntryBiayaPage() {
   }, [selectedPeriod?.year, selectedPeriodYear]);
 
   // 9. Ambil Data Realisasi Pemakaian Logistik Tahun Kemarin per Barang (GET /api/realizations)
-  const { data: realizationsData } = useQuery({
+  const { data: realizationsData, isLoading: isLoadingRealizations } = useQuery({
     queryKey: [
       'realizationsItem',
       effectiveUnitId,
@@ -271,7 +256,7 @@ export default function EntryBiayaPage() {
     if (Array.isArray(realizationsData)) {
       realizationsData.forEach((r) => {
         if (r.item_id) {
-          map.set(r.item_id, {
+          map.set(Number(r.item_id), {
             qty: Number(r.total_qty ?? 0),
             amount: Number(r.total_realization ?? 0),
             lineCount: Number(r.line_count ?? 0),
@@ -282,25 +267,94 @@ export default function EntryBiayaPage() {
     return map;
   }, [realizationsData]);
 
+  // Gabungkan baris tersimpan (expense_lines) dengan barang realisasi tahun lalu (otomatis muncul saat DRAFT/DIKEMBALIKAN)
+  const lines = useMemo(() => {
+    if (isReadOnly || !Array.isArray(realizationsData) || realizationsData.length === 0) {
+      return savedLines;
+    }
+
+    const savedItemIds = new Set(savedLines.map((l) => Number(l.item_id)));
+    const q = search.trim().toLowerCase();
+
+    const virtualRealizationLines = [];
+    for (const r of realizationsData) {
+      const itemId = Number(r.item_id);
+      if (!itemId || savedItemIds.has(itemId)) continue;
+      if (r.is_active === false || !r.coa_id) continue;
+
+      if (q) {
+        const nameMatch = String(r.item_name || '').toLowerCase().includes(q);
+        const codeMatch = String(r.item_code || '').toLowerCase().includes(q);
+        if (!nameMatch && !codeMatch) continue;
+      }
+      if (selectedGroupId && String(r.group_id || '') !== String(selectedGroupId)) {
+        continue;
+      }
+      if (selectedCoaId && String(r.coa_id || '') !== String(selectedCoaId)) {
+        continue;
+      }
+
+      virtualRealizationLines.push({
+        id: null,
+        item_id: itemId,
+        item_code: r.item_code || '',
+        item_name: r.item_name || '',
+        uom: r.uom || '',
+        coa_id: Number(r.coa_id),
+        coa_code: r.coa_code || '',
+        coa_name: r.coa_name || '',
+        group_id: r.group_id ? Number(r.group_id) : null,
+        group_name: r.group_name || 'Biaya Operasional',
+        price: Number(r.master_price || 0),
+        qty: 0,
+        amount: 0,
+        approved_amount: null,
+        version: undefined,
+        isVirtualRealization: true,
+      });
+    }
+
+    if (virtualRealizationLines.length === 0) {
+      return savedLines;
+    }
+
+    return [...savedLines, ...virtualRealizationLines].sort((a, b) => {
+      const coaCmp = String(a.coa_code || '').localeCompare(String(b.coa_code || ''), 'id', {
+        numeric: true,
+      });
+      if (coaCmp !== 0) return coaCmp;
+      return String(a.item_name || '').localeCompare(String(b.item_name || ''), 'id');
+    });
+  }, [savedLines, realizationsData, isReadOnly, search, selectedGroupId, selectedCoaId]);
+
   // 10. Mutasi Simpan Baris Biaya (Simpan Otomatis & Optimistic Locking)
   const saveLinesMutation = useMutation({
     mutationFn: async ({ lineId, itemId, qty, version }) => {
-      return await budgetApi.saveExpenseLines(docId, [
-        {
-          id: lineId,
-          item_id: itemId,
-          qty: parseInt(qty, 10) || 0,
-          version,
-        },
-      ]);
+      const linePayload = {
+        item_id: itemId,
+        qty: parseInt(qty, 10) || 0,
+      };
+      if (lineId) {
+        linePayload.id = lineId;
+        linePayload.version = version;
+      }
+      return await budgetApi.saveExpenseLines(docId, [linePayload]);
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       setSaveStatus('saved');
       setConflictError(null);
       const d = new Date();
       setSavedTime(
         `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
       );
+      if (variables?.rowKey) {
+        setLineQtys((prev) => {
+          if (prev[variables.rowKey] !== variables.rawQty) return prev;
+          const next = { ...prev };
+          delete next[variables.rowKey];
+          return next;
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ['expenseLines', docId] });
       queryClient.invalidateQueries({ queryKey: ['budgetDocActive'] });
     },
@@ -323,35 +377,52 @@ export default function EntryBiayaPage() {
     },
   });
 
-  // Debounced Auto-Save Handler
+  // Debounced Auto-Save Handler (mendukung baris tersimpan maupun baris realisasi otomatis)
   const handleQtyChange = useCallback(
     (line, newQtyVal) => {
-      const lineId = line.id;
-      setLineQtys((prev) => ({ ...prev, [lineId]: newQtyVal }));
-      setSaveStatus('saving');
+      const rowKey = `${docId}:${line.item_id}`;
+      const parsedQty = Math.max(0, parseInt(newQtyVal, 10) || 0);
+      setLineQtys((prev) => ({ ...prev, [rowKey]: newQtyVal }));
 
-      if (debounceTimers.current[lineId]) {
-        clearTimeout(debounceTimers.current[lineId]);
+      if (debounceTimers.current[rowKey]) {
+        clearTimeout(debounceTimers.current[rowKey]);
       }
 
-      debounceTimers.current[lineId] = setTimeout(() => {
+      // Baris realisasi virtual yang tetap 0 tidak perlu disimpan ke expense_lines
+      if (!line.id && parsedQty <= 0) {
+        setSaveStatus('saved');
+        return;
+      }
+
+      setSaveStatus('saving');
+      debounceTimers.current[rowKey] = setTimeout(() => {
         saveLinesMutation.mutate({
-          lineId: line.id,
+          rowKey,
+          rawQty: newQtyVal,
+          lineId: line.id || undefined,
           itemId: line.item_id,
-          qty: newQtyVal,
-          version: line.version,
+          qty: parsedQty,
+          version: line.id ? line.version : undefined,
         });
       }, 600);
     },
-    [saveLinesMutation]
+    [docId, saveLinesMutation]
   );
 
   // 11. Mutasi Hapus Baris Biaya
   const deleteLineMutation = useMutation({
-    mutationFn: async (lineId) => {
+    mutationFn: async ({ lineId }) => {
       return await budgetApi.deleteExpenseLine(lineId);
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
+      if (variables?.itemId) {
+        const rowKey = `${docId}:${variables.itemId}`;
+        setLineQtys((prev) => {
+          const next = { ...prev };
+          delete next[rowKey];
+          return next;
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ['expenseLines', docId] });
       queryClient.invalidateQueries({ queryKey: ['budgetDocActive'] });
     },
@@ -394,8 +465,8 @@ export default function EntryBiayaPage() {
   });
 
   const handleSubmitToManager = () => {
-    if (lines.length === 0) {
-      alert('Dokumen belum memiliki rincian baris anggaran biaya.');
+    if (savedLines.length === 0) {
+      alert('Belum ada barang yang diisi Qty-nya pada dokumen anggaran biaya ini.');
       return;
     }
     if (
@@ -412,26 +483,28 @@ export default function EntryBiayaPage() {
   const startMonthLabel =
     MONTHS.find((m) => m.value === startMonth)?.label?.substring(0, 3) || 'Jan';
   const endMonthLabel =
-    MONTHS.find((m) => m.value === endMonth)?.label?.substring(0, 3) || 'Okt';
+    MONTHS.find((m) => m.value === endMonth)?.label?.substring(0, 3) || 'Des';
 
   // Kalkulasi Total per Unit & per COA
   const totalDocAmount = useMemo(() => {
     return lines.reduce((sum, l) => {
-      const q = lineQtys[l.id] !== undefined ? parseInt(lineQtys[l.id], 10) || 0 : l.qty;
-      return sum + l.price * q;
+      const rowKey = `${docId}:${l.item_id}`;
+      const q = lineQtys[rowKey] !== undefined ? parseInt(lineQtys[rowKey], 10) || 0 : l.qty;
+      return sum + (l.price || 0) * q;
     }, 0);
-  }, [lines, lineQtys]);
+  }, [lines, lineQtys, docId]);
 
   const totalCutAmount = useMemo(() => {
     return lines.reduce((sum, l) => {
       if (l.approved_amount !== null && l.approved_amount !== undefined) {
-        const q = lineQtys[l.id] !== undefined ? parseInt(lineQtys[l.id], 10) || 0 : l.qty;
+        const rowKey = `${docId}:${l.item_id}`;
+        const q = lineQtys[rowKey] !== undefined ? parseInt(lineQtys[rowKey], 10) || 0 : l.qty;
         const sub = (l.price || 0) * q;
         return sum + Math.max(0, sub - Number(l.approved_amount));
       }
       return sum;
     }, 0);
-  }, [lines, lineQtys]);
+  }, [lines, lineQtys, docId]);
 
   const totalEffectiveAmount = totalDocAmount - totalCutAmount;
 
@@ -719,6 +792,12 @@ export default function EntryBiayaPage() {
           </h2>
           <p style={{ color: '#5E6070', fontSize: '13px', margin: '0 0 16px' }}>
             Dokumen anggaran biaya untuk unit ini pada periode {selectedPeriodYear} belum dibuat.
+            {Array.isArray(realizationsData) && realizationsData.length > 0 && (
+              <>
+                <br />
+                Tersedia <b>{realizationsData.length} barang</b> dari realisasi pemakaian {comparisonYear} untuk unit ini yang akan otomatis muncul setelah draft dibuat.
+              </>
+            )}
           </p>
           {isSubmissionOpen && (
             <button
@@ -751,7 +830,7 @@ export default function EntryBiayaPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoadingLines ? (
+              {isLoadingLines || (!isReadOnly && isLoadingRealizations && savedLines.length === 0) ? (
                 <tr>
                   <td colSpan={isReadOnly ? 8 : 9} style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}>
                     Memuat rincian anggaran biaya...
@@ -766,20 +845,27 @@ export default function EntryBiayaPage() {
                 </tr>
               ) : (
                 lines.map((line, idx) => {
+                  const rowKey = `${docId}:${line.item_id}`;
                   const qtyVal =
-                    lineQtys[line.id] !== undefined ? lineQtys[line.id] : line.qty;
+                    lineQtys[rowKey] !== undefined ? lineQtys[rowKey] : line.qty;
                   const parsedQty = parseInt(qtyVal, 10) || 0;
-                  const subtotal = line.price * parsedQty;
+                  const subtotal = (line.price || 0) * parsedQty;
+                  const hasMasterPrice = (line.price || 0) > 0;
 
                   // Realisasi pemakaian tahun lalu per item (Qty + Rupiah)
-                  const realEntry = realizationMap.get(line.item_id);
+                  const realEntry = realizationMap.get(Number(line.item_id));
 
                   return (
-                    <tr key={line.id}>
+                    <tr key={line.item_id}>
                       <td>{idx + 1}</td>
                       <td>
                         <b>{line.item_name}</b>
                         {line.item_code && <div className="lb">{line.item_code}</div>}
+                        {line.isVirtualRealization && (
+                          <div style={{ marginTop: '4px' }}>
+                            <Chip variant="nt">Realisasi {comparisonYear}</Chip>
+                          </div>
+                        )}
                         {line.approved_amount !== null && line.approved_amount !== undefined && (
                           <div style={{ marginTop: '4px' }}>
                             <Chip variant="wn">Dipangkas</Chip>
@@ -787,7 +873,12 @@ export default function EntryBiayaPage() {
                         )}
                       </td>
                       <td>{line.uom}</td>
-                      <td className="r">{formatRupiah(line.price)}</td>
+                      <td className="r">
+                        {formatRupiah(line.price)}
+                        {!hasMasterPrice && (
+                          <div style={{ fontSize: '11px', color: '#8A1F1B' }}>Harga master Rp 0</div>
+                        )}
+                      </td>
                       <td className="r">
                         {realEntry ? (
                           <div>
@@ -806,7 +897,12 @@ export default function EntryBiayaPage() {
                           min="0"
                           value={qtyVal}
                           onChange={(e) => handleQtyChange(line, e.target.value)}
-                          disabled={isReadOnly}
+                          disabled={isReadOnly || (!line.id && !hasMasterPrice)}
+                          title={
+                            !line.id && !hasMasterPrice
+                              ? 'Harga master barang belum diisi (Rp 0)'
+                              : undefined
+                          }
                           style={{
                             width: '72px',
                             minHeight: '36px',
@@ -853,19 +949,23 @@ export default function EntryBiayaPage() {
                       </td>
                       {!isReadOnly && (
                         <td style={{ textAlign: 'center' }}>
-                          <button
-                            type="button"
-                            className="btn b3"
-                            style={{ minHeight: '30px', height: '30px', padding: '0 8px', fontSize: '11px' }}
-                            title="Hapus baris"
-                            onClick={() => {
-                              if (window.confirm(`Hapus barang '${line.item_name}' dari anggaran?`)) {
-                                deleteLineMutation.mutate(line.id);
-                              }
-                            }}
-                          >
-                            Hapus
-                          </button>
+                          {line.id ? (
+                            <button
+                              type="button"
+                              className="btn b3"
+                              style={{ minHeight: '30px', height: '30px', padding: '0 8px', fontSize: '11px' }}
+                              title="Hapus baris"
+                              onClick={() => {
+                                if (window.confirm(`Hapus barang '${line.item_name}' dari anggaran?`)) {
+                                  deleteLineMutation.mutate({ lineId: line.id, itemId: line.item_id });
+                                }
+                              }}
+                            >
+                              Hapus
+                            </button>
+                          ) : (
+                            <span style={{ color: '#9A97A8', fontSize: '12px' }}>—</span>
+                          )}
                         </td>
                       )}
                     </tr>

@@ -252,9 +252,9 @@ export default function NewItemRequestPicCard({
               <input
                 id="nq"
                 type="number"
-                min="0.01"
-                step="any"
-                placeholder="0"
+                min="1"
+                step="1"
+                placeholder="1"
                 value={formData.qty}
                 onChange={handleInputChange}
                 required
