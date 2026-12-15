@@ -263,7 +263,7 @@ describe('Realization Logistics Usage Test Suite', () => {
       await wb.xlsx.writeFile(fullFormatPath);
     }
 
-    // 3. Fixture ringkas 5 kolom wajib saja (tanpa Total Harga & tanpa Status Transaksi)
+    // 3. Fixture ringkas 6 kolom wajib (Tanggal Pemakaian, Nama Unit, ID Barang, Nama Barang, Input Pemakaian, Harga Beli)
     {
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet('Pemakaian');
@@ -273,22 +273,25 @@ describe('Realization Logistics Usage Test Suite', () => {
         'ID Barang',
         'Nama Barang',
         'Input Pemakaian',
+        'Harga Beli',
       ]);
-      // Baris 2: PIC Unit, Qty = 8 -> Harga Master 12.500 -> Total = 100.000
+      // Baris 2: PIC Unit, Qty = 8, Harga Beli = 12.500 -> Total = 100.000
       ws.addRow([
         '2026-03-10 08:00:00',
         `[${picUnit.code}] ${picUnit.name}`,
         testItemCode,
         `TISSUE UJI FIKTIF ${ts}`,
         8,
+        12500,
       ]);
-      // Baris 3: Other Unit, Qty = 4 -> Harga Master 12.500 -> Total = 50.000
+      // Baris 3: Other Unit, Qty = 4, Harga Beli = 12.500 -> Total = 50.000
       ws.addRow([
         '2026-03-12 09:00:00',
         `[${otherUnit.code}] ${otherUnit.name}`,
         testItemCode,
         `TISSUE UJI FIKTIF ${ts}`,
         4,
+        12500,
       ]);
       await wb.xlsx.writeFile(fiveColCleanPath);
     }
@@ -352,6 +355,7 @@ describe('Realization Logistics Usage Test Suite', () => {
       expect(res.body.message).toMatch(/Kolom header wajib tidak ditemukan/i);
       expect(res.body.message).toMatch(/NAMA UNIT/i);
       expect(res.body.message).toMatch(/INPUT PEMAKAIAN/i);
+      expect(res.body.message).toMatch(/HARGA BELI/i);
     });
 
     it('harus menolak mode import yang tidak valid dengan 400 Bad Request', async () => {

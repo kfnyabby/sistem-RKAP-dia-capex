@@ -407,7 +407,7 @@ export default function DisplayBiayaPage() {
               <th className="r">Diajukan</th>
               <th className="r">Pemangkasan</th>
               <th className="r">Disetujui</th>
-              <th className="r">Real {comparisonYear} (Qty · Rp)</th>
+              <th className="r">Real Qty {comparisonYear}</th>
               <th>Pemakaian</th>
               <th>COA</th>
               <th>Status dokumen</th>
@@ -482,10 +482,8 @@ export default function DisplayBiayaPage() {
                     </td>
                     <td className="r">
                       {realNum !== null || row.realization_qty !== null ? (
-                        <div>
-                          <div style={{ fontWeight: 600 }}>
-                            {formatRupiah(row.realization_qty ?? 0)} · Rp {formatRupiah(realNum ?? 0)}
-                          </div>
+                        <div style={{ fontWeight: 600 }}>
+                          {formatRupiah(row.realization_qty ?? 0)}
                         </div>
                       ) : (
                         <span style={{ color: '#5E6070' }}>—</span>

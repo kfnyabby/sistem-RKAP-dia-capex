@@ -20,13 +20,14 @@ const unitAliasRepository = require('../repositories/unitAlias.repository');
 const realizationErrorRepository = require('../repositories/realizationError.repository');
 const AuditService = require('./audit.service');
 
-// Daftar 5 kolom header wajib untuk file Pemakaian Logistik (dinormalisasi: trim, uppercase, spasi tunggal)
+// Daftar 6 kolom header wajib untuk file Pemakaian Logistik (dinormalisasi: trim, uppercase, spasi tunggal)
 const REQUIRED_HEADERS = [
   'TANGGAL PEMAKAIAN',
   'NAMA UNIT',
   'ID BARANG',
   'NAMA BARANG',
   'INPUT PEMAKAIAN',
+  'HARGA BELI',
 ];
 
 /**
@@ -484,11 +485,11 @@ async function processRealizationFile(batchId, filePath, _userId) {
           colItemCode = headerMap.get('ID BARANG');
           colItemName = headerMap.get('NAMA BARANG');
           colQty = headerMap.get('INPUT PEMAKAIAN');
+          colUnitPrice = headerMap.get('HARGA BELI');
 
           // Kolom opsional
           colUsageId = headerMap.get('ID PEMAKAIAN') || null;
           colWarehouse = headerMap.get('NAMA GUDANG') || null;
-          colUnitPrice = headerMap.get('HARGA BELI') || null;
           colTotalPrice = headerMap.get('TOTAL HARGA') || null;
           colStatus = headerMap.get('STATUS TRANSAKSI') || null;
           continue;

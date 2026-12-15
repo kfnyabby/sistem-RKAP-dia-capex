@@ -350,14 +350,15 @@ export default function RealisasiPage() {
           </div>
           <ul style={{ margin: 0, paddingLeft: 18 }}>
             <li>
-              <b>5 Kolom Wajib</b> (harus ada di baris header):{' '}
-              <code>Tanggal Pemakaian</code>, <code>Nama Unit</code>, <code>ID Barang</code>,{' '}
-              <code>Nama Barang</code>, dan <code>Input Pemakaian</code>.
+              <b>6 Kolom Wajib</b> (harus ada di baris header):{' '}
+              <b><code>Tanggal Pemakaian</code>, <code>Nama Unit</code>, <code>ID Barang</code>,{' '}
+              <code>Nama Barang</code>, <code>Input Pemakaian</code>, dan <code>Harga Beli</code>{' '}</b>
+              <i>(dipakai untuk menghitung total nominal realisasi di Dashboard &amp; Laporan; pada tabel Anggaran Biaya hanya menampilkan kuantum/Qty)</i>.
             </li>
             <li>
               <b>Kolom Opsional</b> (otomatis dibaca bila tersedia):{' '}
               <code>Status Transaksi</code> (hanya baris berstatus <b>Terproses</b> dengan pemakaian &gt; 0 yang dihitung; <i>Draft</i>/<i>Pengajuan</i> dilewati),{' '}
-              <code>Total Harga</code> / <code>Harga Beli</code> (bila tidak ada, Rupiah dihitung dari <i>Input Pemakaian × Harga Master</i>),{' '}
+              <code>Total Harga</code> (bila tidak ada, nominal dihitung dari <i>Input Pemakaian × Harga Beli</i>),{' '}
               <code>Nama Gudang</code> (cadangan bila <code>Nama Unit</code> kosong), dan{' '}
               <code>ID Pemakaian</code> (deteksi duplikat pada mode <i>Tambahkan saja</i>).
             </li>
@@ -368,8 +369,8 @@ export default function RealisasiPage() {
         </div>
 
         <form onSubmit={handleUploadSubmit}>
-          <div className="row">
-            <label htmlFor="co" style={{ minWidth: 140 }}>
+          <div className="row filter-row">
+            <label htmlFor="co" style={{ minWidth: 110 }}>
               Perusahaan
               <SearchableSelect
                 id="co"
@@ -408,7 +409,7 @@ export default function RealisasiPage() {
 
             <button
               type="submit"
-              className="btn b2"
+              className="btn"
               disabled={!selectedFile || isUploading}
             >
               {isUploading ? 'Mengunggah...' : 'Unggah dan pratinjau'}
@@ -601,11 +602,15 @@ export default function RealisasiPage() {
                 </tr>
                 <tr>
                   <td><b>Input Pemakaian</b> <span className="lb">(wajib)</span></td>
-                  <td>Kuantitas (Qty) pemakaian barang</td>
+                  <td>Kuantum (Qty) pemakaian barang (ditampilkan pada tabel Anggaran Biaya)</td>
                 </tr>
                 <tr>
-                  <td><b>Total Harga / Harga Beli</b> <span className="lb">(opsional)</span></td>
-                  <td>Nilai Rupiah realisasi; bila tidak ada di file, dihitung dari Qty × Harga Master Barang</td>
+                  <td><b>Harga Beli</b> <span className="lb">(wajib)</span></td>
+                  <td>Menghitung total nominal realisasi (Qty × Harga Beli) untuk Dashboard &amp; Laporan</td>
+                </tr>
+                <tr>
+                  <td><b>Total Harga</b> <span className="lb">(opsional)</span></td>
+                  <td>Bila tersedia di file, dipakai langsung sebagai total nominal baris</td>
                 </tr>
                 <tr>
                   <td><b>Status Transaksi</b> <span className="lb">(opsional)</span></td>

@@ -822,7 +822,7 @@ export default function EntryBiayaPage() {
                 <th>Barang</th>
                 <th>Satuan</th>
                 <th className="r">Harga</th>
-                <th className="r">Real {comparisonYear} ({startMonthLabel} s.d. {endMonthLabel})</th>
+                <th className="r">Real Qty {comparisonYear} ({startMonthLabel} s.d. {endMonthLabel})</th>
                 <th style={{ width: '110px' }}>Qty RKAP {selectedPeriodYear}</th>
                 <th className="r">Jumlah</th>
                 <th>COA</th>
@@ -881,10 +881,8 @@ export default function EntryBiayaPage() {
                       </td>
                       <td className="r">
                         {realEntry ? (
-                          <div>
-                            <div style={{ fontWeight: 600 }}>
-                              {formatRupiah(realEntry.qty)} · Rp {formatRupiah(realEntry.amount)}
-                            </div>
+                          <div style={{ fontWeight: 600 }}>
+                            {formatRupiah(realEntry.qty)}
                           </div>
                         ) : (
                           '—'
