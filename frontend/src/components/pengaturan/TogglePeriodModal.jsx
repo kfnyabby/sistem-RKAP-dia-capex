@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import PropTypes from 'prop-types';
 
 export default function TogglePeriodModal({
@@ -11,12 +11,6 @@ export default function TogglePeriodModal({
   errorMsg = null,
 }) {
   const [reason, setReason] = useState('');
-
-  useEffect(() => {
-    if (isOpen) {
-      setReason('');
-    }
-  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -79,12 +73,13 @@ export default function TogglePeriodModal({
           {isClosing ? (
             <>
               Anda akan <strong>menutup pengajuan</strong> untuk seluruh unit kerja pada periode{' '}
-              <strong style={{ color: '#1F2233' }}>{periodName}</strong>. Saat ditutup, unit tidak dapat mengubah atau mengajukan anggaran biaya dan investasi.
+              <strong style={{ color: '#1F2233' }}>{periodName}</strong>. Saat ditutup, unit tidak
+              dapat mengubah atau mengajukan anggaran biaya dan investasi.
             </>
           ) : (
             <>
-              Anda akan <strong>membuka kembali pengajuan</strong> untuk seluruh unit kerja pada periode{' '}
-              <strong style={{ color: '#1F2233' }}>{periodName}</strong>.
+              Anda akan <strong>membuka kembali pengajuan</strong> untuk seluruh unit kerja pada
+              periode <strong style={{ color: '#1F2233' }}>{periodName}</strong>.
             </>
           )}
         </p>
@@ -104,10 +99,22 @@ export default function TogglePeriodModal({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#5E6070' }}>
+        <form
+          onSubmit={handleSubmit}
+          style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+        >
+          <label
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '4px',
+              fontSize: '12px',
+              color: '#5E6070',
+            }}
+          >
             <span>
-              Alasan {isClosing ? 'Penutupan' : 'Pembukaan Kembali'} <strong style={{ color: '#8A1F1B' }}>*</strong>
+              Alasan {isClosing ? 'Penutupan' : 'Pembukaan Kembali'}{' '}
+              <strong style={{ color: '#8A1F1B' }}>*</strong>
             </span>
             <textarea
               value={reason}
@@ -130,7 +137,9 @@ export default function TogglePeriodModal({
             />
           </label>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
+          <div
+            style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}
+          >
             <button type="button" className="btn b2" onClick={onClose} disabled={loading}>
               Batal
             </button>
@@ -143,8 +152,8 @@ export default function TogglePeriodModal({
               {loading
                 ? 'Memproses...'
                 : isClosing
-                ? 'Tutup Pengajuan Periode'
-                : 'Buka Kembali Pengajuan'}
+                  ? 'Tutup Pengajuan Periode'
+                  : 'Buka Kembali Pengajuan'}
             </button>
           </div>
         </form>

@@ -14,11 +14,7 @@ const getRequestsByDocId = async (req, res, next) => {
 
 const createDraftRequest = async (req, res, next) => {
   try {
-    const data = await newItemRequestService.createDraftRequest(
-      req.params.id,
-      req.body,
-      req.user
-    );
+    const data = await newItemRequestService.createDraftRequest(req.params.id, req.body, req.user);
     res.status(201).json({
       success: true,
       message: 'Permintaan barang baru berhasil dibuat sebagai DRAFT',
@@ -31,11 +27,7 @@ const createDraftRequest = async (req, res, next) => {
 
 const updateDraftRequest = async (req, res, next) => {
   try {
-    const data = await newItemRequestService.updateDraftRequest(
-      req.params.id,
-      req.body,
-      req.user
-    );
+    const data = await newItemRequestService.updateDraftRequest(req.params.id, req.body, req.user);
     res.json({
       success: true,
       message: 'Permintaan barang baru berhasil diperbarui',

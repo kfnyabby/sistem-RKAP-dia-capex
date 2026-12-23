@@ -28,8 +28,8 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
 
   let coaBiaya1Id; // 5.8.3
   let coaBiaya2Id; // 4.1.7
-  let coaAssetId;  // 1.2.1.1.4
-  let coaDeprId;   // 5.4.2
+  let coaAssetId; // 1.2.1.1.4
+  let coaDeprId; // 5.4.2
 
   let item1Id; // linked to coaBiaya1
   let item2Id; // linked to coaBiaya2
@@ -45,14 +45,27 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
     akuntansiAgent = request.agent(app);
 
     // 0. Idempotent cleanup sisa run sebelumnya
-    await db.query("DELETE FROM budget_docs WHERE period_id IN (SELECT id FROM periods WHERE year = $1)", [testYear]);
-    await db.query("DELETE FROM user_unit_access WHERE unit_id IN (SELECT id FROM units WHERE code IN ('9991', '9992', '9993'))");
-    await db.query("DELETE FROM audit_logs WHERE actor_id IN (SELECT id FROM users WHERE email IN ('pic_f7@ptcn.id', 'manager_f7@ptcn.id', 'akuntansi_f7@ptcn.id'))");
-    await db.query("DELETE FROM user_unit_access WHERE user_id IN (SELECT id FROM users WHERE email IN ('pic_f7@ptcn.id', 'manager_f7@ptcn.id', 'akuntansi_f7@ptcn.id'))");
-    await db.query("DELETE FROM users WHERE email IN ('pic_f7@ptcn.id', 'manager_f7@ptcn.id', 'akuntansi_f7@ptcn.id')");
+    await db.query(
+      'DELETE FROM budget_docs WHERE period_id IN (SELECT id FROM periods WHERE year = $1)',
+      [testYear]
+    );
+    await db.query(
+      "DELETE FROM user_unit_access WHERE unit_id IN (SELECT id FROM units WHERE code IN ('9991', '9992', '9993'))"
+    );
+    await db.query(
+      "DELETE FROM audit_logs WHERE actor_id IN (SELECT id FROM users WHERE email IN ('pic_f7@ptcn.id', 'manager_f7@ptcn.id', 'akuntansi_f7@ptcn.id'))"
+    );
+    await db.query(
+      "DELETE FROM user_unit_access WHERE user_id IN (SELECT id FROM users WHERE email IN ('pic_f7@ptcn.id', 'manager_f7@ptcn.id', 'akuntansi_f7@ptcn.id'))"
+    );
+    await db.query(
+      "DELETE FROM users WHERE email IN ('pic_f7@ptcn.id', 'manager_f7@ptcn.id', 'akuntansi_f7@ptcn.id')"
+    );
     await db.query("DELETE FROM units WHERE code IN ('9991', '9992', '9993')");
-    await db.query("DELETE FROM periods WHERE year = $1", [testYear]);
-    await db.query("DELETE FROM org_groups WHERE name IN ('Instalasi Penunjang Uji', 'Unit Bisnis Uji')");
+    await db.query('DELETE FROM periods WHERE year = $1', [testYear]);
+    await db.query(
+      "DELETE FROM org_groups WHERE name IN ('Instalasi Penunjang Uji', 'Unit Bisnis Uji')"
+    );
     await db.query("DELETE FROM items WHERE code IN ('ITM-TEST-01', 'ITM-TEST-02')");
     await db.query("DELETE FROM investment_categories WHERE name = 'Peralatan Medis Uji'");
     await db.query("DELETE FROM coas WHERE code IN ('5.8.3.99', '4.1.7.99', '5.4.2.99')");
@@ -60,7 +73,7 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
     await db.query("UPDATE settings SET value = '100'::jsonb WHERE key = 'critical_percent'");
 
     // 1. Setup Pengguna Uji Mandiri (Terisolasi dari tes lain)
-    const baseHashRes = await db.query("SELECT password_hash FROM users WHERE id = 1 LIMIT 1");
+    const baseHashRes = await db.query('SELECT password_hash FROM users WHERE id = 1 LIMIT 1');
     const testHash = baseHashRes.rows[0]?.password_hash;
 
     const uPicRes = await db.query(
@@ -88,7 +101,9 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
     akuntansiUserId = uAktRes.rows[0].id;
 
     // 2. Dapatkan Perusahaan
-    const compRes = await db.query("SELECT id, code FROM companies WHERE code IN ('CN', 'CNH') ORDER BY code ASC");
+    const compRes = await db.query(
+      "SELECT id, code FROM companies WHERE code IN ('CN', 'CNH') ORDER BY code ASC"
+    );
     for (const c of compRes.rows) {
       if (c.code === 'CN') companyCnId = c.id;
       if (c.code === 'CNH') companyCnhId = c.id;
@@ -158,14 +173,18 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
     // 6. Penugasan Unit (user_unit_access)
     // PIC hanya unit 1
     await db.query(`DELETE FROM user_unit_access WHERE user_id = $1`, [picUserId]);
-    await db.query(`INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2)`, [picUserId, unit1Id]);
+    await db.query(`INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2)`, [
+      picUserId,
+      unit1Id,
+    ]);
 
     // Manager unit 1 & unit 2
     await db.query(`DELETE FROM user_unit_access WHERE user_id = $1`, [managerUserId]);
-    await db.query(
-      `INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2), ($1, $3)`,
-      [managerUserId, unit1Id, unit2Id]
-    );
+    await db.query(`INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2), ($1, $3)`, [
+      managerUserId,
+      unit1Id,
+      unit2Id,
+    ]);
 
     // 7. Setup COA & COA Groups
     const cgRes = await db.query(
@@ -230,7 +249,7 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
     );
     categoryMedisId = catRes.rows[0].id;
 
-    const prioRes = await db.query("SELECT id FROM priorities LIMIT 1");
+    const prioRes = await db.query('SELECT id FROM priorities LIMIT 1');
     priorityStrategicId = prioRes.rows[0]?.id || 1;
 
     // 10. Setup Dokumen Anggaran & Baris (Data Terkontrol Hitung Tangan):
@@ -364,12 +383,32 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
     }
     await db.query('DELETE FROM expense_lines WHERE item_id IN ($1, $2)', [item1Id, item2Id]);
     await db.query('DELETE FROM investment_lines WHERE category_id = $1', [categoryMedisId]);
-    await db.query('DELETE FROM budget_docs WHERE unit_id IN ($1, $2, $3)', [unit1Id, unit2Id, unit3Id]);
-    await db.query('DELETE FROM user_unit_access WHERE unit_id IN ($1, $2, $3)', [unit1Id, unit2Id, unit3Id]);
+    await db.query('DELETE FROM budget_docs WHERE unit_id IN ($1, $2, $3)', [
+      unit1Id,
+      unit2Id,
+      unit3Id,
+    ]);
+    await db.query('DELETE FROM user_unit_access WHERE unit_id IN ($1, $2, $3)', [
+      unit1Id,
+      unit2Id,
+      unit3Id,
+    ]);
     if (picUserId && managerUserId && akuntansiUserId) {
-      await db.query('DELETE FROM audit_logs WHERE actor_id IN ($1, $2, $3)', [picUserId, managerUserId, akuntansiUserId]);
-      await db.query('DELETE FROM user_unit_access WHERE user_id IN ($1, $2, $3)', [picUserId, managerUserId, akuntansiUserId]);
-      await db.query('DELETE FROM users WHERE id IN ($1, $2, $3)', [picUserId, managerUserId, akuntansiUserId]);
+      await db.query('DELETE FROM audit_logs WHERE actor_id IN ($1, $2, $3)', [
+        picUserId,
+        managerUserId,
+        akuntansiUserId,
+      ]);
+      await db.query('DELETE FROM user_unit_access WHERE user_id IN ($1, $2, $3)', [
+        picUserId,
+        managerUserId,
+        akuntansiUserId,
+      ]);
+      await db.query('DELETE FROM users WHERE id IN ($1, $2, $3)', [
+        picUserId,
+        managerUserId,
+        akuntansiUserId,
+      ]);
     }
     await db.query('DELETE FROM units WHERE id IN ($1, $2, $3)', [unit1Id, unit2Id, unit3Id]);
     if (groupCnId && groupCnhId) {
@@ -379,7 +418,11 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
     if (categoryMedisId) {
       await db.query('DELETE FROM investment_categories WHERE id = $1', [categoryMedisId]);
     }
-    await db.query('DELETE FROM coas WHERE id IN ($1, $2, $3)', [coaBiaya1Id, coaBiaya2Id, coaDeprId]);
+    await db.query('DELETE FROM coas WHERE id IN ($1, $2, $3)', [
+      coaBiaya1Id,
+      coaBiaya2Id,
+      coaDeprId,
+    ]);
     await db.query('DELETE FROM coa_groups WHERE code = $1', ['99.1']);
     if (periodCnId && periodCnhId) {
       await db.query('DELETE FROM periods WHERE id IN ($1, $2)', [periodCnId, periodCnhId]);
@@ -388,7 +431,9 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
 
   describe('1. GET /api/dashboard/summary (Perhitungan Eksak & Scoping)', () => {
     it('Akuntansi melihat total RKAP & realisasi perusahaan CN secara lengkap', async () => {
-      const res = await akuntansiAgent.get(`/api/dashboard/summary?company_id=${companyCnId}&period_id=${periodCnId}`);
+      const res = await akuntansiAgent.get(
+        `/api/dashboard/summary?company_id=${companyCnId}&period_id=${periodCnId}`
+      );
       expect(res.status).toBe(200);
 
       // Hitungan Tangan CN:
@@ -408,7 +453,9 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
     });
 
     it('PIC Unit 1 hanya melihat data unit yang ditugaskan kepadanya', async () => {
-      const res = await picAgent.get(`/api/dashboard/summary?company_id=${companyCnId}&period_id=${periodCnId}`);
+      const res = await picAgent.get(
+        `/api/dashboard/summary?company_id=${companyCnId}&period_id=${periodCnId}`
+      );
       expect(res.status).toBe(200);
 
       // Hitungan Tangan Unit 1 saja:
@@ -425,7 +472,9 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
     });
 
     it('Periode tanpa realisasi mengembalikan realisasi null dan usage percent null (bukan 0)', async () => {
-      const res = await akuntansiAgent.get(`/api/dashboard/summary?company_id=${companyCnhId}&period_id=${periodCnhId}`);
+      const res = await akuntansiAgent.get(
+        `/api/dashboard/summary?company_id=${companyCnhId}&period_id=${periodCnhId}`
+      );
       expect(res.status).toBe(200);
 
       // CNH belum ada import jurnal realisasi:
@@ -440,7 +489,9 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
 
   describe('2. GET /api/dashboard/progress (Status Unit & Unit Terlambat)', () => {
     it('Menghitung jumlah unit per status dokumen secara akurat', async () => {
-      const res = await akuntansiAgent.get(`/api/dashboard/progress?company_id=${companyCnId}&period_id=${periodCnId}`);
+      const res = await akuntansiAgent.get(
+        `/api/dashboard/progress?company_id=${companyCnId}&period_id=${periodCnId}`
+      );
       expect(res.status).toBe(200);
       expect(typeof res.body.draft).toBe('number');
       expect(typeof res.body.diajukan).toBe('number');
@@ -449,7 +500,9 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
     });
 
     it('Mendukung filter berdasarkan jenis dokumen (?type=BIAYA)', async () => {
-      const res = await akuntansiAgent.get(`/api/dashboard/progress?company_id=${companyCnId}&period_id=${periodCnId}&type=BIAYA`);
+      const res = await akuntansiAgent.get(
+        `/api/dashboard/progress?company_id=${companyCnId}&period_id=${periodCnId}&type=BIAYA`
+      );
       expect(res.status).toBe(200);
       expect(res.body.draft).toBeGreaterThanOrEqual(1); // Unit 1 Biaya is DRAFT
       expect(res.body.final).toBeGreaterThanOrEqual(1); // Unit 2 Biaya is FINAL
@@ -615,7 +668,9 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
 
   describe('7. GET /api/reports/matrix (Matriks Unit x COA)', () => {
     it('Menyajikan kolom COA terkelompok, nilai sel unit, subtotal instalasi, subtotal perusahaan, dan grand total', async () => {
-      const res = await akuntansiAgent.get(`/api/reports/matrix?period_year=${testYear}&hide_empty=true`);
+      const res = await akuntansiAgent.get(
+        `/api/reports/matrix?period_year=${testYear}&hide_empty=true`
+      );
       expect(res.status).toBe(200);
       expect(Array.isArray(res.body.columns)).toBe(true);
       expect(Array.isArray(res.body.companies)).toBe(true);
@@ -670,7 +725,11 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
         const allMatrixCodes = [];
         resAll.body.columns.forEach((g) => g.coas.forEach((c) => allMatrixCodes.push(c.code)));
         expect(allMatrixCodes.every((code) => /^(4|5)\.\d+(\.\d+)*$/.test(code))).toBe(true);
-        expect(allMatrixCodes.some((code) => code.startsWith('1.') || code.startsWith('2.') || code.startsWith('3.'))).toBe(false);
+        expect(
+          allMatrixCodes.some(
+            (code) => code.startsWith('1.') || code.startsWith('2.') || code.startsWith('3.')
+          )
+        ).toBe(false);
 
         const allUnitIds = [];
         resAll.body.companies.forEach((c) =>
@@ -766,9 +825,7 @@ describe('Dashboard & Reporting Test Suite (Fase 7)', () => {
     });
 
     it('Menolak jenis laporan tidak valid dengan 400', async () => {
-      const res = await akuntansiAgent.get(
-        `/api/reports/export?report=laporan_palsu&format=xlsx`
-      );
+      const res = await akuntansiAgent.get(`/api/reports/export?report=laporan_palsu&format=xlsx`);
       expect(res.status).toBe(400);
     });
   });

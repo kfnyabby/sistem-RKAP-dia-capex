@@ -41,7 +41,7 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
   const [activeCommentLine, setActiveCommentLine] = useState(null); // { id, name, lineType }
   const [newCommentText, setNewCommentText] = useState('');
 
-  // Pemangkasan per baris state (Fase 5b)
+  // Pemangkasan per baris state
   const [activeCutLine, setActiveCutLine] = useState(null); // { id, name, amount, approved_amount, cut_reason }
   const [cutApprovedInput, setCutApprovedInput] = useState('');
   const [cutReasonInput, setCutReasonInput] = useState('');
@@ -51,9 +51,7 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
   const lineType = isExpense ? 'expense' : 'investment';
   const currentUserId = user?.user_id || user?.id;
   const isSelfSubmitted = Boolean(
-    doc?.submitted_by &&
-      currentUserId &&
-      Number(doc.submitted_by) === Number(currentUserId)
+    doc?.submitted_by && currentUserId && Number(doc.submitted_by) === Number(currentUserId)
   );
   const isAkuntansi = user?.role === 'akuntansi';
   const isManager = user?.role === 'manager';
@@ -190,7 +188,7 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
     },
   });
 
-  // Mutasi Pemangkasan (Fase 5b)
+  // Mutasi Pemangkasan
   const cutLineMutation = useMutation({
     mutationFn: ({ lineId, approved_amount, reason }) =>
       workflowApi.cutBudgetLine(doc.id, lineType, lineId, { approved_amount, reason }),
@@ -229,9 +227,10 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
 
   const handleOpenCut = (line) => {
     const rawAmt = Number(line.amount ?? line.total_amount ?? 0);
-    const currApproved = line.approved_amount !== null && line.approved_amount !== undefined
-      ? Number(line.approved_amount)
-      : rawAmt;
+    const currApproved =
+      line.approved_amount !== null && line.approved_amount !== undefined
+        ? Number(line.approved_amount)
+        : rawAmt;
     setActiveCutLine({
       id: line.id,
       name: line.item_name || line.name || `Baris #${line.id}`,
@@ -291,7 +290,9 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
       setErrorMessage('Pengaju tidak boleh menyetujui dokumen yang diajukannya sendiri (BR-07)');
       return;
     }
-    if (!window.confirm(`Setujui dokumen anggaran ${doc.type} [${doc.unit_code}] ${doc.unit_name}?`)) {
+    if (
+      !window.confirm(`Setujui dokumen anggaran ${doc.type} [${doc.unit_code}] ${doc.unit_name}?`)
+    ) {
       return;
     }
     approveMutation.mutate();
@@ -309,7 +310,11 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
   };
 
   const handleFinalize = () => {
-    if (!window.confirm(`Finalisasi dokumen ini? Status akan menjadi FINAL dan terkunci secara permanen.`)) {
+    if (
+      !window.confirm(
+        `Finalisasi dokumen ini? Status akan menjadi FINAL dan terkunci secara permanen.`
+      )
+    ) {
       return;
     }
     finalizeMutation.mutate();
@@ -335,7 +340,10 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
   const lines = linesQuery.data || [];
   const historyList = historyQuery.data || [];
 
-  const lineTotalSubmitted = lines.reduce((acc, l) => acc + Number(l.amount ?? l.total_amount ?? 0), 0);
+  const lineTotalSubmitted = lines.reduce(
+    (acc, l) => acc + Number(l.amount ?? l.total_amount ?? 0),
+    0
+  );
   const lineTotalCut = lines.reduce(
     (acc, l) =>
       acc +
@@ -391,7 +399,9 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
               <h2 style={{ margin: 0, fontSize: 18, color: '#1F2233' }}>
                 Telaah Dokumen Anggaran · {doc.type}
               </h2>
-              <Chip variant="nt">[{doc.unit_code || 'UNIT'}] {doc.unit_name}</Chip>
+              <Chip variant="nt">
+                [{doc.unit_code || 'UNIT'}] {doc.unit_name}
+              </Chip>
               <Chip
                 variant={
                   doc.status === 'FINAL'
@@ -409,8 +419,9 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
             </div>
             <div style={{ fontSize: 12, color: '#5E6070', marginTop: 4 }}>
               Periode RKAP {doc.period_year || '—'} · Total:{' '}
-              <b style={{ color: '#1F2233' }}>Rp {formatRupiah(doc.total_amount)}</b> · Diajukan oleh:{' '}
-              <b>{isSelfSubmitted ? 'Anda' : doc.submitted_by_name || '—'}</b> ({formatDate(doc.submitted_at)})
+              <b style={{ color: '#1F2233' }}>Rp {formatRupiah(doc.total_amount)}</b> · Diajukan
+              oleh: <b>{isSelfSubmitted ? 'Anda' : doc.submitted_by_name || '—'}</b> (
+              {formatDate(doc.submitted_at)})
             </div>
           </div>
           <button
@@ -512,7 +523,8 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                     </thead>
                     <tbody>
                       {lines.map((line, idx) => {
-                        const isCut = line.approved_amount !== null && line.approved_amount !== undefined;
+                        const isCut =
+                          line.approved_amount !== null && line.approved_amount !== undefined;
                         const origAmt = Number(line.amount ?? line.total_amount ?? 0);
                         const appAmt = isCut ? Number(line.approved_amount) : origAmt;
                         const cutAmt = origAmt - appAmt;
@@ -548,7 +560,13 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                             <td className="r">
                               {isCut ? (
                                 <div>
-                                  <div style={{ textDecoration: 'line-through', color: '#8A1F1B', fontSize: 11 }}>
+                                  <div
+                                    style={{
+                                      textDecoration: 'line-through',
+                                      color: '#8A1F1B',
+                                      fontSize: 11,
+                                    }}
+                                  >
                                     Rp {formatRupiah(origAmt)}
                                   </div>
                                   <div style={{ fontWeight: 600, color: '#14532D', fontSize: 13 }}>
@@ -568,7 +586,8 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                                         marginLeft: 'auto',
                                       }}
                                     >
-                                      &ldquo;{line.cut_reason}&rdquo; {line.cut_by_name ? `(${line.cut_by_name})` : ''}
+                                      &ldquo;{line.cut_reason}&rdquo;{' '}
+                                      {line.cut_by_name ? `(${line.cut_by_name})` : ''}
                                     </div>
                                   )}
                                 </div>
@@ -579,7 +598,14 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                               )}
                             </td>
                             <td style={{ textAlign: 'center' }}>
-                              <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  gap: 6,
+                                  justifyContent: 'center',
+                                  flexWrap: 'wrap',
+                                }}
+                              >
                                 <button
                                   type="button"
                                   className="btn b2"
@@ -587,14 +613,19 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                                     setActiveCommentLine(
                                       activeCommentLine?.id === line.id
                                         ? null
-                                        : { id: line.id, name: line.item_name || line.name || `Baris #${idx + 1}` }
+                                        : {
+                                            id: line.id,
+                                            name:
+                                              line.item_name || line.name || `Baris #${idx + 1}`,
+                                          }
                                     )
                                   }
                                   style={{
                                     minHeight: '28px',
                                     padding: '0 8px',
                                     fontSize: 11,
-                                    background: activeCommentLine?.id === line.id ? '#3A4577' : undefined,
+                                    background:
+                                      activeCommentLine?.id === line.id ? '#3A4577' : undefined,
                                     color: activeCommentLine?.id === line.id ? '#fff' : undefined,
                                   }}
                                 >
@@ -616,7 +647,11 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                                         className="btn b3"
                                         onClick={() => handleCancelCut(line)}
                                         disabled={cancelCutMutation.isPending}
-                                        style={{ minHeight: '28px', padding: '0 8px', fontSize: 11 }}
+                                        style={{
+                                          minHeight: '28px',
+                                          padding: '0 8px',
+                                          fontSize: 11,
+                                        }}
                                       >
                                         ✕ Batal
                                       </button>
@@ -633,7 +668,9 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                       <tr style={{ background: '#FAF7F2', fontWeight: 600 }}>
                         <td colSpan={6} style={{ textAlign: 'right', padding: '10px 8px' }}>
                           <div>Total Usulan (Diajukan):</div>
-                          {lineTotalCut > 0 && <div style={{ color: '#8A1F1B' }}>Total Pemangkasan:</div>}
+                          {lineTotalCut > 0 && (
+                            <div style={{ color: '#8A1F1B' }}>Total Pemangkasan:</div>
+                          )}
                           <div style={{ color: '#14532D' }}>Total Disetujui (Efektif):</div>
                         </td>
                         <td className="r" style={{ padding: '10px 8px' }}>
@@ -670,7 +707,8 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                     </thead>
                     <tbody>
                       {lines.map((line, idx) => {
-                        const isCut = line.approved_amount !== null && line.approved_amount !== undefined;
+                        const isCut =
+                          line.approved_amount !== null && line.approved_amount !== undefined;
                         const origAmt = Number(line.amount ?? line.total_amount ?? 0);
                         const appAmt = isCut ? Number(line.approved_amount) : origAmt;
                         const cutAmt = origAmt - appAmt;
@@ -698,10 +736,19 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                                     wordBreak: 'break-word',
                                   }}
                                 >
-                                  <div><b>Strategi objektif:</b> {line.strategic_objective || '—'}</div>
-                                  <div><b>Counter measure (KPI):</b> {line.kpi || '—'}</div>
-                                  <div><b>Program kerja / inisiatif strategis:</b> {line.work_program || '—'}</div>
-                                  <div><b>Strategic action:</b> {line.strategic_action || '—'}</div>
+                                  <div>
+                                    <b>Strategi objektif:</b> {line.strategic_objective || '—'}
+                                  </div>
+                                  <div>
+                                    <b>Counter measure (KPI):</b> {line.kpi || '—'}
+                                  </div>
+                                  <div>
+                                    <b>Program kerja / inisiatif strategis:</b>{' '}
+                                    {line.work_program || '—'}
+                                  </div>
+                                  <div>
+                                    <b>Strategic action:</b> {line.strategic_action || '—'}
+                                  </div>
                                 </div>
                               </details>
                               {isCut && (
@@ -713,15 +760,26 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                             <td>{line.category_name || '—'}</td>
                             <td className="r">{line.useful_life_months || 0}</td>
                             <td className="r">
-                              Rp {formatRupiah(line.depreciation_cost_annual ?? line.depreciation_amount ?? 0)}
+                              Rp{' '}
+                              {formatRupiah(
+                                line.depreciation_cost_annual ?? line.depreciation_amount ?? 0
+                              )}
                             </td>
                             <td className="r">{line.quantity ?? line.qty ?? 0}</td>
                             <td>{line.unit || 'Unit'}</td>
-                            <td className="r">Rp {formatRupiah(line.unit_price || line.price || 0)}</td>
+                            <td className="r">
+                              Rp {formatRupiah(line.unit_price || line.price || 0)}
+                            </td>
                             <td className="r">
                               {isCut ? (
                                 <div>
-                                  <div style={{ textDecoration: 'line-through', color: '#8A1F1B', fontSize: 11 }}>
+                                  <div
+                                    style={{
+                                      textDecoration: 'line-through',
+                                      color: '#8A1F1B',
+                                      fontSize: 11,
+                                    }}
+                                  >
                                     Rp {formatRupiah(origAmt)}
                                   </div>
                                   <div style={{ fontWeight: 600, color: '#14532D', fontSize: 13 }}>
@@ -741,7 +799,8 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                                         marginLeft: 'auto',
                                       }}
                                     >
-                                      &ldquo;{line.cut_reason}&rdquo; {line.cut_by_name ? `(${line.cut_by_name})` : ''}
+                                      &ldquo;{line.cut_reason}&rdquo;{' '}
+                                      {line.cut_by_name ? `(${line.cut_by_name})` : ''}
                                     </div>
                                   )}
                                 </div>
@@ -753,12 +812,17 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                             </td>
                             <td style={{ textAlign: 'center' }}>Bln {line.plan_month || 1}</td>
                             <td style={{ textAlign: 'center' }}>
-                              <Chip variant="nt">
-                                {line.priority_name || line.priority || '—'}
-                              </Chip>
+                              <Chip variant="nt">{line.priority_name || line.priority || '—'}</Chip>
                             </td>
                             <td style={{ textAlign: 'center' }}>
-                              <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  gap: 6,
+                                  justifyContent: 'center',
+                                  flexWrap: 'wrap',
+                                }}
+                              >
                                 <button
                                   type="button"
                                   className="btn b2"
@@ -773,7 +837,8 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                                     minHeight: '28px',
                                     padding: '0 8px',
                                     fontSize: 11,
-                                    background: activeCommentLine?.id === line.id ? '#3A4577' : undefined,
+                                    background:
+                                      activeCommentLine?.id === line.id ? '#3A4577' : undefined,
                                     color: activeCommentLine?.id === line.id ? '#fff' : undefined,
                                   }}
                                 >
@@ -795,7 +860,11 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                                         className="btn b3"
                                         onClick={() => handleCancelCut(line)}
                                         disabled={cancelCutMutation.isPending}
-                                        style={{ minHeight: '28px', padding: '0 8px', fontSize: 11 }}
+                                        style={{
+                                          minHeight: '28px',
+                                          padding: '0 8px',
+                                          fontSize: 11,
+                                        }}
                                       >
                                         ✕ Batal
                                       </button>
@@ -812,7 +881,9 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                       <tr style={{ background: '#FAF7F2', fontWeight: 600 }}>
                         <td colSpan={8} style={{ textAlign: 'right', padding: '10px 8px' }}>
                           <div>Total Usulan (Diajukan):</div>
-                          {lineTotalCut > 0 && <div style={{ color: '#8A1F1B' }}>Total Pemangkasan:</div>}
+                          {lineTotalCut > 0 && (
+                            <div style={{ color: '#8A1F1B' }}>Total Pemangkasan:</div>
+                          )}
                           <div style={{ color: '#14532D' }}>Total Disetujui (Efektif):</div>
                         </td>
                         <td className="r" style={{ padding: '10px 8px' }}>
@@ -880,11 +951,11 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                           </td>
                           <td>
                             <div style={{ fontWeight: 600 }}>{h.actor_name || 'System'}</div>
-                            <div style={{ fontSize: 11, color: '#5E6070' }}>{h.actor_role || ''}</div>
+                            <div style={{ fontSize: 11, color: '#5E6070' }}>
+                              {h.actor_role || ''}
+                            </div>
                           </td>
-                          <td style={{ fontSize: 13, color: '#1F2233' }}>
-                            {h.note || '—'}
-                          </td>
+                          <td style={{ fontSize: 13, color: '#1F2233' }}>{h.note || '—'}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -908,7 +979,9 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                 maxHeight: '100%',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
                 <h3 style={{ margin: 0, fontSize: 14, color: '#1F2233' }}>
                   Komentar: {activeCommentLine.name}
                 </h3>
@@ -1002,7 +1075,10 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
 
               {/* Form Tambah Komentar (Khusus Validator Manager/Akuntansi) */}
               {canModify && (
-                <form onSubmit={handleSendComment} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <form
+                  onSubmit={handleSendComment}
+                  style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+                >
                   <textarea
                     rows={2}
                     placeholder="Tulis catatan / masukan perbaikan untuk baris ini..."
@@ -1048,19 +1124,26 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                 lineHeight: '1.5',
               }}
             >
-              ℹ️ <b>Mode Baca-Saja:</b> Peran PIC hanya dapat memantau rincian dokumen dan riwayat telaah anggaran. Anda tidak memiliki hak akses untuk menyetujui, mengembalikan, atau memfinalisasi dokumen ini.
+              ℹ️ <b>Mode Baca-Saja:</b> Peran PIC hanya dapat memantau rincian dokumen dan riwayat
+              telaah anggaran. Anda tidak memiliki hak akses untuk menyetujui, mengembalikan, atau
+              memfinalisasi dokumen ini.
             </div>
           ) : (
             <>
               {isSelfSubmitted && (
                 <div style={{ color: '#8A1F1B', fontSize: 12, fontWeight: 600 }}>
-                  ⚠️ Perhatian: Anda adalah pengaju dokumen ini. Sesuai prinsip Maker-Checker (BR-07), Anda tidak dapat menyetujui atau memangkas dokumen yang Anda ajukan sendiri.
+                  ⚠️ Perhatian: Anda adalah pengaju dokumen ini. Sesuai prinsip Maker-Checker
+                  (BR-07), Anda tidak dapat menyetujui atau memangkas dokumen yang Anda ajukan
+                  sendiri.
                 </div>
               )}
 
               <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, minWidth: 260 }}>
-                  <label htmlFor="modal-cat" style={{ fontSize: 12, color: '#5E6070', display: 'block', marginBottom: 4 }}>
+                  <label
+                    htmlFor="modal-cat"
+                    style={{ fontSize: 12, color: '#5E6070', display: 'block', marginBottom: 4 }}
+                  >
                     Catatan (Wajib jika dikembalikan / Alasan jika buka kembali dokumen FINAL):
                   </label>
                   <textarea
@@ -1107,7 +1190,9 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                         onClick={handleFinalize}
                         disabled={finalizeMutation.isPending}
                       >
-                        {finalizeMutation.isPending ? 'Memfinalisasi...' : 'Finalisasi Dokumen (FINAL)'}
+                        {finalizeMutation.isPending
+                          ? 'Memfinalisasi...'
+                          : 'Finalisasi Dokumen (FINAL)'}
                       </button>
                       <button
                         type="button"
@@ -1138,7 +1223,7 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
         </div>
       </div>
 
-      {/* Modal Dialog Pemangkasan Anggaran (Fase 5b) */}
+      {/* Modal Dialog Pemangkasan Anggaran */}
       {activeCutLine && (
         <div
           style={{
@@ -1164,14 +1249,27 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
               boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2)',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 12,
+              }}
+            >
               <h3 style={{ margin: 0, fontSize: 16, color: '#1F2233' }}>
                 ✂ Pangkas Anggaran Baris
               </h3>
               <button
                 type="button"
                 onClick={() => setActiveCutLine(null)}
-                style={{ background: 'none', border: 'none', color: '#5E6070', cursor: 'pointer', fontSize: 18 }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#5E6070',
+                  cursor: 'pointer',
+                  fontSize: 18,
+                }}
               >
                 ✕
               </button>
@@ -1200,9 +1298,20 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
               </div>
             )}
 
-            <form onSubmit={handleSubmitCut} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <form
+              onSubmit={handleSubmitCut}
+              style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+            >
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#1F2233', display: 'block', marginBottom: 4 }}>
+                <label
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: '#1F2233',
+                    display: 'block',
+                    marginBottom: 4,
+                  }}
+                >
                   Nilai Disetujui (Rp) *
                 </label>
                 <RupiahInput
@@ -1212,13 +1321,21 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                   style={{ width: '100%', fontSize: 14, padding: '8px 10px' }}
                   required
                 />
-                <div style={{ fontSize: 12, marginTop: 4, display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#5E6070' }}>
-                    Nilai Selisih (Dipotong):
-                  </span>
+                <div
+                  style={{
+                    fontSize: 12,
+                    marginTop: 4,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <span style={{ color: '#5E6070' }}>Nilai Selisih (Dipotong):</span>
                   <span style={{ fontWeight: 600, color: '#8A1F1B' }}>
                     {(() => {
-                      const approvedParsed = parseInt(String(cutApprovedInput || '').replace(/\D/g, ''), 10);
+                      const approvedParsed = parseInt(
+                        String(cutApprovedInput || '').replace(/\D/g, ''),
+                        10
+                      );
                       const approvedVal = isNaN(approvedParsed) ? 0 : approvedParsed;
                       const diff = activeCutLine.amount - approvedVal;
                       if (diff > 0) return `−Rp ${formatRupiah(diff)}`;
@@ -1230,7 +1347,15 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
               </div>
 
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#1F2233', display: 'block', marginBottom: 4 }}>
+                <label
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: '#1F2233',
+                    display: 'block',
+                    marginBottom: 4,
+                  }}
+                >
                   Alasan Pemangkasan * (Minimal 5 karakter)
                 </label>
                 <textarea

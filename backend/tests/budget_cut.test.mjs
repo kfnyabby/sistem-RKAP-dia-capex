@@ -62,12 +62,14 @@ describe('Budget Cut (Pemangkasan Anggaran) Test Suite - Fase 5b', () => {
 
     // Buat user manager lain yang HANYA memiliki akses ke unit3Id (atau unit tanpa akses ke unit1/unit2)
     const unit3Res = await db.query(
-      "SELECT id FROM units WHERE id NOT IN ($1, $2) ORDER BY id ASC LIMIT 1",
+      'SELECT id FROM units WHERE id NOT IN ($1, $2) ORDER BY id ASC LIMIT 1',
       [unit1Id, unit2Id]
     );
     const unit3Id = unit3Res.rows[0]?.id || 3;
 
-    const mgrLainRes = await db.query("SELECT id FROM users WHERE email = 'manager_lain_5b@ptcn.id'");
+    const mgrLainRes = await db.query(
+      "SELECT id FROM users WHERE email = 'manager_lain_5b@ptcn.id'"
+    );
     if (mgrLainRes.rows.length > 0) {
       managerLainId = mgrLainRes.rows[0].id;
     } else {
@@ -181,10 +183,13 @@ describe('Budget Cut (Pemangkasan Anggaran) Test Suite - Fase 5b', () => {
 
     // Manager Lain (Unit 2)
     const csrfMgrLain = await managerLainAgent.get('/api/auth/csrf');
-    await managerLainAgent.post('/api/auth/login').set('X-CSRF-Token', csrfMgrLain.body.csrf_token).send({
-      email: 'manager_lain_5b@ptcn.id',
-      password: 'password123',
-    });
+    await managerLainAgent
+      .post('/api/auth/login')
+      .set('X-CSRF-Token', csrfMgrLain.body.csrf_token)
+      .send({
+        email: 'manager_lain_5b@ptcn.id',
+        password: 'password123',
+      });
 
     // Akuntansi
     const csrfAcc = await akuntansiAgent.get('/api/auth/csrf');
@@ -365,7 +370,9 @@ describe('Budget Cut (Pemangkasan Anggaran) Test Suite - Fase 5b', () => {
       expect(res.body.doc_total).toBe(750000);
 
       // Verifikasi di database
-      const docCheck = await db.query('SELECT total_amount FROM budget_docs WHERE id = $1', [docBiayaId]);
+      const docCheck = await db.query('SELECT total_amount FROM budget_docs WHERE id = $1', [
+        docBiayaId,
+      ]);
       expect(parseInt(docCheck.rows[0].total_amount, 10)).toBe(750000);
 
       // Verifikasi notifikasi terkirim ke pembuat dokumen (PIC)
@@ -538,7 +545,9 @@ describe('Budget Cut (Pemangkasan Anggaran) Test Suite - Fase 5b', () => {
       expect(check.rows[0].cut_by).toBeNull();
 
       // Total dokumen terupdate menjadi 800.000
-      const docCheck = await db.query('SELECT total_amount FROM budget_docs WHERE id = $1', [docBiayaId]);
+      const docCheck = await db.query('SELECT total_amount FROM budget_docs WHERE id = $1', [
+        docBiayaId,
+      ]);
       expect(parseInt(docCheck.rows[0].total_amount, 10)).toBe(800000);
     });
 
@@ -557,7 +566,9 @@ describe('Budget Cut (Pemangkasan Anggaran) Test Suite - Fase 5b', () => {
       await db.query("UPDATE budget_docs SET status = 'DIKEMBALIKAN' WHERE id = $1", [docInvestId]);
 
       // 3. PIC memperbarui baris investasi (ubah qty dari 2 menjadi 3, total 30.000.000)
-      const lineBefore = await db.query('SELECT version FROM investment_lines WHERE id = $1', [investLineId]);
+      const lineBefore = await db.query('SELECT version FROM investment_lines WHERE id = $1', [
+        investLineId,
+      ]);
       const currentVer = lineBefore.rows[0].version;
 
       const csrfPic = await picAgent.get('/api/auth/csrf');
@@ -592,7 +603,9 @@ describe('Budget Cut (Pemangkasan Anggaran) Test Suite - Fase 5b', () => {
       expect(parseInt(check.rows[0].depreciation_amount, 10)).toBe(expectedDepr);
 
       // Total dokumen terupdate menjadi 30.000.000
-      const docCheck = await db.query('SELECT total_amount FROM budget_docs WHERE id = $1', [docInvestId]);
+      const docCheck = await db.query('SELECT total_amount FROM budget_docs WHERE id = $1', [
+        docInvestId,
+      ]);
       expect(parseInt(docCheck.rows[0].total_amount, 10)).toBe(30000000);
     });
   });

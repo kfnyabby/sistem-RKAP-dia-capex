@@ -25,7 +25,9 @@ async function createInitialAccountant() {
       console.log(
         `[INFO] Akun Akuntansi aktif sudah terdaftar di sistem (${existingAkuntansi.rows.length} akun ditemukan).`
       );
-      console.log(`[INFO] Akun pertama: ${existingAkuntansi.rows[0].email} (${existingAkuntansi.rows[0].name}).`);
+      console.log(
+        `[INFO] Akun pertama: ${existingAkuntansi.rows[0].email} (${existingAkuntansi.rows[0].name}).`
+      );
       console.log('[INFO] Pembuatan akun dibatalkan demi keamanan (idempotent).');
       return;
     }

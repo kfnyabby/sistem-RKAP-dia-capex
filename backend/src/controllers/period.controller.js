@@ -25,4 +25,3 @@ module.exports = {
   getPeriods,
   createPeriod,
 };
-

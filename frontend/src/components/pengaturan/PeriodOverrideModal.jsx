@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import PropTypes from 'prop-types';
 import SearchableSelect from '../common/SearchableSelect';
 
@@ -14,14 +14,6 @@ export default function PeriodOverrideModal({
   const [docType, setDocType] = useState('SEMUA');
   const [deadline, setDeadline] = useState('');
   const [reason, setReason] = useState('');
-
-  useEffect(() => {
-    if (isOpen) {
-      setDocType('SEMUA');
-      setDeadline('');
-      setReason('');
-    }
-  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -100,7 +92,8 @@ export default function PeriodOverrideModal({
             </div>
           ) : (
             <div>
-              Anda memilih <strong style={{ color: '#1F2233' }}>{units.length} unit kerja</strong> untuk diubah status akses pengajuannya secara bersamaan.
+              Anda memilih <strong style={{ color: '#1F2233' }}>{units.length} unit kerja</strong>{' '}
+              untuk diubah status akses pengajuannya secara bersamaan.
             </div>
           )}
         </div>
@@ -120,14 +113,22 @@ export default function PeriodOverrideModal({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <form
+          onSubmit={handleSubmit}
+          style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+        >
           {/* Pilihan Jenis Dokumen */}
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#5E6070' }}>
+          <label
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '4px',
+              fontSize: '12px',
+              color: '#5E6070',
+            }}
+          >
             Jenis Dokumen Anggaran
-            <SearchableSelect
-              value={docType}
-              onChange={(e) => setDocType(e.target.value)}
-            >
+            <SearchableSelect value={docType} onChange={(e) => setDocType(e.target.value)}>
               <option value="SEMUA">Semua (Biaya &amp; Investasi)</option>
               <option value="BIAYA">Hanya Anggaran Biaya</option>
               <option value="INVESTASI">Hanya Anggaran Investasi</option>
@@ -136,7 +137,15 @@ export default function PeriodOverrideModal({
 
           {/* Batas Waktu Baru (Opsional saat Buka) */}
           {!isClosing && (
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#5E6070' }}>
+            <label
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '4px',
+                fontSize: '12px',
+                color: '#5E6070',
+              }}
+            >
               <span>Deadline Efektif Baru (Opsional)</span>
               <input
                 type="date"
@@ -158,9 +167,18 @@ export default function PeriodOverrideModal({
           )}
 
           {/* Alasan Wajib */}
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#5E6070' }}>
+          <label
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '4px',
+              fontSize: '12px',
+              color: '#5E6070',
+            }}
+          >
             <span>
-              Alasan {isClosing ? 'Penutupan' : 'Pembukaan Kembali'} <strong style={{ color: '#8A1F1B' }}>*</strong>
+              Alasan {isClosing ? 'Penutupan' : 'Pembukaan Kembali'}{' '}
+              <strong style={{ color: '#8A1F1B' }}>*</strong>
             </span>
             <textarea
               value={reason}
@@ -183,7 +201,9 @@ export default function PeriodOverrideModal({
             />
           </label>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
+          <div
+            style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}
+          >
             <button type="button" className="btn b2" onClick={onClose} disabled={loading}>
               Batal
             </button>
@@ -196,8 +216,8 @@ export default function PeriodOverrideModal({
               {loading
                 ? 'Menyimpan...'
                 : isClosing
-                ? `Tutup Pengajuan${isBulk ? ` (${units.length})` : ''}`
-                : `Buka Kembali${isBulk ? ` (${units.length})` : ''}`}
+                  ? `Tutup Pengajuan${isBulk ? ` (${units.length})` : ''}`
+                  : `Buka Kembali${isBulk ? ` (${units.length})` : ''}`}
             </button>
           </div>
         </form>

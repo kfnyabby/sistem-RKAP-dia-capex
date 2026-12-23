@@ -18,7 +18,10 @@ const cellToText = (cell) => {
   if (val === null || val === undefined) return '';
   if (typeof val === 'object') {
     if (Array.isArray(val.richText)) {
-      return val.richText.map((part) => part.text || '').join('').trim();
+      return val.richText
+        .map((part) => part.text || '')
+        .join('')
+        .trim();
     }
     if (val.result !== undefined && val.result !== null) {
       return String(val.result).trim();
@@ -45,12 +48,7 @@ const resolveCoaGroupCode = (rawGroup, groupByCode, groupByName) => {
 };
 
 const importItems = async (fileBuffer, filename = 'Master_Barang.xlsx', options = {}) => {
-  const {
-    dry_run = true,
-    actorId = null,
-    company_code = 'CN',
-    update_prices = false,
-  } = options;
+  const { dry_run = true, actorId = null, company_code = 'CN', update_prices = false } = options;
 
   const workbook = new ExcelJS.Workbook();
   try {
@@ -62,14 +60,15 @@ const importItems = async (fileBuffer, filename = 'Master_Barang.xlsx', options 
   }
 
   // Validasi Perusahaan (ID dicari dari tabel companies; mendukung 'ALL' untuk CN & CNH sekaligus)
-  const normalizedCompanyCode = String(company_code || 'CN').trim().toUpperCase();
+  const normalizedCompanyCode = String(company_code || 'CN')
+    .trim()
+    .toUpperCase();
   const isAllCompanies = normalizedCompanyCode === 'ALL';
   const companyRes = isAllCompanies
     ? await db.query('SELECT id, code, name FROM companies ORDER BY id ASC')
-    : await db.query(
-        'SELECT id, code, name FROM companies WHERE UPPER(code) = UPPER($1)',
-        [normalizedCompanyCode]
-      );
+    : await db.query('SELECT id, code, name FROM companies WHERE UPPER(code) = UPPER($1)', [
+        normalizedCompanyCode,
+      ]);
   if (companyRes.rows.length === 0) {
     const err = new Error(`Perusahaan dengan kode '${company_code}' tidak ditemukan`);
     err.status = 422;
@@ -79,9 +78,7 @@ const importItems = async (fileBuffer, filename = 'Master_Barang.xlsx', options 
   const targetCompanyIds = targetCompanies.map((c) => c.id);
 
   // Cari worksheet MASTER_BARANG atau worksheet pertama
-  let sheet = workbook.worksheets.find((ws) =>
-    ws.name.toUpperCase().includes('MASTER_BARANG')
-  );
+  let sheet = workbook.worksheets.find((ws) => ws.name.toUpperCase().includes('MASTER_BARANG'));
   if (!sheet) {
     sheet = workbook.worksheets[0];
   }
@@ -172,7 +169,9 @@ const importItems = async (fileBuffer, filename = 'Master_Barang.xlsx', options 
     const rawHpp = colHpp ? row.getCell(colHpp).value : 0;
     const rawStatus = colStatus ? String(row.getCell(colStatus).value || '').trim() : 'Aktif';
     const rawCoaBiaya = colCoaBiaya ? String(row.getCell(colCoaBiaya).value || '').trim() : '';
-    const rawCoaInv = colCoaPersediaan ? String(row.getCell(colCoaPersediaan).value || '').trim() : '';
+    const rawCoaInv = colCoaPersediaan
+      ? String(row.getCell(colCoaPersediaan).value || '').trim()
+      : '';
     const rawKatCoa = colKatCoa ? String(row.getCell(colKatCoa).value || '').trim() : '';
 
     // Bersihkan nilai angka HPP
@@ -257,7 +256,8 @@ const importItems = async (fileBuffer, filename = 'Master_Barang.xlsx', options 
       newItems++;
     }
 
-    const isActive = !rawStatus.toLowerCase().includes('tidak') && !rawStatus.toLowerCase().includes('non');
+    const isActive =
+      !rawStatus.toLowerCase().includes('tidak') && !rawStatus.toLowerCase().includes('non');
 
     const itemRecord = {
       row_number: rowNumber,
@@ -334,7 +334,13 @@ const importItems = async (fileBuffer, filename = 'Master_Barang.xlsx', options 
         } else if (update_prices && row.company_price_changes.length > 0) {
           // 2. Barang lama: hanya simpan jika update_prices = true dan harga pada perusahaan terkait berubah/belum ada
           for (const change of row.company_price_changes) {
-            await itemRepository.upsertPrice(savedItem.id, change.company_id, row.price, actorId, client);
+            await itemRepository.upsertPrice(
+              savedItem.id,
+              change.company_id,
+              row.price,
+              actorId,
+              client
+            );
             await itemRepository.recordPriceHistory(
               savedItem.id,
               change.company_id,
@@ -625,7 +631,8 @@ const importCoas = async (fileBuffer, filename = 'Master_COA.xlsx', options = {}
 
       // 3. Upsert Kategori Investasi
       for (const ic of parsedInvCats) {
-        const depCoaId = ic.coa_code && coaCodeMap.has(ic.coa_code) ? coaCodeMap.get(ic.coa_code) : null;
+        const depCoaId =
+          ic.coa_code && coaCodeMap.has(ic.coa_code) ? coaCodeMap.get(ic.coa_code) : null;
         await investmentCategoryRepository.upsert(
           {
             name: ic.name,

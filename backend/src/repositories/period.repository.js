@@ -55,10 +55,10 @@ const findById = async (id) => {
 };
 
 const findByCompanyAndYear = async (companyId, year) => {
-  const res = await db.query(
-    'SELECT * FROM periods WHERE company_id = $1 AND year = $2',
-    [parseInt(companyId, 10), parseInt(year, 10)]
-  );
+  const res = await db.query('SELECT * FROM periods WHERE company_id = $1 AND year = $2', [
+    parseInt(companyId, 10),
+    parseInt(year, 10),
+  ]);
   return res.rows[0] || null;
 };
 
@@ -108,4 +108,3 @@ module.exports = {
   create,
   deleteById,
 };
-

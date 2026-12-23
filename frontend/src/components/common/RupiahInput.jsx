@@ -81,7 +81,10 @@ export default function RupiahInput({
           const newFormatted = formatRupiahDisplay(cleanDigits);
 
           cursorInfoRef.current = {
-            digitsBefore: Math.max(0, curVal.slice(0, selectionStart - 2).replace(/\D/g, '').length),
+            digitsBefore: Math.max(
+              0,
+              curVal.slice(0, selectionStart - 2).replace(/\D/g, '').length
+            ),
             formattedLen: newFormatted.length,
             cleanDigits,
           };

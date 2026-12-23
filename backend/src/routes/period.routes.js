@@ -11,4 +11,3 @@ router.get('/periods', periodController.getPeriods);
 router.post('/periods', requireRole(['akuntansi']), periodController.createPeriod);
 
 module.exports = router;
-

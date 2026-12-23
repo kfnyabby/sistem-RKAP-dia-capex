@@ -77,13 +77,13 @@ export default function ValidasiPage() {
     queryKey: ['periods'],
     queryFn: async () => {
       const data = await budgetApi.getPeriods();
-      return Array.isArray(data) ? data : (data?.data || []);
+      return Array.isArray(data) ? data : data?.data || [];
     },
   });
 
   const periods = useMemo(() => {
     const raw = periodsQuery.data;
-    return Array.isArray(raw) ? raw : (raw?.data || []);
+    return Array.isArray(raw) ? raw : raw?.data || [];
   }, [periodsQuery.data]);
 
   const currentPeriodId = useMemo(() => {
@@ -94,11 +94,13 @@ export default function ValidasiPage() {
     const targetPeriod =
       periods.find(
         (p) =>
-          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase() &&
+          String(p.company_code || '').toUpperCase() ===
+            String(effectiveCompanyCode).toUpperCase() &&
           String(p.year) === String(selectedPeriodYear)
       ) ||
       periods.find(
-        (p) => String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
+        (p) =>
+          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
       ) ||
       periods.find((p) => String(p.year) === String(selectedPeriodYear)) ||
       periods[0];
@@ -147,8 +149,8 @@ export default function ValidasiPage() {
 
   const isSelfSubmitted = Boolean(
     activeDoc?.submitted_by &&
-      currentUserId &&
-      Number(activeDoc.submitted_by) === Number(currentUserId)
+    currentUserId &&
+    Number(activeDoc.submitted_by) === Number(currentUserId)
   );
 
   // Mutations
@@ -227,7 +229,11 @@ export default function ValidasiPage() {
       setActionError('Pengaju tidak boleh menyetujui dokumen yang diajukannya sendiri (BR-07)');
       return;
     }
-    if (!window.confirm(`Setujui dokumen anggaran ${activeDoc.type} [${activeDoc.unit_code}] ${activeDoc.unit_name}?`)) {
+    if (
+      !window.confirm(
+        `Setujui dokumen anggaran ${activeDoc.type} [${activeDoc.unit_code}] ${activeDoc.unit_name}?`
+      )
+    ) {
       return;
     }
     approveMutation.mutate(activeDoc.id);
@@ -296,8 +302,8 @@ export default function ValidasiPage() {
   const userChipText = isAkuntansi
     ? 'Akuntansi (Semua Unit)'
     : isManager
-    ? `Manager · ${user?.unit_name || user?.name || 'Unit'}`
-    : `PIC · ${user?.unit_name || user?.name || 'Unit'} (Baca Saja)`;
+      ? `Manager · ${user?.unit_name || user?.name || 'Unit'}`
+      : `PIC · ${user?.unit_name || user?.name || 'Unit'} (Baca Saja)`;
 
   return (
     <>
@@ -341,10 +347,7 @@ export default function ValidasiPage() {
 
           <label style={{ minWidth: 140 }}>
             Jenis Dokumen
-            <SearchableSelect
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-            >
+            <SearchableSelect value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
               <option value="">Semua Jenis</option>
               <option value="BIAYA">Biaya</option>
               <option value="INVESTASI">Investasi</option>
@@ -424,7 +427,7 @@ export default function ValidasiPage() {
         </div>
       )}
 
-      {/* Layout 2 Kolom Sesuai Mockup 05-antrian-validasi.html */}
+      {/* Layout 2 Kolom */}
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-start' }}>
         {/* Kolom Kiri: Tabel Antrian Dokumen */}
         <div className="card sc" style={{ flex: 2, minWidth: 520, padding: 0 }}>
@@ -434,7 +437,8 @@ export default function ValidasiPage() {
             </div>
           ) : queueQuery.isError ? (
             <div style={{ padding: 40, textAlign: 'center', color: '#8A1F1B', fontSize: 13 }}>
-              Gagal memuat antrian: {queueQuery.error?.response?.data?.message || queueQuery.error?.message}
+              Gagal memuat antrian:{' '}
+              {queueQuery.error?.response?.data?.message || queueQuery.error?.message}
             </div>
           ) : filteredDocs.length === 0 ? (
             <div style={{ padding: 40, textAlign: 'center', color: '#5E6070', fontSize: 13 }}>
@@ -470,8 +474,8 @@ export default function ValidasiPage() {
                 {filteredDocs.map((doc, idx) => {
                   const isSelf = Boolean(
                     doc.submitted_by &&
-                      currentUserId &&
-                      Number(doc.submitted_by) === Number(currentUserId)
+                    currentUserId &&
+                    Number(doc.submitted_by) === Number(currentUserId)
                   );
                   const isSelected = activeDoc?.id === doc.id;
                   const isChecked = selectedBulkDocIds.includes(doc.id);
@@ -486,10 +490,7 @@ export default function ValidasiPage() {
                       }}
                     >
                       {isAkuntansi && statusFilter === 'DISETUJUI' && (
-                        <td
-                          style={{ textAlign: 'center' }}
-                          onClick={(e) => e.stopPropagation()}
-                        >
+                        <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
                           <input
                             type="checkbox"
                             checked={isChecked}
@@ -537,7 +538,14 @@ export default function ValidasiPage() {
                         )}
                       </td>
                       <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 6,
+                          }}
+                        >
                           <button
                             type="button"
                             className="btn b2"
@@ -547,7 +555,10 @@ export default function ValidasiPage() {
                             {isPic ? 'Lihat Detail' : 'Tinjau'}
                           </button>
                           {!isPic && isSelf && (
-                            <span className="lb" style={{ fontSize: 11, color: '#5E6070', whiteSpace: 'nowrap' }}>
+                            <span
+                              className="lb"
+                              style={{ fontSize: 11, color: '#5E6070', whiteSpace: 'nowrap' }}
+                            >
                               Tidak dapat disetujui sendiri
                             </span>
                           )}
@@ -566,10 +577,13 @@ export default function ValidasiPage() {
           {activeDoc ? (
             <>
               <h2>
-                [{activeDoc.unit_code}] {activeDoc.unit_name} · {activeDoc.type === 'INVESTASI' ? 'Investasi' : 'Biaya'}
+                [{activeDoc.unit_code}] {activeDoc.unit_name} ·{' '}
+                {activeDoc.type === 'INVESTASI' ? 'Investasi' : 'Biaya'}
               </h2>
               <p style={{ margin: '0 0 10px', fontSize: 13, color: '#5E6070' }}>
-                Total <b style={{ color: '#1F2233' }}>Rp {formatRupiah(activeDoc.total_amount)}</b> · Status: <b>{activeDoc.status}</b> · Diajukan oleh: <b>{isSelfSubmitted ? 'Anda' : activeDoc.submitted_by_name || '—'}</b>
+                Total <b style={{ color: '#1F2233' }}>Rp {formatRupiah(activeDoc.total_amount)}</b>{' '}
+                · Status: <b>{activeDoc.status}</b> · Diajukan oleh:{' '}
+                <b>{isSelfSubmitted ? 'Anda' : activeDoc.submitted_by_name || '—'}</b>
               </p>
 
               <button
@@ -594,7 +608,9 @@ export default function ValidasiPage() {
                     lineHeight: '1.5',
                   }}
                 >
-                  ℹ️ <b>Mode Baca-Saja:</b> Sebagai PIC Unit, Anda dapat memantau status antrian dan membuka rincian dokumen untuk memeriksa catatan pemeriksa. Anda tidak memiliki hak akses untuk mengubah atau menyetujui dokumen.
+                  ℹ️ <b>Mode Baca-Saja:</b> Sebagai PIC Unit, Anda dapat memantau status antrian dan
+                  membuka rincian dokumen untuk memeriksa catatan pemeriksa. Anda tidak memiliki hak
+                  akses untuk mengubah atau menyetujui dokumen.
                 </div>
               ) : (
                 <>
@@ -610,7 +626,9 @@ export default function ValidasiPage() {
                   </label>
 
                   {isSelfSubmitted && (
-                    <div style={{ color: '#8A1F1B', fontSize: 12, fontWeight: 500, marginBottom: 10 }}>
+                    <div
+                      style={{ color: '#8A1F1B', fontSize: 12, fontWeight: 500, marginBottom: 10 }}
+                    >
                       ⚠️ Pengaju tidak dapat menyetujui dokumen yang diajukannya sendiri (BR-07).
                     </div>
                   )}
@@ -678,8 +696,11 @@ export default function ValidasiPage() {
               )}
             </>
           ) : (
-            <div style={{ color: '#5E6070', fontSize: 13, textAlign: 'center', padding: '24px 8px' }}>
-              Pilih salah satu dokumen dari tabel antrian untuk melihat rincian dan melakukan validasi.
+            <div
+              style={{ color: '#5E6070', fontSize: 13, textAlign: 'center', padding: '24px 8px' }}
+            >
+              Pilih salah satu dokumen dari tabel antrian untuk melihat rincian dan melakukan
+              validasi.
             </div>
           )}
         </div>

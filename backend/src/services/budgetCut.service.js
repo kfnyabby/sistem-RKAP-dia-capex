@@ -50,7 +50,9 @@ const cutLine = async (docId, lineType, lineId, payload, user) => {
 
     // 2. Validasi Otorisasi Role & Cakupan Unit
     if (user.role !== 'manager' && user.role !== 'akuntansi') {
-      const err = new Error('Akses ditolak: Hanya Manager unit atau Akuntansi yang dapat melakukan pemangkasan anggaran');
+      const err = new Error(
+        'Akses ditolak: Hanya Manager unit atau Akuntansi yang dapat melakukan pemangkasan anggaran'
+      );
       err.status = 403;
       throw err;
     }
@@ -65,7 +67,9 @@ const cutLine = async (docId, lineType, lineId, payload, user) => {
 
       // Maker-checker (BR-07): Manager yang mengajukan/membuat dokumen tidak boleh memangkas dokumennya sendiri
       if (doc.created_by && doc.created_by === user.id) {
-        const err = new Error('Akses ditolak: Pengaju dokumen tidak boleh memangkas anggaran dokumennya sendiri (maker-checker)');
+        const err = new Error(
+          'Akses ditolak: Pengaju dokumen tidak boleh memangkas anggaran dokumennya sendiri (maker-checker)'
+        );
         err.status = 403;
         throw err;
       }
@@ -100,7 +104,9 @@ const cutLine = async (docId, lineType, lineId, payload, user) => {
     }
 
     if (!line) {
-      const err = new Error(`Baris anggaran ${lineType === 'expense' ? 'biaya' : 'investasi'} tidak ditemukan pada dokumen ini`);
+      const err = new Error(
+        `Baris anggaran ${lineType === 'expense' ? 'biaya' : 'investasi'} tidak ditemukan pada dokumen ini`
+      );
       err.status = 404;
       throw err;
     }
@@ -174,7 +180,8 @@ const cutLine = async (docId, lineType, lineId, payload, user) => {
         entityId: parsedLineId,
         oldData: {
           amount: originalAmount,
-          approved_amount: line.approved_amount !== null ? parseInt(line.approved_amount, 10) : null,
+          approved_amount:
+            line.approved_amount !== null ? parseInt(line.approved_amount, 10) : null,
           cut_reason: line.cut_reason,
         },
         newData: {
@@ -237,7 +244,9 @@ const cancelCut = async (docId, lineType, lineId, user) => {
 
     // 2. Validasi Otorisasi Role & Cakupan Unit
     if (user.role !== 'manager' && user.role !== 'akuntansi') {
-      const err = new Error('Akses ditolak: Hanya Manager unit atau Akuntansi yang dapat membatalkan pemangkasan');
+      const err = new Error(
+        'Akses ditolak: Hanya Manager unit atau Akuntansi yang dapat membatalkan pemangkasan'
+      );
       err.status = 403;
       throw err;
     }
@@ -252,7 +261,9 @@ const cancelCut = async (docId, lineType, lineId, user) => {
 
       // Maker-checker (BR-07)
       if (doc.created_by && doc.created_by === user.id) {
-        const err = new Error('Akses ditolak: Pengaju dokumen tidak boleh membatalkan pemangkasan dokumennya sendiri (maker-checker)');
+        const err = new Error(
+          'Akses ditolak: Pengaju dokumen tidak boleh membatalkan pemangkasan dokumennya sendiri (maker-checker)'
+        );
         err.status = 403;
         throw err;
       }
@@ -287,7 +298,9 @@ const cancelCut = async (docId, lineType, lineId, user) => {
     }
 
     if (!line) {
-      const err = new Error(`Baris anggaran ${lineType === 'expense' ? 'biaya' : 'investasi'} tidak ditemukan pada dokumen ini`);
+      const err = new Error(
+        `Baris anggaran ${lineType === 'expense' ? 'biaya' : 'investasi'} tidak ditemukan pada dokumen ini`
+      );
       err.status = 404;
       throw err;
     }
@@ -313,7 +326,9 @@ const cancelCut = async (docId, lineType, lineId, user) => {
       let originalDepreciation = 0;
       if (usefulLifeMonths > 0 && planMonth >= 1 && planMonth <= 12) {
         const remainingMonths = Math.max(0, 12 - planMonth);
-        originalDepreciation = Math.round((Number(originalAmount) / usefulLifeMonths) * remainingMonths);
+        originalDepreciation = Math.round(
+          (Number(originalAmount) / usefulLifeMonths) * remainingMonths
+        );
       }
 
       updatedLine = await investmentLineRepository.cancelCut(

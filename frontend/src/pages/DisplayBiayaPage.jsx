@@ -63,11 +63,13 @@ export default function DisplayBiayaPage() {
     return (
       list.find(
         (p) =>
-          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase() &&
+          String(p.company_code || '').toUpperCase() ===
+            String(effectiveCompanyCode).toUpperCase() &&
           String(p.year) === String(selectedPeriodYear)
       ) ||
       list.find(
-        (p) => String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
+        (p) =>
+          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
       ) ||
       list.find((p) => String(p.year) === String(selectedPeriodYear)) ||
       list[0]
@@ -270,7 +272,7 @@ export default function DisplayBiayaPage() {
       />
       <DisplaySubNav />
 
-      {/* Banner Informasi Sesuai Mockup */}
+      {/* Banner Informasi */}
       <div
         className="card"
         style={{
@@ -279,7 +281,8 @@ export default function DisplayBiayaPage() {
           color: '#3A3F63',
         }}
       >
-        Tampilan baca-saja lintas unit dan dokumen sesuai hak akses Anda. Untuk mengubah isian, buka Entry.
+        Tampilan baca-saja lintas unit dan dokumen sesuai hak akses Anda. Untuk mengubah isian, buka
+        Entry.
       </div>
 
       {/* Filter Bar */}
@@ -342,11 +345,7 @@ export default function DisplayBiayaPage() {
           />
         </label>
 
-        <button
-          className="btn b2"
-          onClick={handleExportExcel}
-          disabled={isExporting}
-        >
+        <button className="btn b2" onClick={handleExportExcel} disabled={isExporting}>
           {isExporting ? 'Mengekspor...' : 'Export Excel'}
         </button>
       </div>
@@ -388,7 +387,10 @@ export default function DisplayBiayaPage() {
         <div className="card">
           <div className="lb">Cakupan Data</div>
           <div className="vl" style={{ fontSize: 18 }}>
-            {totals.total_units || 0} <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6070' }}>unit</span> · {totals.total_lines || 0} <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6070' }}>baris</span>
+            {totals.total_units || 0}{' '}
+            <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6070' }}>unit</span> ·{' '}
+            {totals.total_lines || 0}{' '}
+            <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6070' }}>baris</span>
           </div>
         </div>
       </div>
@@ -436,13 +438,16 @@ export default function DisplayBiayaPage() {
             ) : (
               lines.map((row, idx) => {
                 const amountNum = Number(row.amount) || 0;
-                const realNum = row.realization !== null && row.realization !== undefined ? Number(row.realization) : null;
+                const realNum =
+                  row.realization !== null && row.realization !== undefined
+                    ? Number(row.realization)
+                    : null;
                 const pct =
                   row.realization_percentage !== null && row.realization_percentage !== undefined
                     ? row.realization_percentage
                     : realNum !== null && amountNum > 0
-                    ? Math.round((realNum / amountNum) * 100)
-                    : null;
+                      ? Math.round((realNum / amountNum) * 100)
+                      : null;
 
                 let pctChipClass = 'ok';
                 if (pct !== null) {
@@ -451,7 +456,9 @@ export default function DisplayBiayaPage() {
                 }
 
                 const cutAmt = Number(row.cut_amount || 0);
-                const approvedAmt = Number(row.effective_amount ?? row.approved_amount ?? row.amount);
+                const approvedAmt = Number(
+                  row.effective_amount ?? row.approved_amount ?? row.amount
+                );
 
                 return (
                   <tr key={row.id}>
@@ -459,7 +466,8 @@ export default function DisplayBiayaPage() {
                     <td>
                       {row.unit ? (
                         <>
-                          <span style={{ color: '#5E6070' }}>[{row.unit.code}]</span> {row.unit.name}
+                          <span style={{ color: '#5E6070' }}>[{row.unit.code}]</span>{' '}
+                          {row.unit.name}
                         </>
                       ) : (
                         '—'
@@ -472,12 +480,17 @@ export default function DisplayBiayaPage() {
                     <td className="r">{formatRupiah(row.amount)}</td>
                     <td className="r">
                       {cutAmt > 0 ? (
-                        <span style={{ color: '#8A1F1B', fontWeight: 500 }}>−{formatRupiah(cutAmt)}</span>
+                        <span style={{ color: '#8A1F1B', fontWeight: 500 }}>
+                          −{formatRupiah(cutAmt)}
+                        </span>
                       ) : (
                         <span style={{ color: '#9A97A8' }}>0</span>
                       )}
                     </td>
-                    <td className="r" style={{ fontWeight: 600, color: cutAmt > 0 ? '#14532D' : undefined }}>
+                    <td
+                      className="r"
+                      style={{ fontWeight: 600, color: cutAmt > 0 ? '#14532D' : undefined }}
+                    >
                       {formatRupiah(approvedAmt)}
                     </td>
                     <td className="r">

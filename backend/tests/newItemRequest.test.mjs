@@ -295,9 +295,7 @@ describe('New Item Request Test Suite (Fase 3b - BR-17, BR-18, FR-B9, FR-M13)', 
   });
 
   it('7. Akuntansi melihat antrean penentuan COA', async () => {
-    const res = await request(app)
-      .get('/api/new-item-requests/queue')
-      .set('Cookie', aktDya.cookie);
+    const res = await request(app).get('/api/new-item-requests/queue').set('Cookie', aktDya.cookie);
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
@@ -346,10 +344,9 @@ describe('New Item Request Test Suite (Fase 3b - BR-17, BR-18, FR-B9, FR-M13)', 
     expect(priceInDb.rows.length).toBeGreaterThan(0);
     expect(parseInt(priceInDb.rows[0].price, 10)).toBe(3600000);
 
-    const histInDb = await db.query(
-      'SELECT * FROM item_price_history WHERE item_id = $1',
-      [newItem.id]
-    );
+    const histInDb = await db.query('SELECT * FROM item_price_history WHERE item_id = $1', [
+      newItem.id,
+    ]);
     expect(histInDb.rows.length).toBeGreaterThan(0);
     expect(histInDb.rows[0].source).toBe('manual');
 

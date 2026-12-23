@@ -56,7 +56,9 @@ export const workflowApi = {
   },
 
   addLineComment: async (docId, lineType, lineId, text) => {
-    const res = await api.post(`/budget-docs/${docId}/lines/${lineType}/${lineId}/comments`, { text });
+    const res = await api.post(`/budget-docs/${docId}/lines/${lineType}/${lineId}/comments`, {
+      text,
+    });
     return res.data;
   },
 
@@ -65,7 +67,7 @@ export const workflowApi = {
     return res.data;
   },
 
-  // Pemangkasan Anggaran per Baris (Fase 5b)
+  // Pemangkasan Anggaran per Baris
   cutBudgetLine: async (docId, lineType, lineId, { approved_amount, reason }) => {
     const res = await api.put(`/budget-docs/${docId}/lines/${lineType}/${lineId}/cut`, {
       approved_amount,
@@ -86,4 +88,3 @@ export const workflowApi = {
 };
 
 export default workflowApi;
-

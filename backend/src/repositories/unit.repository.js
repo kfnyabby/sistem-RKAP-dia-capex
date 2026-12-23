@@ -21,7 +21,11 @@ const findAll = async (params = {}, client = db) => {
     paramIdx++;
   }
 
-  if (company_code && String(company_code).trim() && String(company_code).trim().toUpperCase() !== 'ALL') {
+  if (
+    company_code &&
+    String(company_code).trim() &&
+    String(company_code).trim().toUpperCase() !== 'ALL'
+  ) {
     conditions.push(`UPPER(comp.code) = UPPER($${paramIdx})`);
     queryParams.push(String(company_code).trim());
     paramIdx++;
@@ -44,7 +48,6 @@ const findAll = async (params = {}, client = db) => {
   if (needs_review !== undefined && needs_review !== null && needs_review !== '') {
     conditions.push(`u.needs_review = $${paramIdx}`);
     queryParams.push(needs_review === 'true' || needs_review === true);
-    paramIdx++;
   }
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -341,7 +344,12 @@ const countReferences = async (id, client = db) => {
       (SELECT COUNT(*)::int FROM new_item_requests WHERE unit_id = $1) AS new_item_requests
   `;
   const res = await client.query(sql, [id]);
-  const row = res.rows[0] || { budget_docs: 0, journal_lines: 0, user_units: 0, new_item_requests: 0 };
+  const row = res.rows[0] || {
+    budget_docs: 0,
+    journal_lines: 0,
+    user_units: 0,
+    new_item_requests: 0,
+  };
   const total = row.budget_docs + row.journal_lines + row.user_units + row.new_item_requests;
   return { ...row, total };
 };

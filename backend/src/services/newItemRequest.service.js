@@ -30,7 +30,9 @@ const createDraftRequest = async (docId, payload, user) => {
   await submissionAccessService.assertSubmissionOpen(doc);
 
   if (doc.status !== 'DRAFT') {
-    const error = new Error('Permintaan barang baru hanya dapat ditambahkan saat dokumen berstatus DRAFT');
+    const error = new Error(
+      'Permintaan barang baru hanya dapat ditambahkan saat dokumen berstatus DRAFT'
+    );
     error.statusCode = 400;
     throw error;
   }
@@ -107,7 +109,9 @@ const createDraftRequest = async (docId, payload, user) => {
 const updateDraftRequest = async (id, payload, user) => {
   const reqItem = await newItemRequestRepository.findById(id, user);
   if (!reqItem) {
-    const error = new Error('Permintaan barang baru tidak ditemukan atau Anda tidak memiliki akses');
+    const error = new Error(
+      'Permintaan barang baru tidak ditemukan atau Anda tidak memiliki akses'
+    );
     error.statusCode = 404;
     throw error;
   }
@@ -198,7 +202,9 @@ const updateDraftRequest = async (id, payload, user) => {
 const deleteDraftRequest = async (id, user) => {
   const reqItem = await newItemRequestRepository.findById(id, user);
   if (!reqItem) {
-    const error = new Error('Permintaan barang baru tidak ditemukan atau Anda tidak memiliki akses');
+    const error = new Error(
+      'Permintaan barang baru tidak ditemukan atau Anda tidak memiliki akses'
+    );
     error.statusCode = 404;
     throw error;
   }
@@ -223,15 +229,7 @@ const deleteDraftRequest = async (id, user) => {
 
     await newItemRequestRepository.deleteById(id, client);
 
-    await AuditService.log(
-      user.id,
-      'new_item_requests',
-      id,
-      'DELETE_DRAFT',
-      reqItem,
-      null,
-      client
-    );
+    await AuditService.log(user.id, 'new_item_requests', id, 'DELETE_DRAFT', reqItem, null, client);
 
     await client.query('COMMIT');
     return { success: true, message: 'Permintaan barang baru berhasil dihapus' };
@@ -307,9 +305,7 @@ const sendRequests = async (docId, requestIds = null, user) => {
 
 const getAccountingQueue = async (filters, user) => {
   if (user.role !== 'akuntansi') {
-    const error = new Error(
-      'Forbidden: Hanya Akuntansi yang dapat melihat antrean penentuan COA'
-    );
+    const error = new Error('Forbidden: Hanya Akuntansi yang dapat melihat antrean penentuan COA');
     error.statusCode = 403;
     throw error;
   }

@@ -48,9 +48,7 @@ describe('Workflow Approval, Submission Access, & Notification Test Suite (Fase 
     );
 
     // Buat/ambil user manager lain yang HANYA memiliki akses ke unit2Id
-    const managerLainRes = await db.query(
-      "SELECT id FROM users WHERE email = 'manager2@ptcn.id'"
-    );
+    const managerLainRes = await db.query("SELECT id FROM users WHERE email = 'manager2@ptcn.id'");
     let managerLainId;
     if (managerLainRes.rows.length > 0) {
       managerLainId = managerLainRes.rows[0].id;
@@ -143,10 +141,13 @@ describe('Workflow Approval, Submission Access, & Notification Test Suite (Fase 
       `UPDATE users SET password_hash = (SELECT password_hash FROM users WHERE email = 'budi@ptcn.id') WHERE id = $1`,
       [managerLainId]
     );
-    await managerLainAgent.post('/api/auth/login').set('X-CSRF-Token', csrfMgrLain.body.csrf_token).send({
-      email: 'manager2@ptcn.id',
-      password: 'password123',
-    });
+    await managerLainAgent
+      .post('/api/auth/login')
+      .set('X-CSRF-Token', csrfMgrLain.body.csrf_token)
+      .send({
+        email: 'manager2@ptcn.id',
+        password: 'password123',
+      });
   });
 
   afterAll(async () => {
@@ -287,7 +288,9 @@ describe('Workflow Approval, Submission Access, & Notification Test Suite (Fase 
     it('Dokumen yang diajukan kembali dapat dikembalikan dengan catatan oleh Manager', async () => {
       // Submit lagi oleh PIC
       const csrfPic = await picAgent.get('/api/auth/csrf');
-      await picAgent.post(`/api/budget-docs/${testDocId}/submit`).set('X-CSRF-Token', csrfPic.body.csrf_token);
+      await picAgent
+        .post(`/api/budget-docs/${testDocId}/submit`)
+        .set('X-CSRF-Token', csrfPic.body.csrf_token);
 
       // Kembalikan oleh Manager
       const csrfMgr = await managerAgent.get('/api/auth/csrf');
@@ -432,12 +435,16 @@ describe('Workflow Approval, Submission Access, & Notification Test Suite (Fase 
   describe('6. Review Queue, Komentar Baris & Finalisasi Massal', () => {
     it('Review Queue menampilkan dokumen DIAJUKAN sesuai kewenangan unit pengguna', async () => {
       // Manager Unit 1 melihat testDocId
-      const resMgr = await managerAgent.get(`/api/budget-docs/review-queue?period_id=${testPeriodId}`);
+      const resMgr = await managerAgent.get(
+        `/api/budget-docs/review-queue?period_id=${testPeriodId}`
+      );
       expect(resMgr.status).toBe(200);
       expect(resMgr.body.data.some((d) => d.id === testDocId)).toBe(true);
 
       // Manager Unit 2 TIDAK melihat testDocId (karena hanya punya unit 2)
-      const resMgr2 = await managerLainAgent.get(`/api/budget-docs/review-queue?period_id=${testPeriodId}`);
+      const resMgr2 = await managerLainAgent.get(
+        `/api/budget-docs/review-queue?period_id=${testPeriodId}`
+      );
       expect(resMgr2.body.data.some((d) => d.id === testDocId)).toBe(false);
     });
 
@@ -468,7 +475,9 @@ describe('Workflow Approval, Submission Access, & Notification Test Suite (Fase 
     it('Akuntansi dapat memfinalisasi banyak dokumen DISETUJUI sekaligus (finalize-bulk)', async () => {
       // Setujui dokumen dulu oleh Manager
       const csrfMgr = await managerAgent.get('/api/auth/csrf');
-      await managerAgent.post(`/api/budget-docs/${testDocId}/approve`).set('X-CSRF-Token', csrfMgr.body.csrf_token);
+      await managerAgent
+        .post(`/api/budget-docs/${testDocId}/approve`)
+        .set('X-CSRF-Token', csrfMgr.body.csrf_token);
 
       // Finalize bulk oleh Akuntansi
       const csrfAcc = await akuntansiAgent.get('/api/auth/csrf');
@@ -535,7 +544,9 @@ describe('Workflow Approval, Submission Access, & Notification Test Suite (Fase 
       expect(result.closed_periods.some((p) => p.id === expiredId)).toBe(true);
 
       // 3. Verifikasi status periode di database menjadi TUTUP
-      const checkRes = await db.query('SELECT submission_state FROM periods WHERE id = $1', [expiredId]);
+      const checkRes = await db.query('SELECT submission_state FROM periods WHERE id = $1', [
+        expiredId,
+      ]);
       expect(checkRes.rows[0].submission_state).toBe('TUTUP');
 
       // Cleanup periode dummy

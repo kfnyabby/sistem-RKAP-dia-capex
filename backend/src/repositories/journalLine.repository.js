@@ -174,7 +174,12 @@ const deleteExistingConfirmedLinesByMonths = async (
 /**
  * Menghapus baris berstatus CONFIRMED milik perusahaan dan periode yang sama (fallback).
  */
-const deleteExistingConfirmedLines = async (companyId, period, excludeBatchId = null, client = db) => {
+const deleteExistingConfirmedLines = async (
+  companyId,
+  period,
+  excludeBatchId = null,
+  client = db
+) => {
   const sql = `
     DELETE FROM journal_lines
     WHERE batch_id IN (
@@ -337,7 +342,8 @@ const getRealizationsAggregation = async (
       COALESCE(SUM(jl.qty), 0)::float8 AS total_qty,
       COUNT(jl.id)::int AS line_count
     `;
-    groupByCols = "COALESCE(c.id, 0), COALESCE(c.code, jl.raw_coa_code), COALESCE(c.name, jl.raw_coa_name), COALESCE(c.category, 'biaya')";
+    groupByCols =
+      "COALESCE(c.id, 0), COALESCE(c.code, jl.raw_coa_code), COALESCE(c.name, jl.raw_coa_name), COALESCE(c.category, 'biaya')";
     orderByCols = 'coa_code ASC NULLS LAST';
   } else if (groupBy === 'unit') {
     selectCols = `
@@ -412,7 +418,8 @@ const getRealizationsAggregation = async (
       COALESCE(SUM(jl.qty), 0)::float8 AS total_qty,
       COUNT(jl.id)::int AS line_count
     `;
-    groupByCols = "COALESCE(c.id, 0), COALESCE(c.code, jl.raw_coa_code), COALESCE(c.name, jl.raw_coa_name), u.id, u.code, u.name, TO_CHAR(jl.trx_date, 'YYYY-MM')";
+    groupByCols =
+      "COALESCE(c.id, 0), COALESCE(c.code, jl.raw_coa_code), COALESCE(c.name, jl.raw_coa_name), u.id, u.code, u.name, TO_CHAR(jl.trx_date, 'YYYY-MM')";
     orderByCols = 'month ASC, coa_code ASC NULLS LAST, u.code ASC NULLS LAST';
   }
 

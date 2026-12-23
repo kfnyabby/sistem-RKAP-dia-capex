@@ -35,11 +35,7 @@ const REQUIRED_HEADERS = [
  */
 function normalizeHeaderName(val) {
   if (val === null || val === undefined) return '';
-  return String(val)
-    .trim()
-    .toUpperCase()
-    .replace(/_/g, ' ')
-    .replace(/\s+/g, ' ');
+  return String(val).trim().toUpperCase().replace(/_/g, ' ').replace(/\s+/g, ' ');
 }
 
 /**
@@ -315,7 +311,10 @@ function resolveUnitId(rawText, unitsByCode, unitsByName, aliasMap) {
 
   // 4. Bila teks berbentuk "[kode] Nama Unit", coba cocokkan bagian namanya
   if (bracketMatch) {
-    const nameOnly = trimmed.replace(/\[[^\]]+\]/, '').trim().toLowerCase();
+    const nameOnly = trimmed
+      .replace(/\[[^\]]+\]/, '')
+      .trim()
+      .toLowerCase();
     if (nameOnly && unitsByName.has(nameOnly)) {
       return unitsByName.get(nameOnly);
     }
@@ -332,7 +331,14 @@ function resolveUnitId(rawText, unitsByCode, unitsByName, aliasMap) {
 /**
  * Resolusi Master Barang dari ID Barang dan/atau Nama Barang.
  */
-function resolveMasterItem(rawItemCode, rawItemName, itemsByCode, itemsByProductCode, itemsById, itemsByName) {
+function resolveMasterItem(
+  rawItemCode,
+  rawItemName,
+  itemsByCode,
+  itemsByProductCode,
+  itemsById,
+  itemsByName
+) {
   const codeTrim = String(rawItemCode || '').trim();
   const codeLower = codeTrim.toLowerCase();
 
@@ -416,7 +422,8 @@ async function processRealizationFile(batchId, filePath, _userId) {
       };
       itemsById.set(Number(it.id), normalizedItem);
       if (it.code) itemsByCode.set(String(it.code).trim().toLowerCase(), normalizedItem);
-      if (it.product_code) itemsByProductCode.set(String(it.product_code).trim().toLowerCase(), normalizedItem);
+      if (it.product_code)
+        itemsByProductCode.set(String(it.product_code).trim().toLowerCase(), normalizedItem);
       if (it.name) itemsByName.set(String(it.name).trim().toLowerCase(), normalizedItem);
     }
 
@@ -504,13 +511,21 @@ async function processRealizationFile(batchId, filePath, _userId) {
         const rawQty = getCellValue(values[colQty]);
 
         const usageId = colUsageId ? String(getCellValue(values[colUsageId]) || '').trim() : '';
-        const rawWarehouse = colWarehouse ? String(getCellValue(values[colWarehouse]) || '').trim() : '';
+        const rawWarehouse = colWarehouse
+          ? String(getCellValue(values[colWarehouse]) || '').trim()
+          : '';
         const rawUnitPrice = colUnitPrice ? getCellValue(values[colUnitPrice]) : '';
         const rawTotalPrice = colTotalPrice ? getCellValue(values[colTotalPrice]) : '';
         const rawStatus = colStatus ? String(getCellValue(values[colStatus]) || '').trim() : '';
 
         // Lewati baris kosong sepenuhnya
-        if (!rawDate && !rawUnit && !rawItemCode && !rawItemName && (rawQty === '' || rawQty === null)) {
+        if (
+          !rawDate &&
+          !rawUnit &&
+          !rawItemCode &&
+          !rawItemName &&
+          (rawQty === '' || rawQty === null)
+        ) {
           continue;
         }
 
@@ -655,7 +670,11 @@ async function processRealizationFile(batchId, filePath, _userId) {
             sub_journal_id: subJournalId,
             row_number: rowNumber,
             error_type: 'UNMAPPED_UNIT',
-            raw_data: { raw_unit: effectiveRawUnit, raw_warehouse: rawWarehouse, usage_id: usageId },
+            raw_data: {
+              raw_unit: effectiveRawUnit,
+              raw_warehouse: rawWarehouse,
+              usage_id: usageId,
+            },
             reason: `Unit belum dikenali: ${effectiveRawUnit}`,
           });
         }
@@ -880,14 +899,12 @@ async function updateUnitAlias({ companyId, aliasName, unitId, userId }) {
     });
   }
 
-  await AuditService.log(
-    userId,
-    'unit_aliases',
-    alias.id,
-    'UPSERT_UNIT_ALIAS',
-    null,
-    { company_id: companyId, alias_name: aliasName, unit_id: unitId, remappedRowsCount }
-  );
+  await AuditService.log(userId, 'unit_aliases', alias.id, 'UPSERT_UNIT_ALIAS', null, {
+    company_id: companyId,
+    alias_name: aliasName,
+    unit_id: unitId,
+    remappedRowsCount,
+  });
 
   return {
     alias,

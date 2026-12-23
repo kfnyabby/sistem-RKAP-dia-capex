@@ -84,16 +84,20 @@ describe('Backend Enhancement Test Suite (Fase 1c)', () => {
     try {
       if (testUserId) {
         await db.query('DELETE FROM user_unit_access WHERE user_id = $1', [testUserId]);
-        await db.query('DELETE FROM audit_logs WHERE entity = \'users\' AND entity_id = $1', [testUserId]);
+        await db.query("DELETE FROM audit_logs WHERE entity = 'users' AND entity_id = $1", [
+          testUserId,
+        ]);
         await db.query('DELETE FROM users WHERE id = $1', [testUserId]);
       }
       if (testItemId) {
         await db.query('DELETE FROM item_price_history WHERE item_id = $1', [testItemId]);
         await db.query('DELETE FROM item_prices WHERE item_id = $1', [testItemId]);
-        await db.query('DELETE FROM audit_logs WHERE entity = \'items\' AND entity_id = $1', [testItemId]);
+        await db.query("DELETE FROM audit_logs WHERE entity = 'items' AND entity_id = $1", [
+          testItemId,
+        ]);
         await db.query('DELETE FROM items WHERE id = $1', [testItemId]);
       }
-      await db.query('DELETE FROM users WHERE email LIKE \'fase1c_%\'');
+      await db.query("DELETE FROM users WHERE email LIKE 'fase1c_%'");
     } catch (err) {
       console.error('Cleanup error:', err.message);
     }
@@ -104,9 +108,7 @@ describe('Backend Enhancement Test Suite (Fase 1c)', () => {
   // =========================================================================
   describe('1. GET /api/users: Perusahaan dan Unit dalam 1 Kueri', () => {
     it('Harus mengembalikan daftar pengguna lengkap dengan companies dan units dalam setiap baris', async () => {
-      const res = await request(app)
-        .get('/api/users')
-        .set('Cookie', accountantCookie);
+      const res = await request(app).get('/api/users').set('Cookie', accountantCookie);
 
       expect(res.status).toBe(200);
       expect(res.body.data).toBeDefined();
@@ -141,9 +143,7 @@ describe('Backend Enhancement Test Suite (Fase 1c)', () => {
     });
 
     it('Filter role dan search tetap berfungsi akurat', async () => {
-      const resRole = await request(app)
-        .get('/api/users?role=pic')
-        .set('Cookie', accountantCookie);
+      const resRole = await request(app).get('/api/users?role=pic').set('Cookie', accountantCookie);
 
       expect(resRole.status).toBe(200);
       expect(resRole.body.data.every((u) => u.role === 'pic')).toBe(true);
@@ -157,9 +157,7 @@ describe('Backend Enhancement Test Suite (Fase 1c)', () => {
     });
 
     it('Ditolak 403 jika diakses oleh role non-Akuntansi (PIC)', async () => {
-      const res = await request(app)
-        .get('/api/users')
-        .set('Cookie', picCookie);
+      const res = await request(app).get('/api/users').set('Cookie', picCookie);
 
       expect(res.status).toBe(403);
     });
@@ -200,7 +198,7 @@ describe('Backend Enhancement Test Suite (Fase 1c)', () => {
 
       // Verifikasi catatan audit log
       const auditDb = await db.query(
-        'SELECT * FROM audit_logs WHERE entity = \'users\' AND entity_id = $1 ORDER BY id DESC LIMIT 1',
+        "SELECT * FROM audit_logs WHERE entity = 'users' AND entity_id = $1 ORDER BY id DESC LIMIT 1",
         [testUserId]
       );
       expect(auditDb.rows.length).toBe(1);
@@ -255,7 +253,7 @@ describe('Backend Enhancement Test Suite (Fase 1c)', () => {
 
     it('Berhasil mereset dengan kata sandi manual, mencabut sesi lama, dan mencatat audit tanpa kata sandi', async () => {
       // 1. Buat sesi aktif palsu untuk testUser di tabel session
-      await db.query("DELETE FROM \"session\" WHERE sid = 'fake_test_sid_1'");
+      await db.query('DELETE FROM "session" WHERE sid = \'fake_test_sid_1\'');
       await db.query(
         `INSERT INTO "session" (sid, sess, expire)
          VALUES ('fake_test_sid_1', $1, NOW() + INTERVAL '1 day')`,
@@ -293,7 +291,7 @@ describe('Backend Enhancement Test Suite (Fase 1c)', () => {
 
       // 4. Verifikasi audit log TIDAK memuat kata sandi (sanitized)
       const auditLog = await db.query(
-        'SELECT * FROM audit_logs WHERE entity = \'users\' AND entity_id = $1 AND action = \'reset_password\' ORDER BY id DESC LIMIT 1',
+        "SELECT * FROM audit_logs WHERE entity = 'users' AND entity_id = $1 AND action = 'reset_password' ORDER BY id DESC LIMIT 1",
         [testUserId]
       );
       expect(auditLog.rows.length).toBe(1);
@@ -321,7 +319,7 @@ describe('Backend Enhancement Test Suite (Fase 1c)', () => {
 
       // Verifikasi audit log method: generated
       const auditLog = await db.query(
-        'SELECT * FROM audit_logs WHERE entity = \'users\' AND entity_id = $1 AND action = \'reset_password\' ORDER BY id DESC LIMIT 1',
+        "SELECT * FROM audit_logs WHERE entity = 'users' AND entity_id = $1 AND action = 'reset_password' ORDER BY id DESC LIMIT 1",
         [testUserId]
       );
       expect(auditLog.rows[0].new_value.method).toBe('generated');
@@ -369,9 +367,7 @@ describe('Backend Enhancement Test Suite (Fase 1c)', () => {
         .set('Cookie', accountantCookie)
         .set('X-CSRF-Token', accountantCsrf)
         .send({
-          prices: [
-            { company_code: 'CN', price: 17500 },
-          ],
+          prices: [{ company_code: 'CN', price: 17500 }],
         });
       expect(patchRes2.status).toBe(200);
 

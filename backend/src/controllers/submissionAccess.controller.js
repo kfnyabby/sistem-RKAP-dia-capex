@@ -31,11 +31,7 @@ const getDocAccess = async (req, res, next) => {
 const updateDeadlines = async (req, res, next) => {
   try {
     const periodId = parseInt(req.params.id, 10);
-    const updated = await submissionAccessService.setPeriodDeadlines(
-      periodId,
-      req.body,
-      req.user
-    );
+    const updated = await submissionAccessService.setPeriodDeadlines(periodId, req.body, req.user);
     res.json({
       success: true,
       message: 'Deadline periode berhasil diperbarui',

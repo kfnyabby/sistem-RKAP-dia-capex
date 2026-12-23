@@ -86,16 +86,14 @@ export default function EntryBiayaPage() {
         is_active: true,
         company_code: effectiveCompanyCode,
       });
-      return Array.isArray(res) ? res : (res?.data || []);
+      return Array.isArray(res) ? res : res?.data || [];
     },
     enabled: !!user,
   });
 
   const effectiveUnitId = useMemo(() => {
     if (unitsData.length === 0) return '';
-    const exists = unitsData.some(
-      (u) => String(u.unit_id || u.id) === String(selectedUnitId)
-    );
+    const exists = unitsData.some((u) => String(u.unit_id || u.id) === String(selectedUnitId));
     if (exists) return String(selectedUnitId);
     return String(unitsData[0].unit_id || unitsData[0].id);
   }, [unitsData, selectedUnitId]);
@@ -105,7 +103,7 @@ export default function EntryBiayaPage() {
     queryKey: ['periods'],
     queryFn: async () => {
       const res = await budgetApi.getPeriods();
-      return Array.isArray(res) ? res : (res?.data || []);
+      return Array.isArray(res) ? res : res?.data || [];
     },
   });
 
@@ -114,7 +112,8 @@ export default function EntryBiayaPage() {
     return (
       periodsData.find(
         (p) =>
-          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase() &&
+          String(p.company_code || '').toUpperCase() ===
+            String(effectiveCompanyCode).toUpperCase() &&
           String(p.year) === String(selectedPeriodYear)
       ) ||
       periodsData.find((p) => String(p.year) === String(selectedPeriodYear)) ||
@@ -127,7 +126,7 @@ export default function EntryBiayaPage() {
     queryKey: ['coaGroups'],
     queryFn: async () => {
       const res = await masterApi.getCoaGroups();
-      return Array.isArray(res) ? res : (res?.data || []);
+      return Array.isArray(res) ? res : res?.data || [];
     },
   });
 
@@ -138,7 +137,7 @@ export default function EntryBiayaPage() {
       const params = {};
       if (selectedGroupId) params.group_id = selectedGroupId;
       const res = await masterApi.getCoas(params);
-      return Array.isArray(res) ? res : (res?.data || []);
+      return Array.isArray(res) ? res : res?.data || [];
     },
   });
 
@@ -156,7 +155,7 @@ export default function EntryBiayaPage() {
         unit_id: effectiveUnitId,
         type: 'BIAYA',
       });
-      const list = Array.isArray(res) ? res : (res?.data || []);
+      const list = Array.isArray(res) ? res : res?.data || [];
       return list.length > 0 ? list[0] : null;
     },
     enabled: !!selectedPeriod?.id && !!effectiveUnitId,
@@ -230,13 +229,7 @@ export default function EntryBiayaPage() {
 
   // 9. Ambil Data Realisasi Pemakaian Logistik Tahun Kemarin per Barang (GET /api/realizations)
   const { data: realizationsData, isLoading: isLoadingRealizations } = useQuery({
-    queryKey: [
-      'realizationsItem',
-      effectiveUnitId,
-      comparisonYear,
-      startMonth,
-      endMonth,
-    ],
+    queryKey: ['realizationsItem', effectiveUnitId, comparisonYear, startMonth, endMonth],
     queryFn: async () => {
       if (!effectiveUnitId || !comparisonYear) return [];
       const res = await realizationApi.getRealizations({
@@ -283,8 +276,12 @@ export default function EntryBiayaPage() {
       if (r.is_active === false || !r.coa_id) continue;
 
       if (q) {
-        const nameMatch = String(r.item_name || '').toLowerCase().includes(q);
-        const codeMatch = String(r.item_code || '').toLowerCase().includes(q);
+        const nameMatch = String(r.item_name || '')
+          .toLowerCase()
+          .includes(q);
+        const codeMatch = String(r.item_code || '')
+          .toLowerCase()
+          .includes(q);
         if (!nameMatch && !codeMatch) continue;
       }
       if (selectedGroupId && String(r.group_id || '') !== String(selectedGroupId)) {
@@ -368,11 +365,7 @@ export default function EntryBiayaPage() {
             'Terjadi bentrok versi: data baris ini telah diubah oleh sesi lain.',
         });
       } else {
-        alert(
-          err.response?.data?.message ||
-            err.message ||
-            'Gagal menyimpan perubahan kuantitas.'
-        );
+        alert(err.response?.data?.message || err.message || 'Gagal menyimpan perubahan kuantitas.');
       }
     },
   });
@@ -482,8 +475,7 @@ export default function EntryBiayaPage() {
   // Label Rentang Bulan Realisasi untuk Header Kolom Tabel
   const startMonthLabel =
     MONTHS.find((m) => m.value === startMonth)?.label?.substring(0, 3) || 'Jan';
-  const endMonthLabel =
-    MONTHS.find((m) => m.value === endMonth)?.label?.substring(0, 3) || 'Des';
+  const endMonthLabel = MONTHS.find((m) => m.value === endMonth)?.label?.substring(0, 3) || 'Des';
 
   // Kalkulasi Total per Unit & per COA
   const totalDocAmount = useMemo(() => {
@@ -526,7 +518,8 @@ export default function EntryBiayaPage() {
           <>
             {activeUnitObj && (
               <Chip variant="nt">
-                [{activeUnitObj.code || activeUnitObj.unit_code}] {activeUnitObj.name || activeUnitObj.unit_name}
+                [{activeUnitObj.code || activeUnitObj.unit_code}]{' '}
+                {activeUnitObj.name || activeUnitObj.unit_name}
               </Chip>
             )}
             {currentDoc && (
@@ -535,12 +528,12 @@ export default function EntryBiayaPage() {
                   currentDoc.status === 'FINAL'
                     ? 'ok'
                     : currentDoc.status === 'DISETUJUI'
-                    ? 'ok'
-                    : currentDoc.status === 'DIAJUKAN'
-                    ? 'wn'
-                    : currentDoc.status === 'DIKEMBALIKAN'
-                    ? 'bd'
-                    : 'nt'
+                      ? 'ok'
+                      : currentDoc.status === 'DIAJUKAN'
+                        ? 'wn'
+                        : currentDoc.status === 'DIKEMBALIKAN'
+                          ? 'bd'
+                          : 'nt'
                 }
               >
                 Status: {currentDoc.status}
@@ -551,8 +544,8 @@ export default function EntryBiayaPage() {
       />
 
       {/* 2. Banner Akses dan Deadline (BR-10, BR-12, BR-14) */}
-      {docAccess && (
-        docAccess.is_open ? (
+      {docAccess &&
+        (docAccess.is_open ? (
           <div
             className="card"
             style={{
@@ -577,10 +570,10 @@ export default function EntryBiayaPage() {
         ) : (
           <Banner variant="bd">
             <b>Pengajuan Ditutup:</b> Akses pengisian usulan anggaran untuk unit ini sedang ditutup.
-            {docAccess.reason ? ` (${docAccess.reason})` : ''} Hubungi {docAccess.contact_accounting || 'Akuntansi'}.
+            {docAccess.reason ? ` (${docAccess.reason})` : ''} Hubungi{' '}
+            {docAccess.contact_accounting || 'Akuntansi'}.
           </Banner>
-        )
-      )}
+        ))}
 
       {/* 3. Catatan Pengembalian oleh Manager/Akuntansi bila ada */}
       {currentDoc?.status === 'DIKEMBALIKAN' && returnNote && (
@@ -618,7 +611,7 @@ export default function EntryBiayaPage() {
         )}
       </div>
 
-      {/* 5. Filter Berurutan Sesuai Mockup */}
+      {/* 5. Filter Berurutan */}
       <div className="row filter-row" style={{ alignItems: 'flex-end', gap: '10px' }}>
         {/* Pemilih Unit sesuai cakupan penugasan pengguna */}
         {unitsData.length > 0 && (
@@ -724,11 +717,7 @@ export default function EntryBiayaPage() {
         {/* s.d. bulan */}
         <label htmlFor="b2">
           s.d. bulan
-          <SearchableSelect
-            id="b2"
-            value={endMonth}
-            onChange={(e) => setEndMonth(e.target.value)}
-          >
+          <SearchableSelect id="b2" value={endMonth} onChange={(e) => setEndMonth(e.target.value)}>
             {MONTHS.map((m) => (
               <option key={m.value} value={m.value}>
                 {m.label}
@@ -740,11 +729,7 @@ export default function EntryBiayaPage() {
         {/* Tombol Aksi Tambahan */}
         <div style={{ marginLeft: 'auto', display: 'flex', gap: '8px' }}>
           {!isReadOnly && docId && (
-            <button
-              type="button"
-              className="btn"
-              onClick={() => setIsAddMasterOpen(true)}
-            >
+            <button type="button" className="btn" onClick={() => setIsAddMasterOpen(true)}>
               + Tambah Barang
             </button>
           )}
@@ -780,7 +765,8 @@ export default function EntryBiayaPage() {
             Belum Ada Penugasan Unit Kerja
           </h2>
           <p style={{ color: '#5E6070', fontSize: '13px', margin: 0 }}>
-            Akun Anda belum ditugaskan ke unit kerja aktif pada perusahaan ini. Hubungi bagian Akuntansi.
+            Akun Anda belum ditugaskan ke unit kerja aktif pada perusahaan ini. Hubungi bagian
+            Akuntansi.
           </p>
         </div>
       )}
@@ -795,7 +781,8 @@ export default function EntryBiayaPage() {
             {Array.isArray(realizationsData) && realizationsData.length > 0 && (
               <>
                 <br />
-                Tersedia <b>{realizationsData.length} barang</b> dari realisasi pemakaian {comparisonYear} untuk unit ini yang akan otomatis muncul setelah draft dibuat.
+                Tersedia <b>{realizationsData.length} barang</b> dari realisasi pemakaian{' '}
+                {comparisonYear} untuk unit ini yang akan otomatis muncul setelah draft dibuat.
               </>
             )}
           </p>
@@ -812,7 +799,7 @@ export default function EntryBiayaPage() {
         </div>
       )}
 
-      {/* 8. Tabel Anggaran Biaya Sesuai Mockup */}
+      {/* 8. Tabel Anggaran Biaya */}
       {currentDoc && (
         <div className="card sc">
           <table>
@@ -822,7 +809,9 @@ export default function EntryBiayaPage() {
                 <th>Barang</th>
                 <th>Satuan</th>
                 <th className="r">Harga</th>
-                <th className="r">Real Qty {comparisonYear} ({startMonthLabel} s.d. {endMonthLabel})</th>
+                <th className="r">
+                  Real Qty {comparisonYear} ({startMonthLabel} s.d. {endMonthLabel})
+                </th>
                 <th style={{ width: '110px' }}>Qty RKAP {selectedPeriodYear}</th>
                 <th className="r">Jumlah</th>
                 <th>COA</th>
@@ -830,15 +819,22 @@ export default function EntryBiayaPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoadingLines || (!isReadOnly && isLoadingRealizations && savedLines.length === 0) ? (
+              {isLoadingLines ||
+              (!isReadOnly && isLoadingRealizations && savedLines.length === 0) ? (
                 <tr>
-                  <td colSpan={isReadOnly ? 8 : 9} style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}>
+                  <td
+                    colSpan={isReadOnly ? 8 : 9}
+                    style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}
+                  >
                     Memuat rincian anggaran biaya...
                   </td>
                 </tr>
               ) : lines.length === 0 ? (
                 <tr>
-                  <td colSpan={isReadOnly ? 8 : 9} style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}>
+                  <td
+                    colSpan={isReadOnly ? 8 : 9}
+                    style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}
+                  >
                     Belum ada baris anggaran biaya pada dokumen ini. Klik tombol{' '}
                     <b>&ldquo;+ Tambah Barang&rdquo;</b> untuk menambahkan barang.
                   </td>
@@ -846,8 +842,7 @@ export default function EntryBiayaPage() {
               ) : (
                 lines.map((line, idx) => {
                   const rowKey = `${docId}:${line.item_id}`;
-                  const qtyVal =
-                    lineQtys[rowKey] !== undefined ? lineQtys[rowKey] : line.qty;
+                  const qtyVal = lineQtys[rowKey] !== undefined ? lineQtys[rowKey] : line.qty;
                   const parsedQty = parseInt(qtyVal, 10) || 0;
                   const subtotal = (line.price || 0) * parsedQty;
                   const hasMasterPrice = (line.price || 0) > 0;
@@ -876,14 +871,14 @@ export default function EntryBiayaPage() {
                       <td className="r">
                         {formatRupiah(line.price)}
                         {!hasMasterPrice && (
-                          <div style={{ fontSize: '11px', color: '#8A1F1B' }}>Harga master Rp 0</div>
+                          <div style={{ fontSize: '11px', color: '#8A1F1B' }}>
+                            Harga master Rp 0
+                          </div>
                         )}
                       </td>
                       <td className="r">
                         {realEntry ? (
-                          <div style={{ fontWeight: 600 }}>
-                            {formatRupiah(realEntry.qty)}
-                          </div>
+                          <div style={{ fontWeight: 600 }}>{formatRupiah(realEntry.qty)}</div>
                         ) : (
                           '—'
                         )}
@@ -913,14 +908,21 @@ export default function EntryBiayaPage() {
                       <td className="r">
                         {line.approved_amount !== null && line.approved_amount !== undefined ? (
                           <div>
-                            <div style={{ textDecoration: 'line-through', color: '#8A1F1B', fontSize: 11 }}>
+                            <div
+                              style={{
+                                textDecoration: 'line-through',
+                                color: '#8A1F1B',
+                                fontSize: 11,
+                              }}
+                            >
                               Rp {formatRupiah(subtotal)}
                             </div>
                             <div style={{ fontWeight: 700, color: '#14532D', fontSize: 13 }}>
                               Rp {formatRupiah(line.approved_amount)}
                             </div>
                             <div style={{ fontSize: 11, color: '#8A1F1B', fontWeight: 500 }}>
-                              Potongan: −Rp {formatRupiah(Math.max(0, subtotal - Number(line.approved_amount)))}
+                              Potongan: −Rp{' '}
+                              {formatRupiah(Math.max(0, subtotal - Number(line.approved_amount)))}
                             </div>
                             {line.cut_reason && (
                               <div
@@ -933,7 +935,8 @@ export default function EntryBiayaPage() {
                                   marginLeft: 'auto',
                                 }}
                               >
-                                &ldquo;{line.cut_reason}&rdquo; {line.cut_by_name ? `(${line.cut_by_name})` : ''}
+                                &ldquo;{line.cut_reason}&rdquo;{' '}
+                                {line.cut_by_name ? `(${line.cut_by_name})` : ''}
                               </div>
                             )}
                           </div>
@@ -951,11 +954,21 @@ export default function EntryBiayaPage() {
                             <button
                               type="button"
                               className="btn b3"
-                              style={{ minHeight: '30px', height: '30px', padding: '0 8px', fontSize: '11px' }}
+                              style={{
+                                minHeight: '30px',
+                                height: '30px',
+                                padding: '0 8px',
+                                fontSize: '11px',
+                              }}
                               title="Hapus baris"
                               onClick={() => {
-                                if (window.confirm(`Hapus barang '${line.item_name}' dari anggaran?`)) {
-                                  deleteLineMutation.mutate({ lineId: line.id, itemId: line.item_id });
+                                if (
+                                  window.confirm(`Hapus barang '${line.item_name}' dari anggaran?`)
+                                ) {
+                                  deleteLineMutation.mutate({
+                                    lineId: line.id,
+                                    itemId: line.item_id,
+                                  });
                                 }
                               }}
                             >
@@ -976,15 +989,21 @@ export default function EntryBiayaPage() {
                 <tr style={{ backgroundColor: '#FAF7F2', fontWeight: 'bold' }}>
                   <td colSpan="6" style={{ textAlign: 'right', padding: '12px 8px' }}>
                     <div>TOTAL USULAN DIAJUKAN:</div>
-                    {totalCutAmount > 0 && <div style={{ color: '#8A1F1B' }}>TOTAL PEMANGKASAN:</div>}
+                    {totalCutAmount > 0 && (
+                      <div style={{ color: '#8A1F1B' }}>TOTAL PEMANGKASAN:</div>
+                    )}
                     <div style={{ color: '#14532D' }}>TOTAL DISETUJUI (EFEKTIF):</div>
                   </td>
                   <td className="r" style={{ padding: '12px 8px' }}>
                     <div style={{ fontSize: '13px' }}>Rp {formatRupiah(totalDocAmount)}</div>
                     {totalCutAmount > 0 && (
-                      <div style={{ color: '#8A1F1B', fontSize: '13px' }}>−Rp {formatRupiah(totalCutAmount)}</div>
+                      <div style={{ color: '#8A1F1B', fontSize: '13px' }}>
+                        −Rp {formatRupiah(totalCutAmount)}
+                      </div>
                     )}
-                    <div style={{ fontSize: '15px', color: '#14532D' }}>Rp {formatRupiah(totalEffectiveAmount)}</div>
+                    <div style={{ fontSize: '15px', color: '#14532D' }}>
+                      Rp {formatRupiah(totalEffectiveAmount)}
+                    </div>
                   </td>
                   <td colSpan={isReadOnly ? 1 : 2}></td>
                 </tr>
@@ -994,7 +1013,7 @@ export default function EntryBiayaPage() {
         </div>
       )}
 
-      {/* 9. Permintaan Barang Baru (Khusus PIC) Sesuai Mockup */}
+      {/* 9. Permintaan Barang Baru (Khusus PIC) */}
       {currentDoc && (
         <NewItemRequestPicCard
           docId={currentDoc.id}
@@ -1023,19 +1042,15 @@ export default function EntryBiayaPage() {
           <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
             <span
               className={`chip ${
-                saveStatus === 'saving'
-                  ? 'wn'
-                  : saveStatus === 'error'
-                  ? 'bd'
-                  : 'ok'
+                saveStatus === 'saving' ? 'wn' : saveStatus === 'error' ? 'bd' : 'ok'
               }`}
               role="status"
             >
               {saveStatus === 'saving'
                 ? 'Menyimpan...'
                 : saveStatus === 'error'
-                ? 'Gagal menyimpan otomatis'
-                : `Tersimpan otomatis · ${savedTime}`}
+                  ? 'Gagal menyimpan otomatis'
+                  : `Tersimpan otomatis · ${savedTime}`}
             </span>
 
             {!isReadOnly && (
@@ -1045,9 +1060,7 @@ export default function EntryBiayaPage() {
                 onClick={handleSubmitToManager}
                 disabled={submitToManagerMutation.isPending}
               >
-                {submitToManagerMutation.isPending
-                  ? 'Mengajukan...'
-                  : 'Ajukan ke Manager'}
+                {submitToManagerMutation.isPending ? 'Mengajukan...' : 'Ajukan ke Manager'}
               </button>
             )}
           </div>

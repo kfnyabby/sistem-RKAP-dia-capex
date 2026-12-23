@@ -2,7 +2,7 @@ const reportRepository = require('../repositories/report.repository');
 const userRepository = require('../repositories/user.repository');
 
 /**
- * Service Laporan Anggaran & Konsolidasi (Fase 7)
+ * Service Laporan Anggaran & Konsolidasi
  */
 
 async function resolveAccessibleUnitIds(user) {

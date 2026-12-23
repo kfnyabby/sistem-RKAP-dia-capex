@@ -86,17 +86,17 @@ describe('Laporan Biaya per COA (Pemangkasan, Realisasi BR-05, Filter & Export E
     cleanup.periodIds.push(periodId);
 
     // 2. Setup 2 Kelompok COA dan 2 COA Biaya
-    const gA = await db.query(
-      'INSERT INTO coa_groups (code, name) VALUES ($1, $2) RETURNING id',
-      [`9.A${ts}`, `Kelompok Uji A ${ts}`]
-    );
+    const gA = await db.query('INSERT INTO coa_groups (code, name) VALUES ($1, $2) RETURNING id', [
+      `9.A${ts}`,
+      `Kelompok Uji A ${ts}`,
+    ]);
     groupAId = gA.rows[0].id;
     cleanup.groupIds.push(groupAId);
 
-    const gB = await db.query(
-      'INSERT INTO coa_groups (code, name) VALUES ($1, $2) RETURNING id',
-      [`9.B${ts}`, `Kelompok Uji B ${ts}`]
-    );
+    const gB = await db.query('INSERT INTO coa_groups (code, name) VALUES ($1, $2) RETURNING id', [
+      `9.B${ts}`,
+      `Kelompok Uji B ${ts}`,
+    ]);
     groupBId = gB.rows[0].id;
     cleanup.groupIds.push(groupBId);
 
@@ -179,13 +179,17 @@ describe('Laporan Biaya per COA (Pemangkasan, Realisasi BR-05, Filter & Export E
 
   afterAll(async () => {
     if (cleanup.journalLineIds.length) {
-      await db.query('DELETE FROM journal_lines WHERE id = ANY($1::int[])', [cleanup.journalLineIds]);
+      await db.query('DELETE FROM journal_lines WHERE id = ANY($1::int[])', [
+        cleanup.journalLineIds,
+      ]);
     }
     if (cleanup.batchIds.length) {
       await db.query('DELETE FROM import_batches WHERE id = ANY($1::int[])', [cleanup.batchIds]);
     }
     if (cleanup.expenseLineIds.length) {
-      await db.query('DELETE FROM expense_lines WHERE id = ANY($1::int[])', [cleanup.expenseLineIds]);
+      await db.query('DELETE FROM expense_lines WHERE id = ANY($1::int[])', [
+        cleanup.expenseLineIds,
+      ]);
     }
     if (cleanup.docIds.length) {
       await db.query('DELETE FROM budget_docs WHERE id = ANY($1::int[])', [cleanup.docIds]);
@@ -258,7 +262,9 @@ describe('Laporan Biaya per COA (Pemangkasan, Realisasi BR-05, Filter & Export E
 
   it('Ekspor Excel expense-by-coa menghasilkan berkas .xlsx valid dengan kolom lengkap dan subtotal kelompok', async () => {
     const res = await request(app)
-      .get(`/api/reports/export?report=expense-by-coa&format=xlsx&period_year=${testYear}&company_code=CN`)
+      .get(
+        `/api/reports/export?report=expense-by-coa&format=xlsx&period_year=${testYear}&company_code=CN`
+      )
       .set('Cookie', aktCookie)
       .buffer(true)
       .parse((response, callback) => {
@@ -309,7 +315,9 @@ describe('Laporan Biaya per COA (Pemangkasan, Realisasi BR-05, Filter & Export E
           .get(`/api/reports/expense-by-coa?period_year=${testYear}&company_code=CN`)
           .set('Cookie', aktCookie),
         request(app)
-          .get(`/api/reports/expense-by-coa/${coa1Id}/details?period_year=${testYear}&company_code=CN`)
+          .get(
+            `/api/reports/expense-by-coa/${coa1Id}/details?period_year=${testYear}&company_code=CN`
+          )
           .set('Cookie', aktCookie),
       ]);
 
@@ -338,7 +346,9 @@ describe('Laporan Biaya per COA (Pemangkasan, Realisasi BR-05, Filter & Export E
 
       // 2. Filter unit_id spesifik oleh Akuntansi
       const unitFilterRes = await request(app)
-        .get(`/api/reports/expense-by-coa/${coa1Id}/details?period_year=${testYear}&unit_id=${unit2Id}`)
+        .get(
+          `/api/reports/expense-by-coa/${coa1Id}/details?period_year=${testYear}&unit_id=${unit2Id}`
+        )
         .set('Cookie', aktCookie);
       expect(unitFilterRes.status).toBe(200);
       expect(unitFilterRes.body.lines.length).toBe(1);
@@ -430,7 +440,9 @@ describe('Laporan Biaya per COA (Pemangkasan, Realisasi BR-05, Filter & Export E
       // Ekspor seluruh 3 laporan (expense-by-coa, consolidated, matrix) ditolak 409 Conflict
       for (const reportType of ['expense-by-coa', 'consolidated', 'matrix']) {
         const expRes = await request(app)
-          .get(`/api/reports/export?report=${reportType}&format=xlsx&period_year=${testYear}&company_code=CN`)
+          .get(
+            `/api/reports/export?report=${reportType}&format=xlsx&period_year=${testYear}&company_code=CN`
+          )
           .set('Cookie', aktCookie);
         expect(expRes.status).toBe(409);
         expect(expRes.body.code).toBe('UNASSIGNED_COA_EXISTS');
@@ -450,7 +462,9 @@ describe('Laporan Biaya per COA (Pemangkasan, Realisasi BR-05, Filter & Export E
       expect(resolvedCheck.body.has_unassigned_coa).toBe(false);
 
       const expOk = await request(app)
-        .get(`/api/reports/export?report=expense-by-coa&format=xlsx&period_year=${testYear}&company_code=CN`)
+        .get(
+          `/api/reports/export?report=expense-by-coa&format=xlsx&period_year=${testYear}&company_code=CN`
+        )
         .set('Cookie', aktCookie);
       expect(expOk.status).toBe(200);
     } finally {

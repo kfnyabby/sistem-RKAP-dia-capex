@@ -47,7 +47,8 @@ export const masterApi = {
     formData.append('file', file);
     formData.append('dry_run', dry_run);
     if (options.company_code) formData.append('company_code', options.company_code);
-    if (options.update_prices !== undefined) formData.append('update_prices', options.update_prices);
+    if (options.update_prices !== undefined)
+      formData.append('update_prices', options.update_prices);
     const res = await api.post(`/items/import?dry_run=${dry_run ? 'true' : 'false'}`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
@@ -209,4 +210,3 @@ export const masterApi = {
 };
 
 export default masterApi;
-

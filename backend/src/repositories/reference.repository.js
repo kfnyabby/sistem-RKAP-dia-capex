@@ -22,4 +22,3 @@ const getAllReferenceData = async (client = db) => {
 module.exports = {
   getAllReferenceData,
 };
-

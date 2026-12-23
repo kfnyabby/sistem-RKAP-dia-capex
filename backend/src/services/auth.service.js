@@ -105,4 +105,3 @@ module.exports = {
   getProfile,
   changePassword,
 };
-

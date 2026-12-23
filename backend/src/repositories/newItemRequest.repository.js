@@ -179,15 +179,7 @@ const create = async (data, client = db) => {
 };
 
 const update = async (id, data, client = db) => {
-  const {
-    name,
-    spec = null,
-    uom,
-    qty,
-    est_price,
-    amount,
-    reason = null,
-  } = data;
+  const { name, spec = null, uom, qty, est_price, amount, reason = null } = data;
 
   const query = `
     UPDATE new_item_requests

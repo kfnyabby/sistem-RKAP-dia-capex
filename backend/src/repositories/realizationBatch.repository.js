@@ -81,7 +81,11 @@ const updateBatchProgress = async (id, updates, client = db) => {
 
   for (const field of allowedFields) {
     if (updates[field] !== undefined) {
-      if (field === 'raw_summary' && updates[field] !== null && typeof updates[field] === 'object') {
+      if (
+        field === 'raw_summary' &&
+        updates[field] !== null &&
+        typeof updates[field] === 'object'
+      ) {
         fields.push(`${field} = $${paramIdx}`);
         params.push(JSON.stringify(updates[field]));
       } else {
@@ -127,14 +131,7 @@ const findById = async (id, client = db) => {
 };
 
 const findAll = async (params = {}, client = db) => {
-  const {
-    company_id,
-    company_code,
-    status,
-    period,
-    page = 1,
-    per_page = 20,
-  } = params;
+  const { company_id, company_code, status, period, page = 1, per_page = 20 } = params;
 
   const conditions = ["b.kind = 'realisasi'"];
   const queryParams = [];

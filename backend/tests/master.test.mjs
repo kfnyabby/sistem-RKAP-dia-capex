@@ -109,9 +109,7 @@ describe('Master Data Test Suite (Fase 2)', () => {
       // Hapus riwayat import ITEMS untuk menguji kondisi awal
       await db.query("DELETE FROM import_logs WHERE type = 'ITEMS'");
 
-      const res = await request(app)
-        .get('/api/items/quality-report')
-        .set('Cookie', akt.cookie);
+      const res = await request(app).get('/api/items/quality-report').set('Cookie', akt.cookie);
 
       expect(res.status).toBe(200);
       expect(res.body.last_import).toBeNull(); // Tidak ada angka fallback cadangan
@@ -207,7 +205,9 @@ describe('Master Data Test Suite (Fase 2)', () => {
       // 1. Ubah harga barang 101 secara manual di database menjadi 40.000
       const itemRes = await db.query("SELECT id FROM items WHERE code = '101'");
       const itemId = itemRes.rows[0].id;
-      await db.query('UPDATE item_prices SET price = 40000 WHERE item_id = $1 AND company_id = 1', [itemId]);
+      await db.query('UPDATE item_prices SET price = 40000 WHERE item_id = $1 AND company_id = 1', [
+        itemId,
+      ]);
 
       // 2. Import dry_run mendeteksi harga yang akan berubah (prices_to_update)
       const dryRes = await request(app)
@@ -226,7 +226,10 @@ describe('Master Data Test Suite (Fase 2)', () => {
         .attach('file', dummyItemFile);
       expect(noUpdateRes.status).toBe(200);
 
-      const checkNoUpdate = await db.query('SELECT price FROM item_prices WHERE item_id = $1 AND company_id = 1', [itemId]);
+      const checkNoUpdate = await db.query(
+        'SELECT price FROM item_prices WHERE item_id = $1 AND company_id = 1',
+        [itemId]
+      );
       expect(Number(checkNoUpdate.rows[0].price)).toBe(40000);
 
       // 4. Import dengan update_prices=true MENGUBAH harga menjadi nilai di Excel (45.000) dan mencatat history
@@ -237,7 +240,10 @@ describe('Master Data Test Suite (Fase 2)', () => {
         .attach('file', dummyItemFile);
       expect(withUpdateRes.status).toBe(200);
 
-      const checkWithUpdate = await db.query('SELECT price FROM item_prices WHERE item_id = $1 AND company_id = 1', [itemId]);
+      const checkWithUpdate = await db.query(
+        'SELECT price FROM item_prices WHERE item_id = $1 AND company_id = 1',
+        [itemId]
+      );
       expect(Number(checkWithUpdate.rows[0].price)).toBe(45000);
 
       const latestHistory = await db.query(
@@ -373,9 +379,7 @@ describe('Master Data Test Suite (Fase 2)', () => {
     it('Laporan kualitas GET /api/items/quality-report menghitung barang tanpa harga dan harga nol per perusahaan', async () => {
       const akt = await loginAs('dya@ptcn.id');
 
-      const res = await request(app)
-        .get('/api/items/quality-report')
-        .set('Cookie', akt.cookie);
+      const res = await request(app).get('/api/items/quality-report').set('Cookie', akt.cookie);
 
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty('live_metrics');
@@ -383,7 +387,9 @@ describe('Master Data Test Suite (Fase 2)', () => {
       expect(Array.isArray(res.body.live_metrics.items_price_metrics)).toBe(true);
       expect(res.body.live_metrics.items_price_metrics.length).toBe(2);
 
-      const cnMetric = res.body.live_metrics.items_price_metrics.find((p) => p.company_code === 'CN');
+      const cnMetric = res.body.live_metrics.items_price_metrics.find(
+        (p) => p.company_code === 'CN'
+      );
       expect(cnMetric).toBeDefined();
       expect(cnMetric).toHaveProperty('items_without_price');
       expect(cnMetric).toHaveProperty('items_zero_price');
@@ -829,4 +835,3 @@ describe('Master Data Test Suite (Fase 2)', () => {
     });
   });
 });
-

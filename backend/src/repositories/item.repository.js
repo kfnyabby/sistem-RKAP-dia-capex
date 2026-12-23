@@ -291,7 +291,7 @@ const getQualityMetrics = async (client = db) => {
   const metricsRes = await client.query(metricsSql);
   const row = metricsRes.rows[0];
 
-  // Hitungan barang tanpa harga dan harga nol per perusahaan (FR-M8, FR-M11 & Fase 2b)
+  // Hitungan barang tanpa harga dan harga nol per perusahaan (FR-M8, FR-M11)
   const priceMetricsSql = `
     SELECT
       comp.id AS company_id,
@@ -410,11 +410,7 @@ const getAvailableForDoc = async (docId, companyId, periodIdOrParams = {}, maybe
     ORDER BY c.code ASC, i.name ASC
     LIMIT $${paramIdx + 1} OFFSET $${paramIdx + 2}
   `;
-  queryParams.push(
-    parseInt(companyId, 10),
-    parsedPerPage,
-    offset
-  );
+  queryParams.push(parseInt(companyId, 10), parsedPerPage, offset);
 
   const dataRes = await db.query(dataSql, queryParams);
 
@@ -463,4 +459,3 @@ module.exports = {
   countReferences,
   deleteItem,
 };
-

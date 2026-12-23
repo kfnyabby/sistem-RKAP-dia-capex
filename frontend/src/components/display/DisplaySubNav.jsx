@@ -20,14 +20,22 @@ export default function DisplaySubNav() {
       <Link
         to="/display/investasi"
         className={`chip ${isInvestasi ? 'ok' : 'nt'}`}
-        style={{ padding: '10px 16px', textDecoration: 'none', fontWeight: isInvestasi ? 600 : 500 }}
+        style={{
+          padding: '10px 16px',
+          textDecoration: 'none',
+          fontWeight: isInvestasi ? 600 : 500,
+        }}
       >
         Anggaran Investasi
       </Link>
       <Link
         to="/display/permintaan"
         className={`chip ${isPermintaan ? 'ok' : 'nt'}`}
-        style={{ padding: '10px 16px', textDecoration: 'none', fontWeight: isPermintaan ? 600 : 500 }}
+        style={{
+          padding: '10px 16px',
+          textDecoration: 'none',
+          fontWeight: isPermintaan ? 600 : 500,
+        }}
       >
         Permintaan
       </Link>

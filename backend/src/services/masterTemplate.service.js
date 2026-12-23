@@ -139,12 +139,42 @@ async function generateCoasTemplate() {
   const sampleCoas = [
     { code: '5.8.3', name: 'Biaya Cetak & Fotocopy', category: 'biaya', group_code: '5.8' },
     { code: '5.2.4', name: 'Biaya Suku Cadang Medis', category: 'biaya', group_code: '5.2' },
-    { code: '5.4.1', name: 'Biaya Penyusutan Gedung & Bangunan', category: 'biaya', group_code: '5.4' },
-    { code: '5.4.2', name: 'Biaya Penyusutan Peralatan Medis', category: 'biaya', group_code: '5.4' },
-    { code: '5.4.3', name: 'Biaya Penyusutan Peralatan Non Medis', category: 'biaya', group_code: '5.4' },
-    { code: '1.2.1.1.3', name: 'Aset Tetap Peralatan Non Medis & IT', category: 'investasi', group_code: '' },
-    { code: '1.2.1.1.4', name: 'Aset Tetap Peralatan Medis', category: 'investasi', group_code: '' },
-    { code: '1.2.1.1.5', name: 'Aset Tetap Kendaraan Operasional', category: 'investasi', group_code: '' },
+    {
+      code: '5.4.1',
+      name: 'Biaya Penyusutan Gedung & Bangunan',
+      category: 'biaya',
+      group_code: '5.4',
+    },
+    {
+      code: '5.4.2',
+      name: 'Biaya Penyusutan Peralatan Medis',
+      category: 'biaya',
+      group_code: '5.4',
+    },
+    {
+      code: '5.4.3',
+      name: 'Biaya Penyusutan Peralatan Non Medis',
+      category: 'biaya',
+      group_code: '5.4',
+    },
+    {
+      code: '1.2.1.1.3',
+      name: 'Aset Tetap Peralatan Non Medis & IT',
+      category: 'investasi',
+      group_code: '',
+    },
+    {
+      code: '1.2.1.1.4',
+      name: 'Aset Tetap Peralatan Medis',
+      category: 'investasi',
+      group_code: '',
+    },
+    {
+      code: '1.2.1.1.5',
+      name: 'Aset Tetap Kendaraan Operasional',
+      category: 'investasi',
+      group_code: '',
+    },
   ];
   sampleCoas.forEach((c) => {
     const row = wsCoa.addRow(c);
@@ -317,7 +347,9 @@ async function generateUnitsTemplate() {
  * Dispatcher Generator Template
  */
 async function generateMasterTemplate(type) {
-  const normType = String(type || '').trim().toLowerCase();
+  const normType = String(type || '')
+    .trim()
+    .toLowerCase();
 
   switch (normType) {
     case 'items':

@@ -64,7 +64,7 @@ export default function LaptopPcPage() {
     queryKey: ['periods'],
     queryFn: async () => {
       const res = await budgetApi.getPeriods();
-      return Array.isArray(res) ? res : (res?.data || []);
+      return Array.isArray(res) ? res : res?.data || [];
     },
     enabled: isAuthorized,
   });
@@ -72,7 +72,8 @@ export default function LaptopPcPage() {
   const companyPeriods = useMemo(() => {
     if (!periodsData || periodsData.length === 0) return [];
     const matched = periodsData.filter(
-      (p) => String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
+      (p) =>
+        String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
     );
     return matched.length > 0 ? matched : periodsData;
   }, [periodsData, effectiveCompanyCode]);
@@ -82,11 +83,13 @@ export default function LaptopPcPage() {
     return (
       periodsData.find(
         (p) =>
-          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase() &&
+          String(p.company_code || '').toUpperCase() ===
+            String(effectiveCompanyCode).toUpperCase() &&
           String(p.year) === String(selectedPeriodYear)
       ) ||
       periodsData.find(
-        (p) => String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
+        (p) =>
+          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
       ) ||
       periodsData.find((p) => String(p.year) === String(selectedPeriodYear)) ||
       periodsData[0]
@@ -101,7 +104,7 @@ export default function LaptopPcPage() {
         is_active: true,
         company_code: effectiveCompanyCode,
       });
-      return Array.isArray(res) ? res : (res?.data || []);
+      return Array.isArray(res) ? res : res?.data || [];
     },
     enabled: isAuthorized && !!user,
   });
@@ -111,7 +114,7 @@ export default function LaptopPcPage() {
     queryKey: ['priorities'],
     queryFn: async () => {
       const res = await investmentApi.getPriorities();
-      return Array.isArray(res) ? res : (res?.data || []);
+      return Array.isArray(res) ? res : res?.data || [];
     },
     enabled: isAuthorized,
   });
@@ -206,9 +209,7 @@ export default function LaptopPcPage() {
       ];
     });
 
-    const csvContent =
-      '\uFEFF' +
-      [headers.join(';'), ...rows.map((r) => r.join(';'))].join('\r\n');
+    const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map((r) => r.join(';'))].join('\r\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -227,7 +228,8 @@ export default function LaptopPcPage() {
       <>
         <PageHeader title="Entry · Investasi: Laptop & PC" />
         <Banner variant="bd">
-          <b>Akses Ditolak:</b> Halaman telaah konsolidasi pengadaan Laptop &amp; PC lintas unit hanya dapat diakses oleh peran <b>Akuntansi</b> dan <b>Manager</b>.
+          <b>Akses Ditolak:</b> Halaman telaah konsolidasi pengadaan Laptop &amp; PC lintas unit
+          hanya dapat diakses oleh peran <b>Akuntansi</b> dan <b>Manager</b>.
         </Banner>
         <div style={{ marginTop: '16px' }}>
           <Link to="/entry/investasi" className="btn">
@@ -281,7 +283,7 @@ export default function LaptopPcPage() {
         </Link>
       </div>
 
-      {/* 2. Kartu Penjelasan Sesuai Mockup 15-laptop-pc */}
+      {/* 2. Kartu Penjelasan */}
       <div
         className="card"
         style={{
@@ -291,7 +293,8 @@ export default function LaptopPcPage() {
           lineHeight: '1.5',
         }}
       >
-        Bagian dari Anggaran Investasi. Kolom sama dengan sheet unit; tampilan ini menyaring jenis Laptop/PC dari semua unit agar mudah direkap. Item baru dibuat dari Entry Investasi.
+        Bagian dari Anggaran Investasi. Kolom sama dengan sheet unit; tampilan ini menyaring jenis
+        Laptop/PC dari semua unit agar mudah direkap. Item baru dibuat dari Entry Investasi.
       </div>
 
       {/* 3. Baris Filter & Kontrol Aksi */}
@@ -359,17 +362,13 @@ export default function LaptopPcPage() {
           >
             Export Excel
           </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => navigate('/entry/investasi')}
-          >
+          <button type="button" className="btn" onClick={() => navigate('/entry/investasi')}>
             Tambah laptop atau PC
           </button>
         </div>
       </div>
 
-      {/* 4. Tabel Rekapitulasi Sesuai Mockup */}
+      {/* 4. Tabel Rekapitulasi */}
       <div className="card sc">
         <table>
           <thead>
@@ -403,13 +402,15 @@ export default function LaptopPcPage() {
             ) : lines.length === 0 ? (
               <tr>
                 <td colSpan="11" style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}>
-                  Tidak ada usulan pengadaan Laptop atau PC pada periode {selectedPeriodYear} untuk kriteria filter yang dipilih.
+                  Tidak ada usulan pengadaan Laptop atau PC pada periode {selectedPeriodYear} untuk
+                  kriteria filter yang dipilih.
                 </td>
               </tr>
             ) : (
               lines.map((line, idx) => {
                 const monthLabel =
-                  MONTHS.find((m) => m.value === line.plan_month)?.label || `Bln ${line.plan_month}`;
+                  MONTHS.find((m) => m.value === line.plan_month)?.label ||
+                  `Bln ${line.plan_month}`;
 
                 return (
                   <tr key={line.id}>
@@ -417,9 +418,7 @@ export default function LaptopPcPage() {
                     <td>{line.strategic_action || '—'}</td>
                     <td>
                       <b>{line.name}</b>
-                      {line.specification && (
-                        <div className="lb">Spek: {line.specification}</div>
-                      )}
+                      {line.specification && <div className="lb">Spek: {line.specification}</div>}
                     </td>
                     <td className="r">{line.qty}</td>
                     <td className="r">{formatRupiah(line.price)}</td>
@@ -446,11 +445,15 @@ export default function LaptopPcPage() {
         </table>
       </div>
 
-      {/* 5. Baris Ringkasan Bawah Sesuai Mockup */}
+      {/* 5. Baris Ringkasan Bawah */}
       <div style={{ marginTop: '12px', fontSize: '14px' }}>
         <b>Total Laptop &amp; PC: Rp {formatRupiah(totalAmount)}</b>{' '}
-        <span className="lb">· Penyusutan {selectedPeriodYear}: Rp {formatRupiah(totalDepreciation)}</span>{' '}
-        <span className="lb">· {lines.length} baris · {distinctUnitsCount} unit</span>
+        <span className="lb">
+          · Penyusutan {selectedPeriodYear}: Rp {formatRupiah(totalDepreciation)}
+        </span>{' '}
+        <span className="lb">
+          · {lines.length} baris · {distinctUnitsCount} unit
+        </span>
       </div>
     </>
   );

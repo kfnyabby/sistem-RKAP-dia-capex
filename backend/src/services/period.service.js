@@ -21,20 +21,13 @@ const createPeriod = async (periodData, user) => {
     created_by: user.id,
   });
 
-  await AuditService.log(
-    user.id,
-    'periods',
-    newPeriod.id,
-    'CREATE_PERIOD',
-    null,
-    {
-      company_id: newPeriod.company_id,
-      year: newPeriod.year,
-      fill_deadline: newPeriod.fill_deadline,
-      review_deadline: newPeriod.review_deadline,
-      lock_date: newPeriod.lock_date,
-    }
-  );
+  await AuditService.log(user.id, 'periods', newPeriod.id, 'CREATE_PERIOD', null, {
+    company_id: newPeriod.company_id,
+    year: newPeriod.year,
+    fill_deadline: newPeriod.fill_deadline,
+    review_deadline: newPeriod.review_deadline,
+    lock_date: newPeriod.lock_date,
+  });
 
   return {
     period_id: newPeriod.id,
@@ -46,4 +39,3 @@ module.exports = {
   listPeriods,
   createPeriod,
 };
-

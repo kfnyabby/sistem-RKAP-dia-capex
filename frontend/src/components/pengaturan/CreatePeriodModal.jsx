@@ -1,39 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import PropTypes from 'prop-types';
 import budgetApi from '../../api/budget.api';
 import SearchableSelect from '../common/SearchableSelect';
 
-export default function CreatePeriodModal({
-  isOpen,
-  onClose,
-  companies = [],
-  onSuccess,
-}) {
+export default function CreatePeriodModal({ isOpen, onClose, companies = [], onSuccess }) {
   const currentYear = new Date().getFullYear();
-  const [formData, setFormData] = useState({
-    company_id: '',
+  const [formData, setFormData] = useState(() => ({
+    company_id: companies[0]?.id ? String(companies[0].id) : '1',
     year: currentYear + 1,
     fill_deadline: '',
     review_deadline: '',
     lock_date: '',
     auto_close: true,
-  });
+  }));
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      setFormData({
-        company_id: companies[0]?.id ? String(companies[0].id) : '1',
-        year: currentYear + 1,
-        fill_deadline: '',
-        review_deadline: '',
-        lock_date: '',
-        auto_close: true,
-      });
-      setErrorMsg(null);
-    }
-  }, [isOpen, companies, currentYear]);
 
   if (!isOpen) return null;
 
@@ -66,7 +47,8 @@ export default function CreatePeriodModal({
       if (onSuccess) onSuccess();
       onClose();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Gagal membuat periode anggaran baru';
+      const msg =
+        err.response?.data?.message || err.message || 'Gagal membuat periode anggaran baru';
       setErrorMsg(msg);
     } finally {
       setLoading(false);
@@ -98,12 +80,27 @@ export default function CreatePeriodModal({
           boxSizing: 'border-box',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h2 style={{ margin: 0, fontSize: '18px', color: '#1F2233' }}>Buat Periode Anggaran Baru</h2>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '16px',
+          }}
+        >
+          <h2 style={{ margin: 0, fontSize: '18px', color: '#1F2233' }}>
+            Buat Periode Anggaran Baru
+          </h2>
           <button
             type="button"
             onClick={onClose}
-            style={{ border: 0, background: 'none', cursor: 'pointer', fontSize: '18px', color: '#5E6070' }}
+            style={{
+              border: 0,
+              background: 'none',
+              cursor: 'pointer',
+              fontSize: '18px',
+              color: '#5E6070',
+            }}
           >
             ✕
           </button>
@@ -124,7 +121,10 @@ export default function CreatePeriodModal({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <form
+          onSubmit={handleSubmit}
+          style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+        >
           <div className="row">
             <label style={{ flex: 1, minWidth: '160px' }}>
               Perusahaan
@@ -181,7 +181,16 @@ export default function CreatePeriodModal({
             />
           </label>
 
-          <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px', cursor: 'pointer', marginTop: '4px' }}>
+          <label
+            style={{
+              display: 'flex',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: '8px',
+              cursor: 'pointer',
+              marginTop: '4px',
+            }}
+          >
             <input
               type="checkbox"
               checked={formData.auto_close}
@@ -191,7 +200,9 @@ export default function CreatePeriodModal({
             <span>Tutup otomatis pengajuan saat batas waktu pengisian terlewati</span>
           </label>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '10px' }}>
+          <div
+            style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '10px' }}
+          >
             <button type="button" className="btn b2" onClick={onClose} disabled={loading}>
               Batal
             </button>

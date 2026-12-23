@@ -99,4 +99,3 @@ module.exports = {
   getMe,
   updatePassword,
 };
-

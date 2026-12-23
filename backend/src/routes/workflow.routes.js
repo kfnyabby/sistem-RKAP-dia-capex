@@ -24,9 +24,21 @@ router.post(
 
 // 3. Workflow Actions per Dokumen
 router.post('/budget-docs/:id/submit', workflowController.submitDoc);
-router.post('/budget-docs/:id/approve', requireRole(['manager', 'akuntansi']), workflowController.approveDoc);
-router.post('/budget-docs/:id/return', requireRole(['manager', 'akuntansi']), workflowController.returnDoc);
-router.post('/budget-docs/:id/finalize', requireRole(['akuntansi']), workflowController.finalizeDoc);
+router.post(
+  '/budget-docs/:id/approve',
+  requireRole(['manager', 'akuntansi']),
+  workflowController.approveDoc
+);
+router.post(
+  '/budget-docs/:id/return',
+  requireRole(['manager', 'akuntansi']),
+  workflowController.returnDoc
+);
+router.post(
+  '/budget-docs/:id/finalize',
+  requireRole(['akuntansi']),
+  workflowController.finalizeDoc
+);
 router.post('/budget-docs/:id/reopen', requireRole(['akuntansi']), workflowController.reopenDoc);
 
 // 4. Riwayat Status Dokumen
@@ -37,7 +49,7 @@ router.get('/budget-docs/:id/lines/:lineType/:lineId/comments', workflowControll
 router.post('/budget-docs/:id/lines/:lineType/:lineId/comments', workflowController.addLineComment);
 router.delete('/line-comments/:id', workflowController.deleteLineComment);
 
-// 6. Pemangkasan Anggaran per Baris (Fase 5b)
+// 6. Pemangkasan Anggaran per Baris
 router.put(
   '/budget-docs/:id/lines/:lineType/:lineId/cut',
   requireRole(['manager', 'akuntansi']),
@@ -48,9 +60,6 @@ router.delete(
   requireRole(['manager', 'akuntansi']),
   budgetCutController.cancelCut
 );
-router.get(
-  '/budget-docs/:id/cuts',
-  budgetCutController.getCuts
-);
+router.get('/budget-docs/:id/cuts', budgetCutController.getCuts);
 
 module.exports = router;

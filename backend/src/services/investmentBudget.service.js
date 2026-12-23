@@ -61,7 +61,9 @@ const createInvestmentLine = async (docId, payload, user) => {
   await submissionAccessService.assertSubmissionOpen(doc);
 
   if (doc.status !== 'DRAFT' && doc.status !== 'DIKEMBALIKAN') {
-    const error = new Error('Baris investasi hanya dapat ditambahkan saat dokumen berstatus DRAFT atau DIKEMBALIKAN');
+    const error = new Error(
+      'Baris investasi hanya dapat ditambahkan saat dokumen berstatus DRAFT atau DIKEMBALIKAN'
+    );
     error.statusCode = 400;
     throw error;
   }
@@ -105,7 +107,9 @@ const createInvestmentLine = async (docId, payload, user) => {
 
   const planMonth = parseInt(payload.plan_month || 1, 10);
   if (isNaN(planMonth) || planMonth < 1 || planMonth > 12) {
-    const error = new Error('Bulan rencana harus berada di antara 1 (Januari) sampai 12 (Desember)');
+    const error = new Error(
+      'Bulan rencana harus berada di antara 1 (Januari) sampai 12 (Desember)'
+    );
     error.statusCode = 400;
     throw error;
   }
@@ -144,7 +148,11 @@ const createInvestmentLine = async (docId, payload, user) => {
     [
       { key: 'strategic_objective', label: 'Strategi Objektif', val: payload.strategic_objective },
       { key: 'kpi', label: 'Counter Measure (KPI)', val: payload.kpi },
-      { key: 'work_program', label: 'Program Kerja / Inisiatif Strategis', val: payload.work_program },
+      {
+        key: 'work_program',
+        label: 'Program Kerja / Inisiatif Strategis',
+        val: payload.work_program,
+      },
       { key: 'strategic_action', label: 'Strategic Action', val: payload.strategic_action },
     ],
     maxLen
@@ -244,9 +252,7 @@ const updateInvestmentLine = async (lineId, payload, user) => {
   }
 
   const categoryId =
-    payload.category_id !== undefined
-      ? parseInt(payload.category_id, 10)
-      : currentLine.category_id;
+    payload.category_id !== undefined ? parseInt(payload.category_id, 10) : currentLine.category_id;
   const category = await investmentCategoryRepository.findById(categoryId);
   if (!category) {
     const error = new Error('Kategori investasi yang dipilih tidak valid');
@@ -262,16 +268,14 @@ const updateInvestmentLine = async (lineId, payload, user) => {
     throw error;
   }
 
-  const qty =
-    payload.qty !== undefined ? parseInt(payload.qty, 10) : currentLine.qty;
+  const qty = payload.qty !== undefined ? parseInt(payload.qty, 10) : currentLine.qty;
   if (isNaN(qty) || qty < 1) {
     const error = new Error('Jumlah (qty) harus minimal 1');
     error.statusCode = 400;
     throw error;
   }
 
-  const price =
-    payload.price !== undefined ? parseInt(payload.price, 10) : currentLine.price;
+  const price = payload.price !== undefined ? parseInt(payload.price, 10) : currentLine.price;
   if (isNaN(price) || price < 0) {
     const error = new Error('Harga satuan harus bernilai 0 atau lebih');
     error.statusCode = 400;
@@ -281,19 +285,17 @@ const updateInvestmentLine = async (lineId, payload, user) => {
   const amount = Math.round(qty * price);
 
   const planMonth =
-    payload.plan_month !== undefined
-      ? parseInt(payload.plan_month, 10)
-      : currentLine.plan_month;
+    payload.plan_month !== undefined ? parseInt(payload.plan_month, 10) : currentLine.plan_month;
   if (isNaN(planMonth) || planMonth < 1 || planMonth > 12) {
-    const error = new Error('Bulan rencana harus berada di antara 1 (Januari) sampai 12 (Desember)');
+    const error = new Error(
+      'Bulan rencana harus berada di antara 1 (Januari) sampai 12 (Desember)'
+    );
     error.statusCode = 400;
     throw error;
   }
 
   const priorityId =
-    payload.priority_id !== undefined
-      ? parseInt(payload.priority_id, 10)
-      : currentLine.priority_id;
+    payload.priority_id !== undefined ? parseInt(payload.priority_id, 10) : currentLine.priority_id;
 
   // 1. Validasi Ambang Investasi BR-01
   const rawThreshold = await settingRepository.getSetting('investment_threshold', 5000000);
@@ -323,7 +325,10 @@ const updateInvestmentLine = async (lineId, payload, user) => {
       {
         key: 'strategic_objective',
         label: 'Strategi Objektif',
-        val: payload.strategic_objective !== undefined ? payload.strategic_objective : currentLine.strategic_objective,
+        val:
+          payload.strategic_objective !== undefined
+            ? payload.strategic_objective
+            : currentLine.strategic_objective,
       },
       {
         key: 'kpi',
@@ -338,7 +343,10 @@ const updateInvestmentLine = async (lineId, payload, user) => {
       {
         key: 'strategic_action',
         label: 'Strategic Action',
-        val: payload.strategic_action !== undefined ? payload.strategic_action : currentLine.strategic_action,
+        val:
+          payload.strategic_action !== undefined
+            ? payload.strategic_action
+            : currentLine.strategic_action,
       },
     ],
     maxLen

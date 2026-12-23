@@ -27,9 +27,7 @@ describe('Period & Unit Access Company Scope (Opsi 1)', () => {
       .send({ email: 'dya@ptcn.id', password: 'password123' });
     expect(loginRes.status).toBe(200);
 
-    const compRes = await db.query(
-      "SELECT id, code FROM companies WHERE code IN ('CN', 'CNH')"
-    );
+    const compRes = await db.query("SELECT id, code FROM companies WHERE code IN ('CN', 'CNH')");
     const cnComp = compRes.rows.find((c) => c.code === 'CN');
     const cnhComp = compRes.rows.find((c) => c.code === 'CNH');
     if (!cnComp || !cnhComp) {
@@ -108,7 +106,9 @@ describe('Period & Unit Access Company Scope (Opsi 1)', () => {
           'SELECT id FROM submission_access WHERE period_id = ANY($1::int[])',
           [periodIds]
         );
-        const idsToDelete = [...new Set([...createdAccessIds, ...accessRows.rows.map((r) => r.id)])];
+        const idsToDelete = [
+          ...new Set([...createdAccessIds, ...accessRows.rows.map((r) => r.id)]),
+        ];
         if (idsToDelete.length > 0) {
           await db.query(
             "DELETE FROM audit_logs WHERE entity = 'submission_access' AND entity_id = ANY($1::int[])",
@@ -143,7 +143,9 @@ describe('Period & Unit Access Company Scope (Opsi 1)', () => {
     expect(res.body.data.length).toBeGreaterThan(0);
     expect(res.body.data.every((u) => u.company_code === 'CN')).toBe(true);
     expect(res.body.data.some((u) => u.unit_id === cnUnitId)).toBe(true);
-    expect(res.body.data.some((u) => u.company_code === 'CNH' || u.unit_id === cnhUnitId)).toBe(false);
+    expect(res.body.data.some((u) => u.company_code === 'CNH' || u.unit_id === cnhUnitId)).toBe(
+      false
+    );
   });
 
   it('GET /api/periods/:cnhPeriodId/unit-access hanya mengembalikan unit ber-company_code CNH', async () => {
@@ -154,7 +156,9 @@ describe('Period & Unit Access Company Scope (Opsi 1)', () => {
     expect(res.body.data.length).toBeGreaterThan(0);
     expect(res.body.data.every((u) => u.company_code === 'CNH')).toBe(true);
     expect(res.body.data.some((u) => u.unit_id === cnhUnitId)).toBe(true);
-    expect(res.body.data.some((u) => u.company_code === 'CN' || u.unit_id === cnUnitId)).toBe(false);
+    expect(res.body.data.some((u) => u.company_code === 'CN' || u.unit_id === cnUnitId)).toBe(
+      false
+    );
   });
 
   it('POST /api/submission-access menolak override lintas PT (periode CN + unit CNH) dengan 422', async () => {

@@ -16,7 +16,8 @@ export default function DisplayPermintaanPage() {
           color: '#3A3F63',
         }}
       >
-        Tampilan baca-saja lintas unit dan dokumen sesuai hak akses Anda. Untuk mengubah isian, buka Entry.
+        Tampilan baca-saja lintas unit dan dokumen sesuai hak akses Anda. Untuk mengubah isian, buka
+        Entry.
       </div>
 
       <Card style={{ padding: '48px 24px', textAlign: 'center', background: '#fff' }}>
@@ -24,7 +25,8 @@ export default function DisplayPermintaanPage() {
           Belum tersedia (Fase 2)
         </div>
         <div style={{ fontSize: '13px', color: '#5E6070', maxWidth: '460px', margin: '0 auto' }}>
-          Modul monitoring riwayat permintaan barang dan alokasi anggaran akan diaktifkan pada Fase 2.
+          Modul monitoring riwayat permintaan barang dan alokasi anggaran akan diaktifkan pada Fase
+          2.
         </div>
       </Card>
     </>

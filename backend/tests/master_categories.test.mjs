@@ -137,13 +137,15 @@ describe('Master Kategori Biaya (COA Groups) & Kategori Investasi CRUD + Import'
       );
     }
     if (createdInvCatIds.length > 0) {
-      await db.query('DELETE FROM investment_categories WHERE id = ANY($1::int[])', [createdInvCatIds]);
+      await db.query('DELETE FROM investment_categories WHERE id = ANY($1::int[])', [
+        createdInvCatIds,
+      ]);
       await db.query(
         "DELETE FROM audit_logs WHERE entity = 'investment_categories' AND entity_id = ANY($1::int[])",
         [createdInvCatIds]
       );
     }
-    await db.query("DELETE FROM coas WHERE code = ANY($1::text[])", [
+    await db.query('DELETE FROM coas WHERE code = ANY($1::text[])', [
       [
         `6199${uniqueSuffix}A`,
         `6199${uniqueSuffix}B`,
@@ -151,7 +153,7 @@ describe('Master Kategori Biaya (COA Groups) & Kategori Investasi CRUD + Import'
         `6199${uniqueSuffix}ERR`,
       ],
     ]);
-    await db.query("DELETE FROM coa_groups WHERE code = ANY($1::text[])", [
+    await db.query('DELETE FROM coa_groups WHERE code = ANY($1::text[])', [
       [`8.${uniqueSuffix}`, `8.${uniqueSuffix}A`, `8.${uniqueSuffix}B`],
     ]);
     await db.query("DELETE FROM import_logs WHERE type = 'COAS' AND filename = $1", [
@@ -356,7 +358,9 @@ describe('Master Kategori Biaya (COA Groups) & Kategori Investasi CRUD + Import'
         .set('X-CSRF-Token', aktCsrf);
 
       expect(res.status).toBe(200);
-      const check = await db.query('SELECT id FROM investment_categories WHERE id = $1', [createdId]);
+      const check = await db.query('SELECT id FROM investment_categories WHERE id = $1', [
+        createdId,
+      ]);
       expect(check.rows.length).toBe(0);
     });
   });

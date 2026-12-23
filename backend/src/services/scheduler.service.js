@@ -50,7 +50,10 @@ const runAutoCloseJob = async () => {
             entity: 'periods',
             entityId: p.id,
             oldData: { submission_state: 'BUKA' },
-            newData: { submission_state: 'TUTUP', reason: 'Penutupan otomatis sistem karena melewati deadline' },
+            newData: {
+              submission_state: 'TUTUP',
+              reason: 'Penutupan otomatis sistem karena melewati deadline',
+            },
           },
           client
         );
@@ -99,7 +102,9 @@ const runReminderJob = async () => {
     try {
       const sRes = await client.query("SELECT value FROM settings WHERE key = 'reminder_days'");
       if (sRes.rows[0]?.value) {
-        reminderDays = Array.isArray(sRes.rows[0].value) ? sRes.rows[0].value : JSON.parse(sRes.rows[0].value);
+        reminderDays = Array.isArray(sRes.rows[0].value)
+          ? sRes.rows[0].value
+          : JSON.parse(sRes.rows[0].value);
       }
     } catch {
       reminderDays = [3, 1];

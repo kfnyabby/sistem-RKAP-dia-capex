@@ -26,7 +26,11 @@ const unwrap = (m) => {
   while (curr && typeof curr === 'object' && (curr.default || curr.router)) {
     curr = curr.default || curr.router;
   }
-  return typeof curr === 'function' ? curr : (curr && typeof curr.handle === 'function' ? curr.handle.bind(curr) : curr);
+  return typeof curr === 'function'
+    ? curr
+    : curr && typeof curr.handle === 'function'
+      ? curr.handle.bind(curr)
+      : curr;
 };
 
 const router = express.Router();
@@ -39,28 +43,28 @@ router.use('/docs', unwrap(docsRoutes));
 router.use('/auth', unwrap(authRoutes));
 router.use('/users', unwrap(userRoutes));
 
-// Modul Master Data (Fase 2)
+// Modul Master Data
 router.use('/', unwrap(masterRoutes));
 
-// Modul Periode, Workflow Approval, & Submission Access (Fase 5)
+// Modul Periode, Workflow Approval, & Submission Access
 router.use('/', unwrap(periodRoutes));
 router.use('/', unwrap(workflowRoutes));
 router.use('/', unwrap(submissionAccessRoutes));
 router.use('/', unwrap(notificationRoutes));
 
-// Modul Dokumen Anggaran & Entry (Fase 3, 3b & 4)
+// Modul Dokumen Anggaran & Entry
 router.use('/', unwrap(budgetRoutes));
 router.use('/', unwrap(newItemRequestRoutes));
 router.use('/', unwrap(investmentRoutes));
 
-// Modul Realisasi Jurnal Buku Besar (Fase 6)
+// Modul Realisasi Pemakaian Logistik
 router.use('/', unwrap(realizationRoutes));
 
-// Modul Dashboard & Laporan (Fase 7)
+// Modul Dashboard & Laporan
 router.use('/', unwrap(dashboardRoutes));
 router.use('/', unwrap(reportRoutes));
 
-// Modul Audit Logs & Pengaturan Sistem (Fase 8)
+// Modul Audit Logs & Pengaturan Sistem
 router.use('/audit-logs', unwrap(auditLogRoutes));
 router.use('/settings', unwrap(settingRoutes));
 

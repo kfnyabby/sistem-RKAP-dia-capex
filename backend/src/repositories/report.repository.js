@@ -1,7 +1,7 @@
 const db = require('../../db');
 
 /**
- * Repository Laporan & Matriks RKAP (Fase 7)
+ * Repository Laporan & Matriks RKAP
  * Seluruh kalkulasi total, subtotal, dan agregasi dihitung murni di SQL.
  */
 
@@ -136,7 +136,12 @@ const findCoaSummaryById = async (coaId, client = db) => {
   return res.rows[0] || null;
 };
 
-const getExpenseByCoaDetails = async (coaId, filters = {}, accessibleUnitIds = null, client = db) => {
+const getExpenseByCoaDetails = async (
+  coaId,
+  filters = {},
+  accessibleUnitIds = null,
+  client = db
+) => {
   if (accessibleUnitIds !== null && accessibleUnitIds.length === 0) {
     return [];
   }
@@ -1299,7 +1304,8 @@ const getMatrixReport = async (
   for (const row of cellsRes.rows) {
     const unitObj = ensureUnitNode(row);
     unitObj.values[row.coa_code] = Number(row.amount);
-    unitObj.group_totals[row.coa_group_name] = (unitObj.group_totals[row.coa_group_name] || 0) + Number(row.amount);
+    unitObj.group_totals[row.coa_group_name] =
+      (unitObj.group_totals[row.coa_group_name] || 0) + Number(row.amount);
     unitObj.total += Number(row.amount);
   }
 

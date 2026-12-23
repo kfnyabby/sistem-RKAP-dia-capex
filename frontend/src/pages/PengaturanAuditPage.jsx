@@ -13,7 +13,20 @@ function formatAuditTime(isoStr) {
   if (!isoStr) return '—';
   const d = new Date(isoStr);
   if (isNaN(d.getTime())) return '—';
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
   const day = d.getDate();
   const month = months[d.getMonth()];
   const year = d.getFullYear();
@@ -22,7 +35,7 @@ function formatAuditTime(isoStr) {
   return `${day} ${month} ${year} ${hours}:${mins}`;
 }
 
-// Helper pemetaan chip aksi sesuai warna mockup
+// Helper pemetaan chip aksi sesuai warna
 function renderActionChip(action) {
   const act = String(action || '').toUpperCase();
   switch (act) {
@@ -75,7 +88,9 @@ function formatEntityName(log) {
       const docType = val.type || val.doc_type || 'Biaya';
       const unitCode = val.unit_code ? `[${val.unit_code}]` : '';
       const unitName = val.unit_name ? `${val.unit_name}` : '';
-      return `Dokumen ${docType} ${unitCode} ${unitName}`.trim() || `Dokumen Anggaran #${entity_id}`;
+      return (
+        `Dokumen ${docType} ${unitCode} ${unitName}`.trim() || `Dokumen Anggaran #${entity_id}`
+      );
     }
     case 'periods': {
       const year = val.year || '';
@@ -184,7 +199,7 @@ export default function PengaturanAuditPage() {
     queryKey: ['users-list-for-audit'],
     queryFn: async () => {
       const res = await userApi.getUsers();
-      return Array.isArray(res) ? res : (res?.data || []);
+      return Array.isArray(res) ? res : res?.data || [];
     },
   });
   const userList = useMemo(() => usersQuery.data || [], [usersQuery.data]);
@@ -240,15 +255,12 @@ export default function PengaturanAuditPage() {
 
   return (
     <>
-      <PageHeader
-        title="Pengaturan · Audit Log"
-        chips={<Chip variant="nt">{roleLabel}</Chip>}
-      />
+      <PageHeader title="Pengaturan · Audit Log" chips={<Chip variant="nt">{roleLabel}</Chip>} />
 
       {/* Sub-navigasi Pengaturan */}
       <PengaturanSubNav />
 
-      {/* Baris Filter Mockup (.row) */}
+      {/* Baris Filter (.row) */}
       <div className="card" style={{ padding: '12px 16px', marginBottom: 16 }}>
         <div className="row filter-row">
           <label htmlFor="ae" style={{ minWidth: 160 }}>
@@ -343,7 +355,8 @@ export default function PengaturanAuditPage() {
           </div>
         ) : auditLogsQuery.isError ? (
           <div style={{ padding: 48, textAlign: 'center', color: '#8A1F1B', fontSize: 13 }}>
-            Gagal memuat jejak audit: {auditLogsQuery.error?.response?.data?.message || auditLogsQuery.error?.message}
+            Gagal memuat jejak audit:{' '}
+            {auditLogsQuery.error?.response?.data?.message || auditLogsQuery.error?.message}
           </div>
         ) : logs.length === 0 ? (
           <div style={{ padding: 48, textAlign: 'center', color: '#5E6070', fontSize: 13 }}>
@@ -362,7 +375,8 @@ export default function PengaturanAuditPage() {
             </thead>
             <tbody>
               {logs.map((log) => {
-                const actorDisplay = log.actor_name || (log.actor_id ? `Pengguna #${log.actor_id}` : 'Sistem');
+                const actorDisplay =
+                  log.actor_name || (log.actor_id ? `Pengguna #${log.actor_id}` : 'Sistem');
                 return (
                   <tr key={log.id}>
                     <td style={{ color: '#5E6070', whiteSpace: 'nowrap' }}>
@@ -404,7 +418,10 @@ export default function PengaturanAuditPage() {
           </div>
 
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label htmlFor="limit-sel" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, margin: 0 }}>
+            <label
+              htmlFor="limit-sel"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, margin: 0 }}
+            >
               <span>Baris:</span>
               <SearchableSelect
                 id="limit-sel"

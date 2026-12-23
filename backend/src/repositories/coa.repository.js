@@ -146,19 +146,17 @@ const updateGroup = async (id, { code, name }, client = db) => {
 };
 
 const countGroupReferences = async (id, client = db) => {
-  const res = await client.query(
-    'SELECT COUNT(*)::int AS coas FROM coas WHERE group_id = $1',
-    [parseInt(id, 10)]
-  );
+  const res = await client.query('SELECT COUNT(*)::int AS coas FROM coas WHERE group_id = $1', [
+    parseInt(id, 10),
+  ]);
   const coas = res.rows[0]?.coas || 0;
   return { coas, total: coas };
 };
 
 const deleteGroup = async (id, client = db) => {
-  const res = await client.query(
-    'DELETE FROM coa_groups WHERE id = $1 RETURNING *',
-    [parseInt(id, 10)]
-  );
+  const res = await client.query('DELETE FROM coa_groups WHERE id = $1 RETURNING *', [
+    parseInt(id, 10),
+  ]);
   return res.rows[0] || null;
 };
 
@@ -214,8 +212,15 @@ const countReferences = async (id, client = db) => {
       (SELECT COUNT(*)::int FROM new_item_requests WHERE assigned_coa_id = $1) AS new_item_requests
   `;
   const res = await client.query(sql, [id]);
-  const row = res.rows[0] || { items: 0, investment_lines: 0, categories: 0, journal_lines: 0, new_item_requests: 0 };
-  const total = row.items + row.investment_lines + row.categories + row.journal_lines + row.new_item_requests;
+  const row = res.rows[0] || {
+    items: 0,
+    investment_lines: 0,
+    categories: 0,
+    journal_lines: 0,
+    new_item_requests: 0,
+  };
+  const total =
+    row.items + row.investment_lines + row.categories + row.journal_lines + row.new_item_requests;
   return { ...row, total };
 };
 
@@ -240,4 +245,3 @@ module.exports = {
   countReferences,
   deleteCoa,
 };
-

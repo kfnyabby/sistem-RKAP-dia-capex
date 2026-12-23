@@ -20,7 +20,9 @@ const cutLineSchema = z.object({
 
 const validateLineType = (lineType) => {
   if (lineType !== 'expense' && lineType !== 'investment') {
-    const err = new Error("Tipe baris tidak valid. Pilihan yang diperbolehkan: 'expense' atau 'investment'");
+    const err = new Error(
+      "Tipe baris tidak valid. Pilihan yang diperbolehkan: 'expense' atau 'investment'"
+    );
     err.status = 400;
     err.statusCode = 400;
     err.code = 'INVALID_LINE_TYPE';

@@ -96,10 +96,7 @@ export default function CoaDetailModal({
         >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <h2
-                id="coa-detail-modal-title"
-                style={{ margin: 0, fontSize: 18, color: '#1F2233' }}
-              >
+              <h2 id="coa-detail-modal-title" style={{ margin: 0, fontSize: 18, color: '#1F2233' }}>
                 Detail COA · {coa.coa_code} — {coa.coa_name}
               </h2>
               <Chip variant="nt">RKAP {periodYear}</Chip>
@@ -198,16 +195,16 @@ export default function CoaDetailModal({
                     const hasNote =
                       Boolean(line.note && line.note.trim()) &&
                       line.note.trim().toLowerCase() !==
-                        String(line.item_name || '').trim().toLowerCase();
+                        String(line.item_name || '')
+                          .trim()
+                          .toLowerCase();
                     const hasCut = (line.cut_amount || 0) > 0;
 
                     return (
                       <tr key={line.line_id}>
                         <td className="k">{idx + 1}</td>
                         <td>
-                          <div style={{ fontWeight: 600, color: '#1F2233' }}>
-                            {line.unit_name}
-                          </div>
+                          <div style={{ fontWeight: 600, color: '#1F2233' }}>{line.unit_name}</div>
                           <div style={{ fontSize: 11, color: '#5E6070', marginTop: 2 }}>
                             {showCompanyBadge && line.company_code ? `${line.company_code} · ` : ''}
                             {line.unit_code ? `[${line.unit_code}]` : '—'}

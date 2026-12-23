@@ -16,11 +16,7 @@ router.post(
   realizationController.createImport
 );
 
-router.get(
-  '/realization-imports',
-  requireRole(['akuntansi']),
-  realizationController.listImports
-);
+router.get('/realization-imports', requireRole(['akuntansi']), realizationController.listImports);
 
 router.get(
   '/realization-imports/:id',
@@ -40,11 +36,7 @@ router.get(
   realizationController.getErrors
 );
 
-router.put(
-  '/unit-aliases',
-  requireRole(['akuntansi']),
-  realizationController.updateUnitAlias
-);
+router.put('/unit-aliases', requireRole(['akuntansi']), realizationController.updateUnitAlias);
 
 router.post(
   '/realization-imports/:id/confirm',
@@ -59,9 +51,6 @@ router.delete(
 );
 
 // 2. Endpoint Realisasi Anggaran (Dapat diakses Akuntansi, Manager, dan PIC; filter unit di repository)
-router.get(
-  '/realizations',
-  realizationController.getRealizations
-);
+router.get('/realizations', realizationController.getRealizations);
 
 module.exports = router;

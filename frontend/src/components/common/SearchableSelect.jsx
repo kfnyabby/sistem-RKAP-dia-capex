@@ -246,9 +246,7 @@ export default function SearchableSelect({
     }
   };
 
-  const displayLabel = selectedOption
-    ? selectedOption.label
-    : allOptions[0]?.label || placeholder;
+  const displayLabel = selectedOption ? selectedOption.label : allOptions[0]?.label || placeholder;
 
   const extraClass = className ? className.replace(/\bchip-select\b/g, '').trim() : '';
   const triggerClass = [

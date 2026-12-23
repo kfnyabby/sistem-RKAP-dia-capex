@@ -44,7 +44,8 @@ export default function PendingCoaAlertBanner({ pendingCoa }) {
       >
         <div style={{ flex: 1, minWidth: 260 }}>
           <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>
-            ⚠ Ekspor laporan tidak dapat dilakukan — masih ada {pendingCoa.total_count} item/baris yang belum ditentukan COA-nya
+            ⚠ Ekspor laporan tidak dapat dilakukan — masih ada {pendingCoa.total_count} item/baris
+            yang belum ditentukan COA-nya
           </div>
           <div style={{ fontSize: 13, lineHeight: 1.45 }}>
             {isAkuntansi
@@ -60,12 +61,13 @@ export default function PendingCoaAlertBanner({ pendingCoa }) {
                     {it.unit_code ? `[${it.unit_code}] ` : ''}
                     {it.unit_name}
                   </b>{' '}
-                  — {it.item_name}{' '}
-                  <span style={{ opacity: 0.85 }}>({formatStatusLabel(it)})</span>
+                  — {it.item_name} <span style={{ opacity: 0.85 }}>({formatStatusLabel(it)})</span>
                 </li>
               ))}
               {remaining > 0 && (
-                <li style={{ fontStyle: 'italic' }}>…dan {remaining} item lainnya belum memiliki COA.</li>
+                <li style={{ fontStyle: 'italic' }}>
+                  …dan {remaining} item lainnya belum memiliki COA.
+                </li>
               )}
             </ul>
           )}

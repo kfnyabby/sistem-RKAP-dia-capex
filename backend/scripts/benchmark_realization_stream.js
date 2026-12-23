@@ -51,7 +51,8 @@ async function runBenchmark() {
     const unit = i % 4 === 0 ? 'LABORATORIUM [9920]' : 'MCU [9910]';
     const debit = 50000 + (i % 1000) * 100;
     const credit = i % 7 === 0 ? 5000 : 0;
-    const desc = i % 20 === 0 ? `Pemakaian alat (101) baris ${i}` : `Transaksi realisasi rutin ${i}`;
+    const desc =
+      i % 20 === 0 ? `Pemakaian alat (101) baris ${i}` : `Transaksi realisasi rutin ${i}`;
 
     const row = worksheet.addRow([
       '2026-10-15',
@@ -109,7 +110,9 @@ async function runBenchmark() {
       if (!headerMap) {
         headerMap = new Map();
         for (let col = 1; col < values.length; col++) {
-          const raw = String(values[col] || '').trim().toUpperCase();
+          const raw = String(values[col] || '')
+            .trim()
+            .toUpperCase();
           if (raw) headerMap.set(raw, col);
         }
         continue;

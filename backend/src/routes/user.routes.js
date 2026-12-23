@@ -17,4 +17,3 @@ router.put('/:id/units', userController.updateUnits);
 router.post('/:id/reset-password', userController.resetPassword);
 
 module.exports = router;
-

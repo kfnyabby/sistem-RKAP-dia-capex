@@ -20,7 +20,7 @@ export default function PengaturanPenggunaPage() {
     queryFn: () => masterApi.getUnits({ is_active: true }),
   });
   const allUnits = useMemo(() => {
-    return Array.isArray(unitsResponse) ? unitsResponse : (unitsResponse?.data || []);
+    return Array.isArray(unitsResponse) ? unitsResponse : unitsResponse?.data || [];
   }, [unitsResponse]);
 
   // 2. Ambil daftar pengguna via TanStack Query (bebas N+1)
@@ -29,7 +29,7 @@ export default function PengaturanPenggunaPage() {
     queryFn: () => userApi.getUsers({ per_page: 100 }),
   });
   const users = useMemo(() => {
-    return Array.isArray(usersResponse) ? usersResponse : (usersResponse?.data || []);
+    return Array.isArray(usersResponse) ? usersResponse : usersResponse?.data || [];
   }, [usersResponse]);
 
   // State notifikasi banner
@@ -147,7 +147,8 @@ export default function PengaturanPenggunaPage() {
       queryClient.invalidateQueries({ queryKey: ['users'] });
     } catch (err) {
       const status = err.response?.status;
-      let msg = err.response?.data?.message || err.message || 'Terjadi kesalahan saat menyimpan data.';
+      let msg =
+        err.response?.data?.message || err.message || 'Terjadi kesalahan saat menyimpan data.';
       if (status === 409 || (status === 422 && msg.toLowerCase().includes('email'))) {
         msg = `Email "${formData.email}" sudah terdaftar. Gunakan alamat email lain.`;
       } else if (status === 403) {
@@ -170,7 +171,8 @@ export default function PengaturanPenggunaPage() {
       });
       queryClient.invalidateQueries({ queryKey: ['users'] });
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Gagal memperbarui status pengguna.';
+      const msg =
+        err.response?.data?.message || err.message || 'Gagal memperbarui status pengguna.';
       setFeedback({ type: 'bd', message: msg });
     }
   };
@@ -184,9 +186,7 @@ export default function PengaturanPenggunaPage() {
     const companies = user.companies || [];
     if (companies.length === 0) return '-';
     const codes = [
-      ...new Set(
-        companies.map((c) => (typeof c === 'string' ? c : c.code || c.company_code))
-      ),
+      ...new Set(companies.map((c) => (typeof c === 'string' ? c : c.code || c.company_code))),
     ].filter(Boolean);
     if (codes.includes('CN') && codes.includes('CNH')) {
       return 'CN dan CNH';
@@ -289,13 +289,19 @@ export default function PengaturanPenggunaPage() {
             <tbody>
               {loadingUsers ? (
                 <tr>
-                  <td colSpan={6} style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
+                  <td
+                    colSpan={6}
+                    style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}
+                  >
                     Memuat data pengguna...
                   </td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan={6} style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
+                  <td
+                    colSpan={6}
+                    style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}
+                  >
                     Belum ada data pengguna.
                   </td>
                 </tr>
@@ -385,10 +391,15 @@ export default function PengaturanPenggunaPage() {
 
         {/* Kolom Kanan: Panel Samping Formulir (Tambah / Ubah) */}
         <div className="card" style={{ flex: 1, minWidth: '320px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-            <h2 style={{ margin: 0 }}>
-              {isEditing ? 'Ubah pengguna' : 'Tambah pengguna'}
-            </h2>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '10px',
+            }}
+          >
+            <h2 style={{ margin: 0 }}>{isEditing ? 'Ubah pengguna' : 'Tambah pengguna'}</h2>
             {isEditing && (
               <button
                 type="button"
@@ -402,7 +413,10 @@ export default function PengaturanPenggunaPage() {
             )}
           </div>
 
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <form
+            onSubmit={handleSubmit}
+            style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
+          >
             {/* Nama */}
             <label htmlFor="un">
               Nama
@@ -459,14 +473,24 @@ export default function PengaturanPenggunaPage() {
             </label>
 
             {/* Fieldset Unit Ditugaskan */}
-            <fieldset style={{ border: '1px solid #B9B4C9', borderRadius: '6px', padding: '10px 12px' }}>
+            <fieldset
+              style={{ border: '1px solid #B9B4C9', borderRadius: '6px', padding: '10px 12px' }}
+            >
               <legend style={{ fontSize: '12px', color: '#5E6070', padding: '0 4px' }}>
                 Unit ditugaskan
               </legend>
 
               {formData.role === 'akuntansi' ? (
-                <div style={{ fontSize: '12px', color: '#5E6070', lineHeight: '1.4', padding: '4px 0' }}>
-                  Role <b>Akuntansi</b> otomatis memiliki wewenang penuh ke seluruh unit kerja di PT Cipta Nirmala (CN) dan Cipta Nirmala Husada (CNH).
+                <div
+                  style={{
+                    fontSize: '12px',
+                    color: '#5E6070',
+                    lineHeight: '1.4',
+                    padding: '4px 0',
+                  }}
+                >
+                  Role <b>Akuntansi</b> otomatis memiliki wewenang penuh ke seluruh unit kerja di PT
+                  Cipta Nirmala (CN) dan Cipta Nirmala Husada (CNH).
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -493,7 +517,13 @@ export default function PengaturanPenggunaPage() {
                   </div>
 
                   {/* Ringkasan Jumlah Unit Terpilih */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
                     <span style={{ fontSize: '11px', color: '#5E6070' }}>
                       {selectedUnitIds.length} unit terpilih
                     </span>
@@ -531,18 +561,37 @@ export default function PengaturanPenggunaPage() {
                     }}
                   >
                     {loadingUnits ? (
-                      <div style={{ fontSize: '12px', color: '#5E6070', textAlign: 'center', padding: '12px' }}>
+                      <div
+                        style={{
+                          fontSize: '12px',
+                          color: '#5E6070',
+                          textAlign: 'center',
+                          padding: '12px',
+                        }}
+                      >
                         Memuat master unit...
                       </div>
                     ) : Object.keys(filteredGroupedUnits).length === 0 ? (
-                      <div style={{ fontSize: '12px', color: '#5E6070', textAlign: 'center', padding: '12px' }}>
+                      <div
+                        style={{
+                          fontSize: '12px',
+                          color: '#5E6070',
+                          textAlign: 'center',
+                          padding: '12px',
+                        }}
+                      >
                         Tidak ada unit yang cocok dengan pencarian.
                       </div>
                     ) : (
                       Object.entries(filteredGroupedUnits).map(([groupName, groupUnits]) => {
-                        const allGroupSelected = groupUnits.every((u) => selectedUnitIds.includes(u.id));
+                        const allGroupSelected = groupUnits.every((u) =>
+                          selectedUnitIds.includes(u.id)
+                        );
                         return (
-                          <div key={groupName} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          <div
+                            key={groupName}
+                            style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}
+                          >
                             {/* Header Kelompok Unit */}
                             <div
                               style={{
@@ -598,7 +647,13 @@ export default function PengaturanPenggunaPage() {
                                 />
                                 <span style={{ flex: 1, minWidth: 0 }}>
                                   [{u.code}] {u.name}
-                                  <span style={{ fontSize: '11px', color: '#5E6070', marginLeft: '4px' }}>
+                                  <span
+                                    style={{
+                                      fontSize: '11px',
+                                      color: '#5E6070',
+                                      marginLeft: '4px',
+                                    }}
+                                  >
                                     ({u.company_code})
                                   </span>
                                 </span>
@@ -616,11 +671,7 @@ export default function PengaturanPenggunaPage() {
             {/* Tombol Simpan & Batal */}
             <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
               <button type="submit" className="btn" disabled={isSubmitting} style={{ flex: 1 }}>
-                {isSubmitting
-                  ? 'Menyimpan...'
-                  : isEditing
-                    ? 'Simpan perubahan'
-                    : 'Simpan pengguna'}
+                {isSubmitting ? 'Menyimpan...' : isEditing ? 'Simpan perubahan' : 'Simpan pengguna'}
               </button>
               {isEditing && (
                 <button

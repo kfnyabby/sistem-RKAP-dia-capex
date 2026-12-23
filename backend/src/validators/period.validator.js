@@ -26,4 +26,3 @@ const createPeriodSchema = z
 module.exports = {
   createPeriodSchema,
 };
-

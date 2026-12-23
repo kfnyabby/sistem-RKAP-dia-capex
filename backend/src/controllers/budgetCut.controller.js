@@ -8,7 +8,11 @@ const cutLine = async (req, res, next) => {
     const lineId = parseInt(req.params.lineId, 10);
 
     const { approved_amount, reason } = req.body;
-    if (approved_amount === undefined || approved_amount === null || isNaN(Number(approved_amount))) {
+    if (
+      approved_amount === undefined ||
+      approved_amount === null ||
+      isNaN(Number(approved_amount))
+    ) {
       const err = new Error('Nilai yang disetujui (approved_amount) wajib diisi');
       err.status = 400;
       throw err;
@@ -49,12 +53,7 @@ const cancelCut = async (req, res, next) => {
     const lineType = validateLineType(req.params.lineType);
     const lineId = parseInt(req.params.lineId, 10);
 
-    const result = await budgetCutService.cancelCut(
-      docId,
-      lineType,
-      lineId,
-      req.user
-    );
+    const result = await budgetCutService.cancelCut(docId, lineType, lineId, req.user);
     res.json(result);
   } catch (err) {
     next(err);

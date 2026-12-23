@@ -12,4 +12,3 @@ router.get('/me', requireAuth, authController.getMe);
 router.put('/password', requireAuth, authController.updatePassword);
 
 module.exports = router;
-

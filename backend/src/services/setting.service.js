@@ -4,7 +4,7 @@ const auditService = require('./audit.service');
 const { updateSettingsSchema } = require('../validators/setting.validator');
 
 /**
- * Service Pengaturan Sistem (Fase 8)
+ * Service Pengaturan Sistem
  */
 
 const getSettings = async () => {
@@ -21,7 +21,9 @@ const getSettings = async () => {
 
 const updateSettings = async (body, user) => {
   if (!user || user.role !== 'akuntansi') {
-    const error = new Error('Akses ditolak: Hanya peran Akuntansi yang berwenang mengubah pengaturan sistem');
+    const error = new Error(
+      'Akses ditolak: Hanya peran Akuntansi yang berwenang mengubah pengaturan sistem'
+    );
     error.status = 403;
     error.code = 'FORBIDDEN_ROLE';
     throw error;
@@ -33,7 +35,9 @@ const updateSettings = async (body, user) => {
   const parseResult = updateSettingsSchema.safeParse(payload);
   if (!parseResult.success) {
     const issues = parseResult.error.issues || parseResult.error.errors || [];
-    const error = new Error('Validasi pengaturan gagal: ' + issues.map((e) => e.message).join(', '));
+    const error = new Error(
+      'Validasi pengaturan gagal: ' + issues.map((e) => e.message).join(', ')
+    );
     error.status = 422;
     error.code = 'VALIDATION_ERROR';
     error.errors = issues;

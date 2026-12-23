@@ -487,7 +487,9 @@ describe('Realization Logistics Usage Test Suite', () => {
 
     it('harus mengembalikan total_qty dan total_realization per item dan per COA pada GET /api/realizations', async () => {
       const itemRes = await request(app)
-        .get(`/api/realizations?group_by=item&unit_id=${picUnit.id}&start_month=2026-03&end_month=2026-03`)
+        .get(
+          `/api/realizations?group_by=item&unit_id=${picUnit.id}&start_month=2026-03&end_month=2026-03`
+        )
         .set('Cookie', aktDya.cookie);
 
       expect(itemRes.status).toBe(200);
@@ -501,7 +503,9 @@ describe('Realization Logistics Usage Test Suite', () => {
       expect(itemRow.is_active).toBe(true);
 
       const coaRes = await request(app)
-        .get(`/api/realizations?group_by=coa&coa_id=${testCoaId}&start_month=2026-03&end_month=2026-03`)
+        .get(
+          `/api/realizations?group_by=coa&coa_id=${testCoaId}&start_month=2026-03&end_month=2026-03`
+        )
         .set('Cookie', aktDya.cookie);
 
       expect(coaRes.status).toBe(200);

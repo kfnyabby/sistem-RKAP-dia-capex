@@ -1,11 +1,16 @@
 const db = require('../../db');
 
 /**
- * Repository Audit Logs (Fase 8)
+ * Repository Audit Logs
  * Mendukung filter komprehensif, paginasi, dan isolasi data unit fail-closed
  */
 
-const getAuditLogs = async (filters = {}, accessibleUnitIds = null, currentUserId = null, client = db) => {
+const getAuditLogs = async (
+  filters = {},
+  accessibleUnitIds = null,
+  currentUserId = null,
+  client = db
+) => {
   // Fail-closed untuk pengguna tanpa akses unit sama sekali
   if (accessibleUnitIds !== null && accessibleUnitIds.length === 0) {
     return {

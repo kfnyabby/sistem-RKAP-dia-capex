@@ -317,4 +317,3 @@ module.exports = {
   bulkDeleteMaster,
   getReferenceData,
 };
-

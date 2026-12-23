@@ -4,13 +4,7 @@ import api from '../../api/axios';
 import HeaderNotificationBell from '../layout/HeaderNotificationBell';
 import SearchableSelect from './SearchableSelect';
 
-export default function PageHeader({
-  title,
-  children,
-  chips,
-  onCompanyChange,
-  onPeriodChange,
-}) {
+export default function PageHeader({ title, children, chips, onCompanyChange, onPeriodChange }) {
   const { user } = useAuth();
 
   // 1. Daftar Perusahaan sah milik pengguna dari /api/auth/me (Akuntansi melihat semua)
@@ -23,9 +17,7 @@ export default function PageHeader({
   }, [user]);
 
   // 2. Daftar Periode sah dari GET /api/periods
-  const [periods, setPeriods] = useState([
-    { id: 1, year: 2027, name: 'RKAP 2027' },
-  ]);
+  const [periods, setPeriods] = useState([{ id: 1, year: 2027, name: 'RKAP 2027' }]);
 
   const [company, setCompany] = useState(() => {
     return localStorage.getItem('rkap_selected_company') || 'CN';
@@ -41,7 +33,7 @@ export default function PageHeader({
     async function fetchPeriods() {
       try {
         const res = await api.get('/periods');
-        const list = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+        const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
         if (isMounted && list.length > 0) {
           setPeriods(list);
         }
@@ -174,7 +166,7 @@ export default function PageHeader({
           ))}
         </SearchableSelect>
 
-        {/* Chip status ringkas sesuai mockup */}
+        {/* Chip status ringkas */}
         <span className="chip nt">
           {activeCompany} · RKAP {activePeriod}
         </span>

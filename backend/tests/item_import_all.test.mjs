@@ -17,8 +17,26 @@ describe('Import Master Barang Sekaligus CN & CNH (company_code=ALL)', () => {
   const buildWorkbookBuffer = async (price) => {
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('MASTER_BARANG');
-    ws.addRow(['ID_BARANG', 'KODE_PRODUK', 'NAMA_BARANG', 'GOLONGAN', 'SATUAN_BELI', 'HPP', 'COA_BIAYA', 'STATUS']);
-    ws.addRow([uniqueCode, `PRD-${uniqueCode}`, `Barang Uji ALL ${uniqueCode}`, 'Umum', 'Pcs', price, sampleCoaCode, 'AKTIF']);
+    ws.addRow([
+      'ID_BARANG',
+      'KODE_PRODUK',
+      'NAMA_BARANG',
+      'GOLONGAN',
+      'SATUAN_BELI',
+      'HPP',
+      'COA_BIAYA',
+      'STATUS',
+    ]);
+    ws.addRow([
+      uniqueCode,
+      `PRD-${uniqueCode}`,
+      `Barang Uji ALL ${uniqueCode}`,
+      'Umum',
+      'Pcs',
+      price,
+      sampleCoaCode,
+      'AKTIF',
+    ]);
     return Buffer.from(await wb.xlsx.writeBuffer());
   };
 
@@ -37,14 +55,18 @@ describe('Import Master Barang Sekaligus CN & CNH (company_code=ALL)', () => {
     cnCompany = compRes.rows.find((c) => c.code === 'CN');
     cnhCompany = compRes.rows.find((c) => c.code === 'CNH');
 
-    const coaRes = await db.query("SELECT code FROM coas WHERE category = 'biaya' ORDER BY id ASC LIMIT 1");
+    const coaRes = await db.query(
+      "SELECT code FROM coas WHERE category = 'biaya' ORDER BY id ASC LIMIT 1"
+    );
     sampleCoaCode = coaRes.rows[0].code;
   });
 
   afterAll(async () => {
     await db.query('DELETE FROM items WHERE code = $1', [uniqueCode]);
     await db.query('DELETE FROM import_logs WHERE filename = $1', [testFilename]);
-    await db.query("DELETE FROM audit_logs WHERE entity = 'items' AND new_value::text LIKE $1", [`%${testFilename}%`]);
+    await db.query("DELETE FROM audit_logs WHERE entity = 'items' AND new_value::text LIKE $1", [
+      `%${testFilename}%`,
+    ]);
   });
 
   it('Import barang baru dengan company_code=ALL menyimpan harga untuk CN dan CNH sekaligus beserta riwayatnya', async () => {
@@ -81,7 +103,9 @@ describe('Import Master Barang Sekaligus CN & CNH (company_code=ALL)', () => {
       [itemId]
     );
     expect(histRes.rows.length).toBe(2);
-    expect(histRes.rows.every((h) => Number(h.new_price) === 55000 && h.source === 'import')).toBe(true);
+    expect(histRes.rows.every((h) => Number(h.new_price) === 55000 && h.source === 'import')).toBe(
+      true
+    );
   });
 
   it('Import ulang dengan company_code=ALL menghormati update_prices=false dan memperbarui kedua entitas saat update_prices=true', async () => {
@@ -114,7 +138,10 @@ describe('Import Master Barang Sekaligus CN & CNH (company_code=ALL)', () => {
     const itemRes = await db.query('SELECT id FROM items WHERE code = $1', [uniqueCode]);
     const itemId = itemRes.rows[0].id;
 
-    const pricesBefore = await db.query('SELECT company_id, price FROM item_prices WHERE item_id = $1', [itemId]);
+    const pricesBefore = await db.query(
+      'SELECT company_id, price FROM item_prices WHERE item_id = $1',
+      [itemId]
+    );
     expect(pricesBefore.rows.every((r) => Number(r.price) === 55000)).toBe(true);
 
     // update_prices=true memperbarui CN dan CNH sekaligus
@@ -128,7 +155,10 @@ describe('Import Master Barang Sekaligus CN & CNH (company_code=ALL)', () => {
       });
     expect(updRes.status).toBe(200);
 
-    const pricesAfter = await db.query('SELECT company_id, price FROM item_prices WHERE item_id = $1', [itemId]);
+    const pricesAfter = await db.query(
+      'SELECT company_id, price FROM item_prices WHERE item_id = $1',
+      [itemId]
+    );
     expect(pricesAfter.rows.length).toBe(2);
     expect(pricesAfter.rows.every((r) => Number(r.price) === 60000)).toBe(true);
   });

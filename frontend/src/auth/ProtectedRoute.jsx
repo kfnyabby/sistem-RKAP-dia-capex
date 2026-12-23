@@ -20,7 +20,9 @@ export default function ProtectedRoute({
           fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
+        <div
+          style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}
+        >
           <div
             style={{
               width: '32px',

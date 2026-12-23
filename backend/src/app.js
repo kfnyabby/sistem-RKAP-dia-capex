@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -27,20 +28,20 @@ const errorHandler = unwrap(rawErrorHandler);
 
 const rawCsrf = require('./middleware/csrfProtection');
 const csrfModule = unwrap(rawCsrf);
-const csrfProtection = csrfModule && csrfModule.csrfProtection ? csrfModule.csrfProtection : csrfModule;
+const csrfProtection =
+  csrfModule && csrfModule.csrfProtection ? csrfModule.csrfProtection : csrfModule;
 
 const rawRate = require('./middleware/rateLimiter');
 const rateModule = unwrap(rawRate);
-const globalRateLimiter = rateModule && rateModule.globalRateLimiter ? rateModule.globalRateLimiter : rateModule;
+const globalRateLimiter =
+  rateModule && rateModule.globalRateLimiter ? rateModule.globalRateLimiter : rateModule;
 
-// Validasi variabel lingkungan sesi dengan fallback aman untuk serverless/cloud
-const sessionSecret =
-  process.env.SESSION_SECRET ||
-  'rkap_session_fallback_secret_key_cipta_nirmala_production_2026';
+// Validasi variabel lingkungan sesi (fallback acak sementara bila SESSION_SECRET belum disetel)
+const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
 if (!process.env.SESSION_SECRET) {
   console.warn(
-    '[CONFIG WARNING] Variabel lingkungan SESSION_SECRET belum disetel. Menggunakan fallback kunci sesi bawaan.'
+    '[CONFIG WARNING] Variabel lingkungan SESSION_SECRET belum disetel. Menggunakan kunci acak sementara untuk sesi.'
   );
 }
 
@@ -60,7 +61,9 @@ app.use(
 // Middleware CORS Dinamis dari Variabel Lingkungan
 const defaultOrigins = ['http://localhost:3000', 'http://127.0.0.1:3000'];
 const allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
+  ? process.env.CORS_ORIGIN.split(',')
+      .map((o) => o.trim())
+      .filter(Boolean)
   : defaultOrigins;
 const isVercel = Boolean(process.env.VERCEL);
 
@@ -154,25 +157,48 @@ app.get('/', (req, res) => {
 });
 
 // Proteksi CSRF untuk semua rute (dengan prefix /api maupun langsung)
-const csrfHandler = typeof csrfProtection === 'function' ? csrfProtection : (csrfProtection && typeof csrfProtection.handle === 'function' ? csrfProtection.handle.bind(csrfProtection) : null);
+const csrfHandler =
+  typeof csrfProtection === 'function'
+    ? csrfProtection
+    : csrfProtection && typeof csrfProtection.handle === 'function'
+      ? csrfProtection.handle.bind(csrfProtection)
+      : null;
 if (csrfHandler) {
   app.use('/api', csrfHandler);
   app.use('/', csrfHandler);
 } else {
-  console.warn('[CONFIG WARNING] csrfProtection bukan function:', typeof csrfProtection, Object.keys(csrfProtection || {}));
+  console.warn(
+    '[CONFIG WARNING] csrfProtection bukan function:',
+    typeof csrfProtection,
+    Object.keys(csrfProtection || {})
+  );
 }
 
 // API Routes (mendukung dengan prefix /api maupun langsung)
-const routerHandler = typeof routes === 'function' ? routes : (routes && typeof routes.handle === 'function' ? routes.handle.bind(routes) : null);
+const routerHandler =
+  typeof routes === 'function'
+    ? routes
+    : routes && typeof routes.handle === 'function'
+      ? routes.handle.bind(routes)
+      : null;
 if (routerHandler) {
   app.use('/api', routerHandler);
   app.use('/', routerHandler);
 } else {
-  console.error('[CONFIG ERROR] routes tidak dapat digunakan sebagai middleware:', typeof routes, Object.keys(routes || {}));
+  console.error(
+    '[CONFIG ERROR] routes tidak dapat digunakan sebagai middleware:',
+    typeof routes,
+    Object.keys(routes || {})
+  );
 }
 
 // Error Handling Terpusat
-const errHandler = typeof errorHandler === 'function' ? errorHandler : (errorHandler && typeof errorHandler.handle === 'function' ? errorHandler.handle.bind(errorHandler) : null);
+const errHandler =
+  typeof errorHandler === 'function'
+    ? errorHandler
+    : errorHandler && typeof errorHandler.handle === 'function'
+      ? errorHandler.handle.bind(errorHandler)
+      : null;
 if (errHandler) {
   app.use(errHandler);
 } else {

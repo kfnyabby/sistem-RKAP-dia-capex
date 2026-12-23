@@ -1,59 +1,50 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import PropTypes from 'prop-types';
 import RupiahInput from '../common/RupiahInput';
 import masterApi from '../../api/master.api';
 import SearchableSelect from '../common/SearchableSelect';
 
-export default function ItemFormModal({ isOpen, onClose, item, coaList = [], groupList = [], onSuccess, onDelete }) {
-  const [formData, setFormData] = useState({
-    code: '',
-    product_code: '',
-    name: '',
-    group_name: 'Umum',
-    uom: 'Pcs',
-    price_cn: 0,
-    price_cnh: 0,
-    coa_id: '',
-    inventory_coa_id: '',
-    is_active: true,
+export default function ItemFormModal({
+  isOpen,
+  onClose,
+  item,
+  coaList = [],
+  groupList = [],
+  onSuccess,
+  onDelete,
+}) {
+  const [formData, setFormData] = useState(() => {
+    if (item) {
+      const pCn = item.prices?.find((p) => p.company_code === 'CN')?.price ?? item.price_cn ?? 0;
+      const pCnh = item.prices?.find((p) => p.company_code === 'CNH')?.price ?? item.price_cnh ?? 0;
+      return {
+        code: item.code || '',
+        product_code: item.product_code || '',
+        name: item.name || '',
+        group_name: item.group_name || 'Umum',
+        uom: item.uom || 'Pcs',
+        price_cn: pCn,
+        price_cnh: pCnh,
+        coa_id: item.coa_id || '',
+        inventory_coa_id: item.inventory_coa_id || '',
+        is_active: item.is_active !== undefined ? item.is_active : true,
+      };
+    }
+    return {
+      code: '',
+      product_code: '',
+      name: '',
+      group_name: groupList[0] || 'Umum',
+      uom: 'Pcs',
+      price_cn: 0,
+      price_cnh: 0,
+      coa_id: '',
+      inventory_coa_id: '',
+      is_active: true,
+    };
   });
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      if (item) {
-        const pCn = item.prices?.find((p) => p.company_code === 'CN')?.price ?? item.price_cn ?? 0;
-        const pCnh = item.prices?.find((p) => p.company_code === 'CNH')?.price ?? item.price_cnh ?? 0;
-        setFormData({
-          code: item.code || '',
-          product_code: item.product_code || '',
-          name: item.name || '',
-          group_name: item.group_name || 'Umum',
-          uom: item.uom || 'Pcs',
-          price_cn: pCn,
-          price_cnh: pCnh,
-          coa_id: item.coa_id || '',
-          inventory_coa_id: item.inventory_coa_id || '',
-          is_active: item.is_active !== undefined ? item.is_active : true,
-        });
-      } else {
-        setFormData({
-          code: '',
-          product_code: '',
-          name: '',
-          group_name: groupList[0] || 'Umum',
-          uom: 'Pcs',
-          price_cn: 0,
-          price_cnh: 0,
-          coa_id: '',
-          inventory_coa_id: '',
-          is_active: true,
-        });
-      }
-      setErrorMsg(null);
-    }
-  }, [item, isOpen, groupList]);
 
   if (!isOpen) return null;
 
@@ -117,7 +108,14 @@ export default function ItemFormModal({ isOpen, onClose, item, coaList = [], gro
           boxShadow: '0 8px 30px rgba(0, 0, 0, 0.15)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '16px',
+          }}
+        >
           <div>
             <h2 style={{ margin: 0, fontSize: '18px' }}>
               {item?.id ? 'Ubah Master Barang' : 'Tambah Master Barang Baru'}
@@ -137,7 +135,15 @@ export default function ItemFormModal({ isOpen, onClose, item, coaList = [], gro
         </div>
 
         {errorMsg && (
-          <div className="card" style={{ background: '#F8D9D6', borderColor: '#E59B96', color: '#8A1F1B', marginBottom: '14px' }}>
+          <div
+            className="card"
+            style={{
+              background: '#F8D9D6',
+              borderColor: '#E59B96',
+              color: '#8A1F1B',
+              marginBottom: '14px',
+            }}
+          >
             {errorMsg}
           </div>
         )}
@@ -254,7 +260,16 @@ export default function ItemFormModal({ isOpen, onClose, item, coaList = [], gro
               </div>
             )}
 
-            <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px', cursor: 'pointer', marginTop: '4px' }}>
+            <label
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: '8px',
+                cursor: 'pointer',
+                marginTop: '4px',
+              }}
+            >
               <input
                 type="checkbox"
                 checked={formData.is_active}
@@ -280,7 +295,7 @@ export default function ItemFormModal({ isOpen, onClose, item, coaList = [], gro
                 </button>
               )}
               <button type="submit" className="btn" disabled={loading}>
-                {loading ? 'Menyimpan...' : (item?.id ? 'Simpan Perubahan' : 'Tambahkan Barang')}
+                {loading ? 'Menyimpan...' : item?.id ? 'Simpan Perubahan' : 'Tambahkan Barang'}
               </button>
               <button type="button" className="btn b2" onClick={onClose} disabled={loading}>
                 Batal

@@ -319,7 +319,11 @@ const update = async (lineId, updateData, client = db) => {
     plan_month !== undefined ? parseInt(plan_month, 10) : null,
     useful_life_months !== undefined ? parseInt(useful_life_months, 10) : null,
     depreciation_amount !== undefined ? depreciation_amount : null,
-    strategic_objective !== undefined ? (strategic_objective ? strategic_objective.trim() : null) : null,
+    strategic_objective !== undefined
+      ? strategic_objective
+        ? strategic_objective.trim()
+        : null
+      : null,
     kpi !== undefined ? (kpi ? kpi.trim() : null) : null,
     work_program !== undefined ? (work_program ? work_program.trim() : null) : null,
     strategic_action !== undefined ? (strategic_action ? strategic_action.trim() : null) : null,
@@ -336,15 +340,23 @@ const update = async (lineId, updateData, client = db) => {
     price: parseInt(row.price, 10),
     amount: parseInt(row.amount, 10),
     approved_amount: row.approved_amount !== null ? parseInt(row.approved_amount, 10) : null,
-    effective_amount: row.approved_amount !== null ? parseInt(row.approved_amount, 10) : parseInt(row.amount, 10),
-    cut_amount: row.approved_amount !== null ? parseInt(row.amount, 10) - parseInt(row.approved_amount, 10) : 0,
+    effective_amount:
+      row.approved_amount !== null ? parseInt(row.approved_amount, 10) : parseInt(row.amount, 10),
+    cut_amount:
+      row.approved_amount !== null
+        ? parseInt(row.amount, 10) - parseInt(row.approved_amount, 10)
+        : 0,
     useful_life_months: parseInt(row.useful_life_months, 10),
     depreciation_amount: parseInt(row.depreciation_amount, 10),
     version: parseInt(row.version, 10),
   };
 };
 
-const cutLine = async (lineId, { approved_amount, reason, userId, depreciation_amount }, client = db) => {
+const cutLine = async (
+  lineId,
+  { approved_amount, reason, userId, depreciation_amount },
+  client = db
+) => {
   const query = `
     UPDATE investment_lines
     SET approved_amount = $1,
@@ -679,7 +691,8 @@ const findAllCrossUnit = async (filters = {}, user, client = db) => {
     data: dataRes.rows.map((r) => {
       const amountVal = parseInt(r.amount, 10) || 0;
       const approvedVal = r.approved_amount !== null ? parseInt(r.approved_amount, 10) : null;
-      const effectiveVal = r.effective_amount !== null ? parseInt(r.effective_amount, 10) : amountVal;
+      const effectiveVal =
+        r.effective_amount !== null ? parseInt(r.effective_amount, 10) : amountVal;
       const cutVal = r.cut_amount !== null ? parseInt(r.cut_amount, 10) : 0;
       return {
         id: r.id,

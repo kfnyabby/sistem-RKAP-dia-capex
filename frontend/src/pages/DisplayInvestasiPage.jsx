@@ -85,11 +85,13 @@ export default function DisplayInvestasiPage() {
     return (
       list.find(
         (p) =>
-          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase() &&
+          String(p.company_code || '').toUpperCase() ===
+            String(effectiveCompanyCode).toUpperCase() &&
           String(p.year) === String(selectedPeriodYear)
       ) ||
       list.find(
-        (p) => String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
+        (p) =>
+          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
       ) ||
       list.find((p) => String(p.year) === String(selectedPeriodYear)) ||
       list[0]
@@ -284,7 +286,7 @@ export default function DisplayInvestasiPage() {
       />
       <DisplaySubNav />
 
-      {/* Banner Informasi Sesuai Mockup */}
+      {/* Banner Informasi */}
       <div
         className="card"
         style={{
@@ -293,7 +295,8 @@ export default function DisplayInvestasiPage() {
           color: '#3A3F63',
         }}
       >
-        Tampilan baca-saja lintas unit dan dokumen sesuai hak akses Anda. Untuk mengubah isian, buka Entry.
+        Tampilan baca-saja lintas unit dan dokumen sesuai hak akses Anda. Untuk mengubah isian, buka
+        Entry.
       </div>
 
       {/* Filter Bar */}
@@ -356,11 +359,7 @@ export default function DisplayInvestasiPage() {
           />
         </label>
 
-        <button
-          className="btn b2"
-          onClick={handleExportExcel}
-          disabled={isExporting}
-        >
+        <button className="btn b2" onClick={handleExportExcel} disabled={isExporting}>
           {isExporting ? 'Mengekspor...' : 'Export Excel'}
         </button>
       </div>
@@ -381,7 +380,9 @@ export default function DisplayInvestasiPage() {
         <div className="card">
           <div className="lb">Penyusutan {selectedPeriodYear}</div>
           <div className="vl">
-            {totals.total_depreciation > 0 ? `Rp ${formatRupiah(totals.total_depreciation)}` : 'Rp 0'}
+            {totals.total_depreciation > 0
+              ? `Rp ${formatRupiah(totals.total_depreciation)}`
+              : 'Rp 0'}
           </div>
         </div>
         <div className="card">
@@ -395,7 +396,10 @@ export default function DisplayInvestasiPage() {
         <div className="card">
           <div className="lb">Cakupan Data</div>
           <div className="vl" style={{ fontSize: 18 }}>
-            {totals.total_units || 0} <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6070' }}>unit</span> · {totals.total_lines || 0} <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6070' }}>baris</span>
+            {totals.total_units || 0}{' '}
+            <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6070' }}>unit</span> ·{' '}
+            {totals.total_lines || 0}{' '}
+            <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6070' }}>baris</span>
           </div>
         </div>
       </div>
@@ -451,7 +455,9 @@ export default function DisplayInvestasiPage() {
                 const priorityName = row.priority?.name || row.priority_name || '—';
 
                 const cutAmt = Number(row.cut_amount || 0);
-                const approvedAmt = Number(row.effective_amount ?? row.approved_amount ?? row.amount);
+                const approvedAmt = Number(
+                  row.effective_amount ?? row.approved_amount ?? row.amount
+                );
 
                 return (
                   <tr key={row.id}>
@@ -482,12 +488,17 @@ export default function DisplayInvestasiPage() {
                     <td className="r">{formatRupiah(row.amount)}</td>
                     <td className="r">
                       {cutAmt > 0 ? (
-                        <span style={{ color: '#8A1F1B', fontWeight: 500 }}>−{formatRupiah(cutAmt)}</span>
+                        <span style={{ color: '#8A1F1B', fontWeight: 500 }}>
+                          −{formatRupiah(cutAmt)}
+                        </span>
                       ) : (
                         <span style={{ color: '#9A97A8' }}>0</span>
                       )}
                     </td>
-                    <td className="r" style={{ fontWeight: 600, color: cutAmt > 0 ? '#14532D' : undefined }}>
+                    <td
+                      className="r"
+                      style={{ fontWeight: 600, color: cutAmt > 0 ? '#14532D' : undefined }}
+                    >
                       {formatRupiah(approvedAmt)}
                     </td>
                     <td>{formatMonth(row.plan_month)}</td>

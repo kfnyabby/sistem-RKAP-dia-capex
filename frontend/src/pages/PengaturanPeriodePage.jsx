@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import PageHeader from '../components/common/PageHeader';
 import Chip from '../components/common/Chip';
@@ -52,32 +52,32 @@ export default function PengaturanPeriodePage() {
   });
 
   const periods = useMemo(() => {
-    return Array.isArray(periodsData) ? periodsData : (periodsData?.data || []);
+    return Array.isArray(periodsData) ? periodsData : periodsData?.data || [];
   }, [periodsData]);
 
-  // State periode yang sedang dipilih
+  // State periode yang dipilih pengguna (default otomatis ke konteks aktif bila belum dipilih)
   const [selectedPeriodId, setSelectedPeriodId] = useState('');
 
-  useEffect(() => {
-    if (periods.length > 0 && !selectedPeriodId) {
-      const savedCompany = localStorage.getItem('rkap_selected_company') || 'CN';
-      const savedYear = localStorage.getItem('rkap_selected_period');
-      const exactMatch = periods.find(
-        (p) =>
-          String(p.company_code || '').toUpperCase() === String(savedCompany).toUpperCase() &&
-          String(p.year) === String(savedYear)
-      );
-      const companyMatch = periods.find(
-        (p) => String(p.company_code || '').toUpperCase() === String(savedCompany).toUpperCase()
-      );
-      const target = exactMatch || companyMatch || periods[0];
-      setSelectedPeriodId(String(target.id || target.period_id));
-    }
+  const effectivePeriodId = useMemo(() => {
+    if (selectedPeriodId) return selectedPeriodId;
+    if (periods.length === 0) return '';
+    const savedCompany = localStorage.getItem('rkap_selected_company') || 'CN';
+    const savedYear = localStorage.getItem('rkap_selected_period');
+    const exactMatch = periods.find(
+      (p) =>
+        String(p.company_code || '').toUpperCase() === String(savedCompany).toUpperCase() &&
+        String(p.year) === String(savedYear)
+    );
+    const companyMatch = periods.find(
+      (p) => String(p.company_code || '').toUpperCase() === String(savedCompany).toUpperCase()
+    );
+    const target = exactMatch || companyMatch || periods[0];
+    return String(target.id || target.period_id);
   }, [periods, selectedPeriodId]);
 
   const activePeriod = useMemo(() => {
-    return periods.find((p) => String(p.id || p.period_id) === String(selectedPeriodId)) || null;
-  }, [periods, selectedPeriodId]);
+    return periods.find((p) => String(p.id || p.period_id) === String(effectivePeriodId)) || null;
+  }, [periods, effectivePeriodId]);
 
   const handleHeaderCompanyChange = (newCompanyCode) => {
     const currentYear = activePeriod?.year || localStorage.getItem('rkap_selected_period');
@@ -129,45 +129,54 @@ export default function PengaturanPeriodePage() {
 
   // 4. Ambil daftar unit-access untuk periode terpilih
   const { data: unitAccessResponse, isLoading: loadingUnitAccess } = useQuery({
-    queryKey: ['unitAccess', selectedPeriodId],
-    queryFn: () => submissionAccessApi.getUnitAccessList(selectedPeriodId),
-    enabled: !!selectedPeriodId,
+    queryKey: ['unitAccess', effectivePeriodId],
+    queryFn: () => submissionAccessApi.getUnitAccessList(effectivePeriodId),
+    enabled: !!effectivePeriodId,
   });
 
   const unitAccessList = useMemo(() => {
-    return unitAccessResponse?.data || (Array.isArray(unitAccessResponse) ? unitAccessResponse : []);
+    return (
+      unitAccessResponse?.data || (Array.isArray(unitAccessResponse) ? unitAccessResponse : [])
+    );
   }, [unitAccessResponse]);
 
-  // State form deadline per tahap & saklar
-  const [fillDeadline, setFillDeadline] = useState('');
-  const [reviewDeadline, setReviewDeadline] = useState('');
-  const [lockDate, setLockDate] = useState('');
-  const [autoClose, setAutoClose] = useState(true);
-  const [autoReopen, setAutoReopen] = useState(true);
+  // State perubahan form deadline & saklar per periode aktif
+  const [formEdits, setFormEdits] = useState({ periodId: null });
   const [isSavingDeadlines, setIsSavingDeadlines] = useState(false);
 
-  // Sinkronkan form saat activePeriod atau settings berubah
-  useEffect(() => {
-    if (activePeriod) {
-      setFillDeadline(toDateInputValue(activePeriod.fill_deadline));
-      setReviewDeadline(toDateInputValue(activePeriod.review_deadline));
-      setLockDate(toDateInputValue(activePeriod.lock_date));
-      if (activePeriod.auto_close !== undefined) {
-        setAutoClose(Boolean(activePeriod.auto_close));
-      }
-    }
-  }, [activePeriod]);
+  const activeEdits = formEdits.periodId === effectivePeriodId ? formEdits : {};
+  const fillDeadline =
+    activeEdits.fillDeadline !== undefined
+      ? activeEdits.fillDeadline
+      : toDateInputValue(activePeriod?.fill_deadline);
+  const reviewDeadline =
+    activeEdits.reviewDeadline !== undefined
+      ? activeEdits.reviewDeadline
+      : toDateInputValue(activePeriod?.review_deadline);
+  const lockDate =
+    activeEdits.lockDate !== undefined
+      ? activeEdits.lockDate
+      : toDateInputValue(activePeriod?.lock_date);
+  const defaultAutoClose =
+    systemSettings?.auto_close_on_deadline !== undefined
+      ? Boolean(systemSettings.auto_close_on_deadline)
+      : activePeriod?.auto_close !== undefined
+        ? Boolean(activePeriod.auto_close)
+        : true;
+  const autoClose = activeEdits.autoClose !== undefined ? activeEdits.autoClose : defaultAutoClose;
+  const defaultAutoReopen =
+    systemSettings?.auto_reopen_on_return !== undefined
+      ? Boolean(systemSettings.auto_reopen_on_return)
+      : true;
+  const autoReopen =
+    activeEdits.autoReopen !== undefined ? activeEdits.autoReopen : defaultAutoReopen;
 
-  useEffect(() => {
-    if (systemSettings) {
-      if (systemSettings.auto_close_on_deadline !== undefined) {
-        setAutoClose(Boolean(systemSettings.auto_close_on_deadline));
-      }
-      if (systemSettings.auto_reopen_on_return !== undefined) {
-        setAutoReopen(Boolean(systemSettings.auto_reopen_on_return));
-      }
-    }
-  }, [systemSettings]);
+  const updateDeadlineForm = (patch) => {
+    setFormEdits((prev) => ({
+      ...(prev.periodId === effectivePeriodId ? prev : { periodId: effectivePeriodId }),
+      ...patch,
+    }));
+  };
 
   // Filter pencarian unit
   const [searchUnit, setSearchUnit] = useState('');
@@ -184,7 +193,8 @@ export default function PengaturanPeriodePage() {
   }, [unitAccessList, searchUnit]);
 
   // Toggle select all unit
-  const isAllSelected = filteredUnits.length > 0 && filteredUnits.every((u) => selectedUnitIds.includes(u.unit_id));
+  const isAllSelected =
+    filteredUnits.length > 0 && filteredUnits.every((u) => selectedUnitIds.includes(u.unit_id));
 
   const toggleSelectAll = () => {
     if (isAllSelected) {
@@ -226,14 +236,14 @@ export default function PengaturanPeriodePage() {
   // Handler: Simpan deadline & saklar settings
   const handleSaveDeadlines = async (e) => {
     if (e) e.preventDefault();
-    if (!selectedPeriodId) return;
+    if (!effectivePeriodId) return;
 
     setFeedback(null);
     setIsSavingDeadlines(true);
 
     try {
       // 1. Simpan deadline ke periode
-      await submissionAccessApi.updateDeadlines(selectedPeriodId, {
+      await submissionAccessApi.updateDeadlines(effectivePeriodId, {
         fill_deadline: fillDeadline || null,
         review_deadline: reviewDeadline || null,
         lock_date: lockDate || null,
@@ -250,6 +260,7 @@ export default function PengaturanPeriodePage() {
         type: 'ok',
         message: 'Batas waktu tahapan dan pengaturan penutupan otomatis berhasil disimpan.',
       });
+      setFormEdits({ periodId: null });
 
       queryClient.invalidateQueries({ queryKey: ['periods'] });
       queryClient.invalidateQueries({ queryKey: ['unitAccess'] });
@@ -264,11 +275,15 @@ export default function PengaturanPeriodePage() {
 
   // Handler: Toggle Buka/Tutup pengajuan periode
   const handleConfirmTogglePeriod = async (targetState, reason) => {
-    if (!selectedPeriodId) return;
+    if (!effectivePeriodId) return;
 
     setTogglePeriodModal((prev) => ({ ...prev, loading: true, errorMsg: null }));
     try {
-      const res = await submissionAccessApi.togglePeriodSubmission(selectedPeriodId, targetState, reason);
+      const res = await submissionAccessApi.togglePeriodSubmission(
+        effectivePeriodId,
+        targetState,
+        reason
+      );
       setFeedback({
         type: 'ok',
         message: res.message || `Status pengajuan periode berhasil diubah menjadi ${targetState}.`,
@@ -277,7 +292,8 @@ export default function PengaturanPeriodePage() {
       queryClient.invalidateQueries({ queryKey: ['periods'] });
       queryClient.invalidateQueries({ queryKey: ['unitAccess'] });
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Gagal mengubah status pengajuan periode';
+      const msg =
+        err.response?.data?.message || err.message || 'Gagal mengubah status pengajuan periode';
       setTogglePeriodModal((prev) => ({ ...prev, loading: false, errorMsg: msg }));
     }
   };
@@ -308,7 +324,13 @@ export default function PengaturanPeriodePage() {
   };
 
   // Handler: Eksekusi override unit (tunggal atau massal)
-  const handleConfirmOverride = async ({ units, targetState, docType, deadlineOverride, reason }) => {
+  const handleConfirmOverride = async ({
+    units,
+    targetState,
+    docType,
+    deadlineOverride,
+    reason,
+  }) => {
     setOverrideModal((prev) => ({ ...prev, loading: true, errorMsg: null }));
 
     try {
@@ -316,7 +338,7 @@ export default function PengaturanPeriodePage() {
         // Override tunggal
         const u = units[0];
         await submissionAccessApi.overrideUnitAccess({
-          period_id: parseInt(selectedPeriodId, 10),
+          period_id: parseInt(effectivePeriodId, 10),
           unit_id: u.unit_id,
           doc_type: docType,
           state: targetState,
@@ -331,7 +353,7 @@ export default function PengaturanPeriodePage() {
         // Override massal
         const unitIds = units.map((u) => u.unit_id);
         const res = await submissionAccessApi.bulkOverrideUnitAccess({
-          period_id: parseInt(selectedPeriodId, 10),
+          period_id: parseInt(effectivePeriodId, 10),
           unit_ids: unitIds,
           doc_type: docType,
           state: targetState,
@@ -340,15 +362,24 @@ export default function PengaturanPeriodePage() {
         });
         setFeedback({
           type: 'ok',
-          message: res.message || `Berhasil mengubah akses pengajuan untuk ${unitIds.length} unit terpilih.`,
+          message:
+            res.message ||
+            `Berhasil mengubah akses pengajuan untuk ${unitIds.length} unit terpilih.`,
         });
         setSelectedUnitIds([]);
       }
 
-      setOverrideModal({ open: false, units: [], targetState: 'BUKA', loading: false, errorMsg: null });
+      setOverrideModal({
+        open: false,
+        units: [],
+        targetState: 'BUKA',
+        loading: false,
+        errorMsg: null,
+      });
       queryClient.invalidateQueries({ queryKey: ['unitAccess'] });
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Gagal memperbarui status akses unit';
+      const msg =
+        err.response?.data?.message || err.message || 'Gagal memperbarui status akses unit';
       setOverrideModal((prev) => ({ ...prev, loading: false, errorMsg: msg }));
     }
   };
@@ -394,14 +425,25 @@ export default function PengaturanPeriodePage() {
 
       {/* 1. KARTU DEADLINE PER TAHAP */}
       <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '8px',
+            marginBottom: '10px',
+          }}
+        >
           <h2 style={{ margin: 0 }}>Deadline per tahap</h2>
 
           {/* Pemilihan Periode Aktif */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '12px', color: '#5E6070', fontWeight: 500 }}>Periode Aktif:</span>
+            <span style={{ fontSize: '12px', color: '#5E6070', fontWeight: 500 }}>
+              Periode Aktif:
+            </span>
             <SearchableSelect
-              value={selectedPeriodId}
+              value={effectivePeriodId}
               onChange={(e) => {
                 setSelectedPeriodId(e.target.value);
                 setSelectedUnitIds([]);
@@ -426,7 +468,7 @@ export default function PengaturanPeriodePage() {
                 id="d1"
                 type="date"
                 value={fillDeadline}
-                onChange={(e) => setFillDeadline(e.target.value)}
+                onChange={(e) => updateDeadlineForm({ fillDeadline: e.target.value })}
               />
             </label>
 
@@ -436,7 +478,7 @@ export default function PengaturanPeriodePage() {
                 id="d2"
                 type="date"
                 value={reviewDeadline}
-                onChange={(e) => setReviewDeadline(e.target.value)}
+                onChange={(e) => updateDeadlineForm({ reviewDeadline: e.target.value })}
               />
             </label>
 
@@ -446,32 +488,61 @@ export default function PengaturanPeriodePage() {
                 id="d3"
                 type="date"
                 value={lockDate}
-                onChange={(e) => setLockDate(e.target.value)}
+                onChange={(e) => updateDeadlineForm({ lockDate: e.target.value })}
               />
             </label>
 
-            <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#1F2233', cursor: 'pointer' }}>
+            <label
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: '8px',
+                fontSize: '14px',
+                color: '#1F2233',
+                cursor: 'pointer',
+              }}
+            >
               <input
                 type="checkbox"
                 checked={autoClose}
-                onChange={(e) => setAutoClose(e.target.checked)}
+                onChange={(e) => updateDeadlineForm({ autoClose: e.target.checked })}
                 style={{ minHeight: '20px', width: '20px', margin: 0 }}
               />
               <span>Tutup otomatis saat deadline</span>
             </label>
 
-            <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#1F2233', cursor: 'pointer' }}>
+            <label
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: '8px',
+                fontSize: '14px',
+                color: '#1F2233',
+                cursor: 'pointer',
+              }}
+            >
               <input
                 type="checkbox"
                 checked={autoReopen}
-                onChange={(e) => setAutoReopen(e.target.checked)}
+                onChange={(e) => updateDeadlineForm({ autoReopen: e.target.checked })}
                 style={{ minHeight: '20px', width: '20px', margin: 0 }}
               />
               <span>Buka otomatis saat dokumen dikembalikan</span>
             </label>
           </div>
 
-          <div style={{ display: 'flex', gap: '8px', marginTop: '12px', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: '8px',
+              marginTop: '12px',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+            }}
+          >
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
               <button type="submit" className="btn" disabled={isSavingDeadlines}>
                 {isSavingDeadlines ? 'Menyimpan...' : 'Simpan deadline'}
@@ -481,7 +552,14 @@ export default function PengaturanPeriodePage() {
                 <button
                   type="button"
                   className="btn b3"
-                  onClick={() => setTogglePeriodModal({ open: true, targetState: 'TUTUP', loading: false, errorMsg: null })}
+                  onClick={() =>
+                    setTogglePeriodModal({
+                      open: true,
+                      targetState: 'TUTUP',
+                      loading: false,
+                      errorMsg: null,
+                    })
+                  }
                 >
                   Tutup pengajuan periode
                 </button>
@@ -489,18 +567,21 @@ export default function PengaturanPeriodePage() {
                 <button
                   type="button"
                   className="btn"
-                  onClick={() => setTogglePeriodModal({ open: true, targetState: 'BUKA', loading: false, errorMsg: null })}
+                  onClick={() =>
+                    setTogglePeriodModal({
+                      open: true,
+                      targetState: 'BUKA',
+                      loading: false,
+                      errorMsg: null,
+                    })
+                  }
                 >
                   Buka pengajuan periode
                 </button>
               )}
             </div>
 
-            <button
-              type="button"
-              className="btn b2"
-              onClick={() => setCreatePeriodModalOpen(true)}
-            >
+            <button type="button" className="btn b2" onClick={() => setCreatePeriodModalOpen(true)}>
               + Buat Periode Baru
             </button>
           </div>
@@ -509,7 +590,16 @@ export default function PengaturanPeriodePage() {
 
       {/* 2. KARTU STATUS PER UNIT */}
       <div className="card sc">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '12px',
+            flexWrap: 'wrap',
+            gap: '8px',
+          }}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <h2 style={{ margin: 0 }}>Status per unit</h2>
             {activePeriod && (
@@ -522,7 +612,9 @@ export default function PengaturanPeriodePage() {
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             {/* Toolbar Aksi Massal */}
             {selectedUnitIds.length > 0 && (
-              <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginRight: '8px' }}>
+              <div
+                style={{ display: 'flex', gap: '6px', alignItems: 'center', marginRight: '8px' }}
+              >
                 <span style={{ fontSize: '12px', color: '#5E6070', fontWeight: 600 }}>
                   {selectedUnitIds.length} unit dipilih:
                 </span>
@@ -551,7 +643,13 @@ export default function PengaturanPeriodePage() {
               value={searchUnit}
               onChange={(e) => setSearchUnit(e.target.value)}
               placeholder="Cari unit (kode / nama)..."
-              style={{ minHeight: '34px', height: '34px', padding: '4px 10px', fontSize: '13px', width: '220px' }}
+              style={{
+                minHeight: '34px',
+                height: '34px',
+                padding: '4px 10px',
+                fontSize: '13px',
+                width: '220px',
+              }}
             />
           </div>
         </div>
@@ -564,7 +662,13 @@ export default function PengaturanPeriodePage() {
                   type="checkbox"
                   checked={isAllSelected}
                   onChange={toggleSelectAll}
-                  style={{ minHeight: 'auto', width: '16px', height: '16px', cursor: 'pointer', margin: 0 }}
+                  style={{
+                    minHeight: 'auto',
+                    width: '16px',
+                    height: '16px',
+                    cursor: 'pointer',
+                    margin: 0,
+                  }}
                   title="Pilih semua unit di halaman ini"
                 />
               </th>
@@ -586,7 +690,9 @@ export default function PengaturanPeriodePage() {
             ) : filteredUnits.length === 0 ? (
               <tr>
                 <td colSpan={7} style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
-                  {searchUnit ? 'Tidak ada unit kerja yang cocok dengan pencarian.' : 'Belum ada data status unit untuk periode ini.'}
+                  {searchUnit
+                    ? 'Tidak ada unit kerja yang cocok dengan pencarian.'
+                    : 'Belum ada data status unit untuk periode ini.'}
                 </td>
               </tr>
             ) : (
@@ -595,13 +701,22 @@ export default function PengaturanPeriodePage() {
                 const isSelected = selectedUnitIds.includes(u.unit_id);
 
                 return (
-                  <tr key={u.unit_id} style={{ backgroundColor: isSelected ? '#FAF7F2' : 'transparent' }}>
+                  <tr
+                    key={u.unit_id}
+                    style={{ backgroundColor: isSelected ? '#FAF7F2' : 'transparent' }}
+                  >
                     <td style={{ textAlign: 'center' }}>
                       <input
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => toggleSelectUnit(u.unit_id)}
-                        style={{ minHeight: 'auto', width: '16px', height: '16px', cursor: 'pointer', margin: 0 }}
+                        style={{
+                          minHeight: 'auto',
+                          width: '16px',
+                          height: '16px',
+                          cursor: 'pointer',
+                          margin: 0,
+                        }}
                       />
                     </td>
                     <td>
@@ -645,40 +760,50 @@ export default function PengaturanPeriodePage() {
       </div>
 
       {/* Modal Buka / Tutup Pengajuan Periode */}
-      <TogglePeriodModal
-        isOpen={togglePeriodModal.open}
-        targetState={togglePeriodModal.targetState}
-        periodName={activePeriod ? `${activePeriod.company_code || 'CN'} · RKAP ${activePeriod.year}` : 'Periode'}
-        onClose={() => setTogglePeriodModal((prev) => ({ ...prev, open: false }))}
-        onConfirm={handleConfirmTogglePeriod}
-        loading={togglePeriodModal.loading}
-        errorMsg={togglePeriodModal.errorMsg}
-      />
+      {togglePeriodModal.open && (
+        <TogglePeriodModal
+          isOpen={togglePeriodModal.open}
+          targetState={togglePeriodModal.targetState}
+          periodName={
+            activePeriod
+              ? `${activePeriod.company_code || 'CN'} · RKAP ${activePeriod.year}`
+              : 'Periode'
+          }
+          onClose={() => setTogglePeriodModal((prev) => ({ ...prev, open: false }))}
+          onConfirm={handleConfirmTogglePeriod}
+          loading={togglePeriodModal.loading}
+          errorMsg={togglePeriodModal.errorMsg}
+        />
+      )}
 
       {/* Modal Override Akses Unit (Tunggal & Massal) */}
-      <PeriodOverrideModal
-        isOpen={overrideModal.open}
-        units={overrideModal.units}
-        targetState={overrideModal.targetState}
-        onClose={() => setOverrideModal((prev) => ({ ...prev, open: false }))}
-        onConfirm={handleConfirmOverride}
-        loading={overrideModal.loading}
-        errorMsg={overrideModal.errorMsg}
-      />
+      {overrideModal.open && (
+        <PeriodOverrideModal
+          isOpen={overrideModal.open}
+          units={overrideModal.units}
+          targetState={overrideModal.targetState}
+          onClose={() => setOverrideModal((prev) => ({ ...prev, open: false }))}
+          onConfirm={handleConfirmOverride}
+          loading={overrideModal.loading}
+          errorMsg={overrideModal.errorMsg}
+        />
+      )}
 
       {/* Modal Buat Periode Anggaran Baru */}
-      <CreatePeriodModal
-        isOpen={createPeriodModalOpen}
-        companies={references?.companies || []}
-        onClose={() => setCreatePeriodModalOpen(false)}
-        onSuccess={() => {
-          setFeedback({
-            type: 'ok',
-            message: 'Periode anggaran baru berhasil dibuat.',
-          });
-          queryClient.invalidateQueries({ queryKey: ['periods'] });
-        }}
-      />
+      {createPeriodModalOpen && (
+        <CreatePeriodModal
+          isOpen={createPeriodModalOpen}
+          companies={references?.companies || []}
+          onClose={() => setCreatePeriodModalOpen(false)}
+          onSuccess={() => {
+            setFeedback({
+              type: 'ok',
+              message: 'Periode anggaran baru berhasil dibuat.',
+            });
+            queryClient.invalidateQueries({ queryKey: ['periods'] });
+          }}
+        />
+      )}
     </>
   );
 }

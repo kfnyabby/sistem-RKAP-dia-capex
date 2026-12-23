@@ -266,9 +266,7 @@ const saveExpenseLines = async (docId, lines, user) => {
             existingLine.item_id,
           ]);
           const itemName = itemRes.rows[0]?.name || 'Barang';
-          const err = new Error(
-            `Barang '${itemName}' belum memiliki harga pada periode ini`
-          );
+          const err = new Error(`Barang '${itemName}' belum memiliki harga pada periode ini`);
           err.status = 422;
           throw err;
         }
@@ -304,9 +302,7 @@ const saveExpenseLines = async (docId, lines, user) => {
             line.item_id,
           ]);
           const itemName = itemRes.rows[0]?.name || `Item #${line.item_id}`;
-          const err = new Error(
-            `Barang '${itemName}' belum memiliki harga pada periode ini`
-          );
+          const err = new Error(`Barang '${itemName}' belum memiliki harga pada periode ini`);
           err.status = 422;
           throw err;
         }
@@ -440,12 +436,7 @@ const getAvailableItemsForDoc = async (docId, params, user) => {
     throw error;
   }
 
-  return await itemRepository.getAvailableForDoc(
-    docId,
-    doc.company_id,
-    doc.period_id,
-    params
-  );
+  return await itemRepository.getAvailableForDoc(docId, doc.company_id, doc.period_id, params);
 };
 
 const refreshDocPrices = async (docId, user) => {
@@ -568,4 +559,3 @@ module.exports = {
   syncDraftDocsForItems,
   listCrossUnitExpense,
 };
-

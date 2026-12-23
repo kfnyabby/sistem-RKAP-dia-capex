@@ -43,8 +43,13 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
     managerAgent = request.agent(app);
 
     // 0. Idempotent cleanup sisa pengujian sebelumnya
-    await db.query('DELETE FROM budget_docs WHERE period_id IN (SELECT id FROM periods WHERE year = $1)', [testYear]);
-    await db.query("DELETE FROM user_unit_access WHERE unit_id IN (SELECT id FROM units WHERE code IN ('9951', '9952'))");
+    await db.query(
+      'DELETE FROM budget_docs WHERE period_id IN (SELECT id FROM periods WHERE year = $1)',
+      [testYear]
+    );
+    await db.query(
+      "DELETE FROM user_unit_access WHERE unit_id IN (SELECT id FROM units WHERE code IN ('9951', '9952'))"
+    );
     await db.query("DELETE FROM units WHERE code IN ('9951', '9952')");
     await db.query('DELETE FROM periods WHERE year = $1', [testYear]);
     await db.query("DELETE FROM org_groups WHERE name = 'Instalasi Bedah Uji 55'");
@@ -152,14 +157,14 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
     const mgrUser = await db.query("SELECT id FROM users WHERE email = 'budi@ptcn.id'");
 
     // Berikan Manager akses ke Unit 1 & Unit 2
-    await db.query('INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [
-      mgrUser.rows[0].id,
-      unit1Id,
-    ]);
-    await db.query('INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [
-      mgrUser.rows[0].id,
-      unit2Id,
-    ]);
+    await db.query(
+      'INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+      [mgrUser.rows[0].id, unit1Id]
+    );
+    await db.query(
+      'INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+      [mgrUser.rows[0].id, unit2Id]
+    );
 
     // 8. Buat Dokumen Anggaran dan Baris dengan Angka Pasti yang Bisa Dihitung Tangan:
     // -----------------------------------------------------------------------------------------
@@ -254,7 +259,9 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
       await db.query('DELETE FROM periods WHERE id = $1', [periodId]);
     }
     if (unit1Id || unit2Id) {
-      await db.query("DELETE FROM user_unit_access WHERE unit_id IN (SELECT id FROM units WHERE code IN ('9951', '9952'))");
+      await db.query(
+        "DELETE FROM user_unit_access WHERE unit_id IN (SELECT id FROM units WHERE code IN ('9951', '9952'))"
+      );
       await db.query("DELETE FROM units WHERE code IN ('9951', '9952')");
     }
     if (orgGroupId) {
@@ -273,7 +280,9 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
 
   describe('1. GET /api/reports/matrix (Matriks Unit x COA)', () => {
     it('Secara default (basis=net), menyajikan nilai efektif serta menempatkan penyusutan investasi langsung pada COA 5.4.x', async () => {
-      const res = await akuntansiAgent.get(`/api/reports/matrix?period_year=${testYear}&hide_empty=true`);
+      const res = await akuntansiAgent.get(
+        `/api/reports/matrix?period_year=${testYear}&hide_empty=true`
+      );
       expect(res.status).toBe(200);
       expect(res.body.basis).toBe('net');
       expect(res.body.period_year).toBe(testYear);
@@ -334,7 +343,9 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
     });
 
     it('Saat basis=submitted, menyajikan nilai usulan asli pada sel matriks (termasuk penyusutan sebelum pemangkasan)', async () => {
-      const res = await akuntansiAgent.get(`/api/reports/matrix?period_year=${testYear}&basis=submitted&hide_empty=true`);
+      const res = await akuntansiAgent.get(
+        `/api/reports/matrix?period_year=${testYear}&basis=submitted&hide_empty=true`
+      );
       expect(res.status).toBe(200);
       expect(res.body.basis).toBe('submitted');
 
@@ -372,13 +383,17 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
     });
 
     it('Menolak parameter basis yang tidak valid dengan status 400', async () => {
-      const res = await akuntansiAgent.get(`/api/reports/matrix?period_year=${testYear}&basis=invalid_val`);
+      const res = await akuntansiAgent.get(
+        `/api/reports/matrix?period_year=${testYear}&basis=invalid_val`
+      );
       expect(res.status).toBe(400);
       expect(res.body.message).toContain('Parameter basis harus bernilai "net" atau "submitted"');
     });
 
     it('Manager dengan wewenang unit kerja melihat nilai matriks dan metrik yang sesuai', async () => {
-      const res = await managerAgent.get(`/api/reports/matrix?period_year=${testYear}&hide_empty=true`);
+      const res = await managerAgent.get(
+        `/api/reports/matrix?period_year=${testYear}&hide_empty=true`
+      );
       expect(res.status).toBe(200);
       expect(res.body.grand_total.total).toBe(4050000);
       expect(res.body.grand_total.depreciation_total).toBe(2250000);
@@ -435,7 +450,9 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
     });
 
     it('Saat basis=submitted, baris RKAP dan total menampilkan nilai usulan awal', async () => {
-      const res = await akuntansiAgent.get(`/api/reports/consolidated?period_year=${testYear}&basis=submitted`);
+      const res = await akuntansiAgent.get(
+        `/api/reports/consolidated?period_year=${testYear}&basis=submitted`
+      );
       expect(res.status).toBe(200);
       expect(res.body.basis).toBe('submitted');
 
@@ -455,7 +472,9 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
     });
 
     it('Menolak parameter basis yang tidak valid pada consolidated dengan status 400', async () => {
-      const res = await akuntansiAgent.get(`/api/reports/consolidated?period_year=${testYear}&basis=salah`);
+      const res = await akuntansiAgent.get(
+        `/api/reports/consolidated?period_year=${testYear}&basis=salah`
+      );
       expect(res.status).toBe(400);
       expect(res.body.message).toContain('Parameter basis harus bernilai "net" atau "submitted"');
     });
@@ -469,36 +488,50 @@ describe('Reports Cut Metrics & Basis Test Suite (Matrix & Consolidated)', () =>
         .parse(binaryParser);
 
       expect(resNet.status).toBe(200);
-      expect(resNet.headers['content-type']).toContain('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      expect(resNet.headers['content-type']).toContain(
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
       expect(resNet.body.length).toBeGreaterThan(1000);
 
       const resSub = await akuntansiAgent
-        .get(`/api/reports/export?report=matrix&format=xlsx&period_year=${testYear}&basis=submitted`)
+        .get(
+          `/api/reports/export?report=matrix&format=xlsx&period_year=${testYear}&basis=submitted`
+        )
         .buffer(true)
         .parse(binaryParser);
 
       expect(resSub.status).toBe(200);
-      expect(resSub.headers['content-type']).toContain('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      expect(resSub.headers['content-type']).toContain(
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
       expect(resSub.body.length).toBeGreaterThan(1000);
     });
 
     it('Berhasil mengunduh berkas Excel Konsolidasi dengan basis net dan submitted', async () => {
       const resNet = await akuntansiAgent
-        .get(`/api/reports/export?report=consolidated&format=xlsx&period_year=${testYear}&basis=net`)
+        .get(
+          `/api/reports/export?report=consolidated&format=xlsx&period_year=${testYear}&basis=net`
+        )
         .buffer(true)
         .parse(binaryParser);
 
       expect(resNet.status).toBe(200);
-      expect(resNet.headers['content-type']).toContain('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      expect(resNet.headers['content-type']).toContain(
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
       expect(resNet.body.length).toBeGreaterThan(1000);
 
       const resSub = await akuntansiAgent
-        .get(`/api/reports/export?report=consolidated&format=xlsx&period_year=${testYear}&basis=submitted`)
+        .get(
+          `/api/reports/export?report=consolidated&format=xlsx&period_year=${testYear}&basis=submitted`
+        )
         .buffer(true)
         .parse(binaryParser);
 
       expect(resSub.status).toBe(200);
-      expect(resSub.headers['content-type']).toContain('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      expect(resSub.headers['content-type']).toContain(
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
       expect(resSub.body.length).toBeGreaterThan(1000);
     });
 

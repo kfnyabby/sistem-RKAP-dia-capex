@@ -39,15 +39,16 @@ const upload = multer({
   fileFilter: (req, file, cb) => {
     const isXlsxExt = file.originalname && file.originalname.toLowerCase().endsWith('.xlsx');
     const isXlsxMime =
-      file.mimetype ===
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
+      file.mimetype === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
       file.mimetype === 'application/octet-stream' ||
       !file.mimetype; // sebagian OS mengirim mime kosong
 
     if (isXlsxExt && isXlsxMime) {
       cb(null, true);
     } else {
-      const err = new Error('Format file tidak didukung. Harap unggah file spreadsheet Excel (.xlsx).');
+      const err = new Error(
+        'Format file tidak didukung. Harap unggah file spreadsheet Excel (.xlsx).'
+      );
       err.status = 400;
       cb(err);
     }

@@ -32,4 +32,3 @@ const getQualityReport = async () => {
 module.exports = {
   getQualityReport,
 };
-

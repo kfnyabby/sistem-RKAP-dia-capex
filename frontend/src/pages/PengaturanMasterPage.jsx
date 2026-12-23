@@ -38,8 +38,8 @@ export default function PengaturanMasterPage() {
         type === 'items'
           ? 'Template_Import_Barang.xlsx'
           : type === 'coas'
-          ? 'Template_Import_COA_dan_Kategori.xlsx'
-          : 'Template_Import_Unit.xlsx';
+            ? 'Template_Import_COA_dan_Kategori.xlsx'
+            : 'Template_Import_Unit.xlsx';
       link.setAttribute('download', fileName);
       document.body.appendChild(link);
       link.click();
@@ -107,9 +107,7 @@ export default function PengaturanMasterPage() {
   };
 
   const toggleSelectOne = (id) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
   const toggleSelectVisible = (visibleIds) => {
@@ -123,10 +121,7 @@ export default function PengaturanMasterPage() {
   };
 
   const openBulkDelete = (entity, entityLabel, mode, visibleIds = [], totalCount = 0) => {
-    const idsToUse =
-      mode === 'selected'
-        ? selectedIds.filter((id) => visibleIds.includes(id))
-        : [];
+    const idsToUse = mode === 'selected' ? selectedIds.filter((id) => visibleIds.includes(id)) : [];
     setBulkDeleteModal({
       open: true,
       entity,
@@ -213,7 +208,8 @@ export default function PengaturanMasterPage() {
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'Gagal menghapus data.';
       const supportsDeactivate = ['item', 'coa', 'unit'].includes(type);
-      const canDeact = supportsDeactivate && (err.response?.status === 409 || err.response?.data?.can_deactivate);
+      const canDeact =
+        supportsDeactivate && (err.response?.status === 409 || err.response?.data?.can_deactivate);
       setDeleteModal((prev) => ({
         ...prev,
         loading: false,
@@ -365,10 +361,7 @@ export default function PengaturanMasterPage() {
 
   return (
     <>
-      <PageHeader
-        title="Pengaturan · Master Data"
-        chips={<Chip variant="nt">Akuntansi</Chip>}
-      />
+      <PageHeader title="Pengaturan · Master Data" chips={<Chip variant="nt">Akuntansi</Chip>} />
 
       <PengaturanSubNav />
 
@@ -432,7 +425,10 @@ export default function PengaturanMasterPage() {
           {/* Kartu Hasil Pemeriksaan Import Terakhir (Khusus Akuntansi) */}
           {isAkuntansi && lastImport ? (
             <div className="card">
-              <h2>Hasil pemeriksaan import terakhir · {lastImport.filename || 'Master_Barang_Logistik.xlsx'}</h2>
+              <h2>
+                Hasil pemeriksaan import terakhir ·{' '}
+                {lastImport.filename || 'Master_Barang_Logistik.xlsx'}
+              </h2>
               <div className="g4">
                 <div>
                   <div className="lb">Barang dibaca</div>
@@ -451,23 +447,44 @@ export default function PengaturanMasterPage() {
                   <div className="vl">{formatNumber(lastImport.missing_coa)}</div>
                 </div>
               </div>
-              <p style={{ margin: '12px 0 0', display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <span className="chip wn">{lastImport.coa_changed || 0} barang COA-nya berubah</span>
+              <p
+                style={{
+                  margin: '12px 0 0',
+                  display: 'flex',
+                  gap: '8px',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                }}
+              >
+                <span className="chip wn">
+                  {lastImport.coa_changed || 0} barang COA-nya berubah
+                </span>
                 <span className="chip wn">{lastImport.hpp_zero || 0} barang HPP 0</span>
                 {lastImport.unknown_coa > 0 && (
                   <span className="chip wn">{lastImport.unknown_coa} barang COA tidak dikenal</span>
                 )}
                 <span style={{ fontSize: '12px', color: '#5E6070', marginLeft: 'auto' }}>
-                  Diimpor pada {new Date(lastImport.created_at).toLocaleString('id-ID')} oleh {lastImport.user_name || 'Akuntansi'}
+                  Diimpor pada {new Date(lastImport.created_at).toLocaleString('id-ID')} oleh{' '}
+                  {lastImport.user_name || 'Akuntansi'}
                 </span>
               </p>
             </div>
           ) : isAkuntansi ? (
-            <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div
+              className="card"
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '12px',
+              }}
+            >
               <div>
                 <h2 style={{ margin: 0 }}>Hasil pemeriksaan import terakhir</h2>
                 <div style={{ fontSize: '14px', color: '#5E6070', marginTop: '4px' }}>
-                  Belum ada import. Unggah berkas Excel Master Barang Logistik untuk memulai pengisian katalog.
+                  Belum ada import. Unggah berkas Excel Master Barang Logistik untuk memulai
+                  pengisian katalog.
                 </div>
               </div>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -489,11 +506,21 @@ export default function PengaturanMasterPage() {
               </div>
             </div>
           ) : (
-            <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div
+              className="card"
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '12px',
+              }}
+            >
               <div>
                 <h2 style={{ margin: 0 }}>Katalog Master Barang Logistik</h2>
                 <div style={{ fontSize: '14px', color: '#5E6070', marginTop: '4px' }}>
-                  Daftar katalog master barang logistik beserta kode produk, HPP CN/CNH, dan pemetaan COA biaya.
+                  Daftar katalog master barang logistik beserta kode produk, HPP CN/CNH, dan
+                  pemetaan COA biaya.
                 </div>
               </div>
               <button
@@ -630,48 +657,59 @@ export default function PengaturanMasterPage() {
           </div>
 
           {/* Bar Aksi Pilihan Massal Barang */}
-          {isAkuntansi && (() => {
-            const visibleIds = items.map((it) => it.id);
-            const selectedVisibleCount = selectedIds.filter((id) => visibleIds.includes(id)).length;
-            if (selectedVisibleCount === 0) return null;
-            return (
-              <div
-                className="card"
-                style={{
-                  background: '#FDF2F1',
-                  borderColor: '#E59B96',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '10px',
-                  padding: '10px 16px',
-                }}
-              >
-                <span style={{ fontSize: '13px', color: '#8A1F1B', fontWeight: 600 }}>
-                  {selectedVisibleCount} barang dipilih di halaman ini
-                </span>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button
-                    type="button"
-                    className="btn b2"
-                    onClick={() => setSelectedIds([])}
-                    style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px' }}
-                  >
-                    Batal pilih
-                  </button>
-                  <button
-                    type="button"
-                    className="btn b3"
-                    onClick={() => openBulkDelete('items', 'Barang', 'selected', visibleIds, totalItems)}
-                    style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px', background: '#8A1F1B', color: '#fff' }}
-                  >
-                    Hapus Terpilih ({selectedVisibleCount})
-                  </button>
+          {isAkuntansi &&
+            (() => {
+              const visibleIds = items.map((it) => it.id);
+              const selectedVisibleCount = selectedIds.filter((id) =>
+                visibleIds.includes(id)
+              ).length;
+              if (selectedVisibleCount === 0) return null;
+              return (
+                <div
+                  className="card"
+                  style={{
+                    background: '#FDF2F1',
+                    borderColor: '#E59B96',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '10px',
+                    padding: '10px 16px',
+                  }}
+                >
+                  <span style={{ fontSize: '13px', color: '#8A1F1B', fontWeight: 600 }}>
+                    {selectedVisibleCount} barang dipilih di halaman ini
+                  </span>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      className="btn b2"
+                      onClick={() => setSelectedIds([])}
+                      style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px' }}
+                    >
+                      Batal pilih
+                    </button>
+                    <button
+                      type="button"
+                      className="btn b3"
+                      onClick={() =>
+                        openBulkDelete('items', 'Barang', 'selected', visibleIds, totalItems)
+                      }
+                      style={{
+                        minHeight: '34px',
+                        padding: '0 12px',
+                        fontSize: '13px',
+                        background: '#8A1F1B',
+                        color: '#fff',
+                      }}
+                    >
+                      Hapus Terpilih ({selectedVisibleCount})
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })()}
+              );
+            })()}
 
           {/* Tabel Barang Bernomor dengan Paginasi dari Server */}
           <div className="card sc" style={{ padding: 0 }}>
@@ -684,7 +722,9 @@ export default function PengaturanMasterPage() {
                         type="checkbox"
                         style={checkboxStyle}
                         aria-label="Pilih semua barang di halaman ini"
-                        checked={items.length > 0 && items.every((it) => selectedIds.includes(it.id))}
+                        checked={
+                          items.length > 0 && items.every((it) => selectedIds.includes(it.id))
+                        }
                         onChange={() => toggleSelectVisible(items.map((it) => it.id))}
                       />
                     </th>
@@ -705,13 +745,19 @@ export default function PengaturanMasterPage() {
               <tbody>
                 {loadingItems ? (
                   <tr>
-                    <td colSpan={isAkuntansi ? 12 : 10} style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}>
+                    <td
+                      colSpan={isAkuntansi ? 12 : 10}
+                      style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}
+                    >
                       Memuat katalog data barang...
                     </td>
                   </tr>
                 ) : items.length === 0 ? (
                   <tr>
-                    <td colSpan={isAkuntansi ? 12 : 10} style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}>
+                    <td
+                      colSpan={isAkuntansi ? 12 : 10}
+                      style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}
+                    >
                       Tidak ada barang yang sesuai dengan filter pencarian.
                     </td>
                   </tr>
@@ -740,7 +786,11 @@ export default function PengaturanMasterPage() {
                         <td className="r">{formatNumber(item.price_cn)}</td>
                         <td className="r">{formatNumber(item.price_cnh)}</td>
                         <td>
-                          {item.coa_code ? `${item.coa_code} ${item.coa_name}` : <span style={{ color: '#8A1F1B' }}>Tanpa COA</span>}
+                          {item.coa_code ? (
+                            `${item.coa_code} ${item.coa_name}`
+                          ) : (
+                            <span style={{ color: '#8A1F1B' }}>Tanpa COA</span>
+                          )}
                         </td>
                         <td>
                           <span className={`chip ${item.is_active ? 'ok' : 'bd'}`}>
@@ -753,7 +803,12 @@ export default function PengaturanMasterPage() {
                               type="button"
                               className="btn b2"
                               onClick={() => setPriceModal({ open: true, item })}
-                              style={{ minHeight: '32px', padding: '0 8px', fontSize: '12px', marginRight: '6px' }}
+                              style={{
+                                minHeight: '32px',
+                                padding: '0 8px',
+                                fontSize: '12px',
+                                marginRight: '6px',
+                              }}
                             >
                               Ubah harga
                             </button>
@@ -761,7 +816,12 @@ export default function PengaturanMasterPage() {
                               type="button"
                               className="btn b2"
                               onClick={() => setItemModal({ open: true, item })}
-                              style={{ minHeight: '32px', padding: '0 8px', fontSize: '12px', marginRight: '6px' }}
+                              style={{
+                                minHeight: '32px',
+                                padding: '0 8px',
+                                fontSize: '12px',
+                                marginRight: '6px',
+                              }}
                             >
                               Ubah
                             </button>
@@ -785,14 +845,24 @@ export default function PengaturanMasterPage() {
           </div>
 
           {/* Baris Navigasi Paginasi Server */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '12px',
+            }}
+          >
             <div style={{ fontSize: '13px', color: '#5E6070' }}>
               Menampilkan {totalItems === 0 ? 0 : (itemPage - 1) * itemLimit + 1}–
               {Math.min(itemPage * itemLimit, totalItems)} dari {formatNumber(totalItems)} barang
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <label style={{ flexDirection: 'row', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
+              <label
+                style={{ flexDirection: 'row', alignItems: 'center', gap: '6px', fontSize: '13px' }}
+              >
                 Per halaman:
                 <SearchableSelect
                   value={itemLimit}
@@ -843,7 +913,8 @@ export default function PengaturanMasterPage() {
           </div>
 
           <p style={{ margin: 0, fontSize: '13px', color: '#5E6070' }}>
-            Kolom lain di file (produsen, satuan jual, stok minimum dan maksimum, COA persediaan, kategori COA) tersimpan tetapi tidak ditampilkan di tabel ini.
+            Kolom lain di file (produsen, satuan jual, stok minimum dan maksimum, COA persediaan,
+            kategori COA) tersimpan tetapi tidak ditampilkan di tabel ini.
           </p>
         </div>
       )}
@@ -865,7 +936,10 @@ export default function PengaturanMasterPage() {
 
             <label style={{ minWidth: '150px' }}>
               Kategori
-              <SearchableSelect value={coaCatFilter} onChange={(e) => setCoaCatFilter(e.target.value)}>
+              <SearchableSelect
+                value={coaCatFilter}
+                onChange={(e) => setCoaCatFilter(e.target.value)}
+              >
                 <option value="">Semua Kategori</option>
                 <option value="biaya">Biaya</option>
                 <option value="investasi">Investasi</option>
@@ -874,7 +948,10 @@ export default function PengaturanMasterPage() {
 
             <label style={{ minWidth: '180px' }}>
               Kelompok Akun
-              <SearchableSelect value={coaGroupFilter} onChange={(e) => setCoaGroupFilter(e.target.value)}>
+              <SearchableSelect
+                value={coaGroupFilter}
+                onChange={(e) => setCoaGroupFilter(e.target.value)}
+              >
                 <option value="">Semua Kelompok</option>
                 {coaGroups.map((g) => (
                   <option key={g.id} value={g.id}>
@@ -924,48 +1001,59 @@ export default function PengaturanMasterPage() {
             )}
           </div>
 
-          {isAkuntansi && (() => {
-            const visibleIds = filteredCoas.map((c) => c.id);
-            const selectedVisibleCount = selectedIds.filter((id) => visibleIds.includes(id)).length;
-            if (selectedVisibleCount === 0) return null;
-            return (
-              <div
-                className="card"
-                style={{
-                  background: '#FDF2F1',
-                  borderColor: '#E59B96',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '10px',
-                  padding: '10px 16px',
-                }}
-              >
-                <span style={{ fontSize: '13px', color: '#8A1F1B', fontWeight: 600 }}>
-                  {selectedVisibleCount} akun COA dipilih
-                </span>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button
-                    type="button"
-                    className="btn b2"
-                    onClick={() => setSelectedIds([])}
-                    style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px' }}
-                  >
-                    Batal pilih
-                  </button>
-                  <button
-                    type="button"
-                    className="btn b3"
-                    onClick={() => openBulkDelete('coas', 'Akun COA', 'selected', visibleIds, coaList.length)}
-                    style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px', background: '#8A1F1B', color: '#fff' }}
-                  >
-                    Hapus Terpilih ({selectedVisibleCount})
-                  </button>
+          {isAkuntansi &&
+            (() => {
+              const visibleIds = filteredCoas.map((c) => c.id);
+              const selectedVisibleCount = selectedIds.filter((id) =>
+                visibleIds.includes(id)
+              ).length;
+              if (selectedVisibleCount === 0) return null;
+              return (
+                <div
+                  className="card"
+                  style={{
+                    background: '#FDF2F1',
+                    borderColor: '#E59B96',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '10px',
+                    padding: '10px 16px',
+                  }}
+                >
+                  <span style={{ fontSize: '13px', color: '#8A1F1B', fontWeight: 600 }}>
+                    {selectedVisibleCount} akun COA dipilih
+                  </span>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      className="btn b2"
+                      onClick={() => setSelectedIds([])}
+                      style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px' }}
+                    >
+                      Batal pilih
+                    </button>
+                    <button
+                      type="button"
+                      className="btn b3"
+                      onClick={() =>
+                        openBulkDelete('coas', 'Akun COA', 'selected', visibleIds, coaList.length)
+                      }
+                      style={{
+                        minHeight: '34px',
+                        padding: '0 12px',
+                        fontSize: '13px',
+                        background: '#8A1F1B',
+                        color: '#fff',
+                      }}
+                    >
+                      Hapus Terpilih ({selectedVisibleCount})
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })()}
+              );
+            })()}
 
           <div className="card sc" style={{ padding: 0 }}>
             <table>
@@ -977,7 +1065,10 @@ export default function PengaturanMasterPage() {
                         type="checkbox"
                         style={checkboxStyle}
                         aria-label="Pilih semua COA yang tampil"
-                        checked={filteredCoas.length > 0 && filteredCoas.every((c) => selectedIds.includes(c.id))}
+                        checked={
+                          filteredCoas.length > 0 &&
+                          filteredCoas.every((c) => selectedIds.includes(c.id))
+                        }
                         onChange={() => toggleSelectVisible(filteredCoas.map((c) => c.id))}
                       />
                     </th>
@@ -994,7 +1085,10 @@ export default function PengaturanMasterPage() {
               <tbody>
                 {filteredCoas.length === 0 ? (
                   <tr>
-                    <td colSpan={isAkuntansi ? 8 : 6} style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
+                    <td
+                      colSpan={isAkuntansi ? 8 : 6}
+                      style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}
+                    >
                       Tidak ada akun COA yang terdaftar sesuai filter.
                     </td>
                   </tr>
@@ -1032,7 +1126,12 @@ export default function PengaturanMasterPage() {
                             type="button"
                             className="btn b2"
                             onClick={() => setCoaModal({ open: true, coa })}
-                            style={{ minHeight: '32px', padding: '0 8px', fontSize: '12px', marginRight: '6px' }}
+                            style={{
+                              minHeight: '32px',
+                              padding: '0 8px',
+                              fontSize: '12px',
+                              marginRight: '6px',
+                            }}
                           >
                             Ubah
                           </button>
@@ -1062,7 +1161,16 @@ export default function PengaturanMasterPage() {
       {activeTab === 'kategori_biaya' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div className="card sc" style={{ padding: 0 }}>
-            <div style={{ padding: '16px 16px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+            <div
+              style={{
+                padding: '16px 16px 8px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '8px',
+              }}
+            >
               <h2 style={{ margin: 0 }}>Kelompok biaya (Jenis COA)</h2>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <button
@@ -1071,7 +1179,9 @@ export default function PengaturanMasterPage() {
                   onClick={() => handleDownloadTemplate('coas')}
                   disabled={downloadingTemplate}
                 >
-                  {downloadingTemplate ? 'Mengunduh...' : '📥 Unduh template COA & Kategori (.xlsx)'}
+                  {downloadingTemplate
+                    ? 'Mengunduh...'
+                    : '📥 Unduh template COA & Kategori (.xlsx)'}
                 </button>
                 {isAkuntansi && (
                   <>
@@ -1093,7 +1203,9 @@ export default function PengaturanMasterPage() {
                       type="button"
                       className="btn b3"
                       disabled={coaGroups.length === 0}
-                      onClick={() => openBulkDelete('coa-groups', 'Kategori Biaya', 'all', [], coaGroups.length)}
+                      onClick={() =>
+                        openBulkDelete('coa-groups', 'Kategori Biaya', 'all', [], coaGroups.length)
+                      }
                       title="Hapus seluruh kategori biaya"
                     >
                       Hapus Semua
@@ -1102,49 +1214,66 @@ export default function PengaturanMasterPage() {
                 )}
               </div>
             </div>
-            {isAkuntansi && (() => {
-              const visibleIds = coaGroups.map((g) => g.id).filter(Boolean);
-              const selectedVisibleCount = selectedIds.filter((id) => visibleIds.includes(id)).length;
-              if (selectedVisibleCount === 0) return null;
-              return (
-                <div
-                  style={{
-                    margin: '8px 16px',
-                    padding: '10px 14px',
-                    borderRadius: '6px',
-                    background: '#FDF2F1',
-                    border: '1px solid #E59B96',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '10px',
-                  }}
-                >
-                  <span style={{ fontSize: '13px', color: '#8A1F1B', fontWeight: 600 }}>
-                    {selectedVisibleCount} kategori biaya dipilih
-                  </span>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button
-                      type="button"
-                      className="btn b2"
-                      onClick={() => setSelectedIds([])}
-                      style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px' }}
-                    >
-                      Batal pilih
-                    </button>
-                    <button
-                      type="button"
-                      className="btn b3"
-                      onClick={() => openBulkDelete('coa-groups', 'Kategori Biaya', 'selected', visibleIds, coaGroups.length)}
-                      style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px', background: '#8A1F1B', color: '#fff' }}
-                    >
-                      Hapus Terpilih ({selectedVisibleCount})
-                    </button>
+            {isAkuntansi &&
+              (() => {
+                const visibleIds = coaGroups.map((g) => g.id).filter(Boolean);
+                const selectedVisibleCount = selectedIds.filter((id) =>
+                  visibleIds.includes(id)
+                ).length;
+                if (selectedVisibleCount === 0) return null;
+                return (
+                  <div
+                    style={{
+                      margin: '8px 16px',
+                      padding: '10px 14px',
+                      borderRadius: '6px',
+                      background: '#FDF2F1',
+                      border: '1px solid #E59B96',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '10px',
+                    }}
+                  >
+                    <span style={{ fontSize: '13px', color: '#8A1F1B', fontWeight: 600 }}>
+                      {selectedVisibleCount} kategori biaya dipilih
+                    </span>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        type="button"
+                        className="btn b2"
+                        onClick={() => setSelectedIds([])}
+                        style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px' }}
+                      >
+                        Batal pilih
+                      </button>
+                      <button
+                        type="button"
+                        className="btn b3"
+                        onClick={() =>
+                          openBulkDelete(
+                            'coa-groups',
+                            'Kategori Biaya',
+                            'selected',
+                            visibleIds,
+                            coaGroups.length
+                          )
+                        }
+                        style={{
+                          minHeight: '34px',
+                          padding: '0 12px',
+                          fontSize: '13px',
+                          background: '#8A1F1B',
+                          color: '#fff',
+                        }}
+                      >
+                        Hapus Terpilih ({selectedVisibleCount})
+                      </button>
+                    </div>
                   </div>
-                </div>
-              );
-            })()}
+                );
+              })()}
             <table>
               <thead>
                 <tr>
@@ -1154,8 +1283,12 @@ export default function PengaturanMasterPage() {
                         type="checkbox"
                         style={checkboxStyle}
                         aria-label="Pilih semua kategori biaya"
-                        checked={coaGroups.length > 0 && coaGroups.every((g) => selectedIds.includes(g.id))}
-                        onChange={() => toggleSelectVisible(coaGroups.map((g) => g.id).filter(Boolean))}
+                        checked={
+                          coaGroups.length > 0 && coaGroups.every((g) => selectedIds.includes(g.id))
+                        }
+                        onChange={() =>
+                          toggleSelectVisible(coaGroups.map((g) => g.id).filter(Boolean))
+                        }
                       />
                     </th>
                   )}
@@ -1169,7 +1302,10 @@ export default function PengaturanMasterPage() {
               <tbody>
                 {coaGroups.length === 0 ? (
                   <tr>
-                    <td colSpan={isAkuntansi ? 6 : 4} style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
+                    <td
+                      colSpan={isAkuntansi ? 6 : 4}
+                      style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}
+                    >
                       Belum ada kelompok biaya yang terdaftar.
                     </td>
                   </tr>
@@ -1190,14 +1326,21 @@ export default function PengaturanMasterPage() {
                       <td>{idx + 1}</td>
                       <td style={{ fontWeight: 600 }}>{grp.code}</td>
                       <td>{grp.name}</td>
-                      <td className="r" style={{ fontWeight: 600 }}>{grp.coa_count ?? 0}</td>
+                      <td className="r" style={{ fontWeight: 600 }}>
+                        {grp.coa_count ?? 0}
+                      </td>
                       {isAkuntansi && (
                         <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
                           <button
                             type="button"
                             className="btn b2"
                             onClick={() => setCoaGroupModal({ open: true, group: grp })}
-                            style={{ minHeight: '32px', padding: '0 8px', fontSize: '12px', marginRight: '6px' }}
+                            style={{
+                              minHeight: '32px',
+                              padding: '0 8px',
+                              fontSize: '12px',
+                              marginRight: '6px',
+                            }}
                           >
                             Ubah
                           </button>
@@ -1217,8 +1360,17 @@ export default function PengaturanMasterPage() {
                 )}
               </tbody>
             </table>
-            <div style={{ padding: '12px 16px', borderTop: '1px solid #E6E0D6', fontSize: '13px', color: '#5E6070' }}>
-              Kelompok 5.x berasal dari sheet Kategori Biaya. Kelompok 4.1 dan 4.2 ada di template ERP (sheet BIAYA CN) tetapi belum ada di sheet Kategori Biaya; jumlah COA-nya dihitung dari Master COA.
+            <div
+              style={{
+                padding: '12px 16px',
+                borderTop: '1px solid #E6E0D6',
+                fontSize: '13px',
+                color: '#5E6070',
+              }}
+            >
+              Kelompok 5.x berasal dari sheet Kategori Biaya. Kelompok 4.1 dan 4.2 ada di template
+              ERP (sheet BIAYA CN) tetapi belum ada di sheet Kategori Biaya; jumlah COA-nya dihitung
+              dari Master COA.
             </div>
           </div>
         </div>
@@ -1230,7 +1382,16 @@ export default function PengaturanMasterPage() {
       {activeTab === 'kategori_investasi' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div className="card sc" style={{ padding: 0 }}>
-            <div style={{ padding: '16px 16px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+            <div
+              style={{
+                padding: '16px 16px 8px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '8px',
+              }}
+            >
               <h2 style={{ margin: 0 }}>Kategori investasi, masa manfaat, dan COA penyusutan</h2>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <button
@@ -1239,7 +1400,9 @@ export default function PengaturanMasterPage() {
                   onClick={() => handleDownloadTemplate('coas')}
                   disabled={downloadingTemplate}
                 >
-                  {downloadingTemplate ? 'Mengunduh...' : '📥 Unduh template COA & Kategori (.xlsx)'}
+                  {downloadingTemplate
+                    ? 'Mengunduh...'
+                    : '📥 Unduh template COA & Kategori (.xlsx)'}
                 </button>
                 {isAkuntansi && (
                   <>
@@ -1278,57 +1441,66 @@ export default function PengaturanMasterPage() {
                 )}
               </div>
             </div>
-            {isAkuntansi && (() => {
-              const visibleIds = investmentCategories.map((c) => c.id);
-              const selectedVisibleCount = selectedIds.filter((id) => visibleIds.includes(id)).length;
-              if (selectedVisibleCount === 0) return null;
-              return (
-                <div
-                  style={{
-                    margin: '8px 16px',
-                    padding: '10px 14px',
-                    borderRadius: '6px',
-                    background: '#FDF2F1',
-                    border: '1px solid #E59B96',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '10px',
-                  }}
-                >
-                  <span style={{ fontSize: '13px', color: '#8A1F1B', fontWeight: 600 }}>
-                    {selectedVisibleCount} kategori investasi dipilih
-                  </span>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button
-                      type="button"
-                      className="btn b2"
-                      onClick={() => setSelectedIds([])}
-                      style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px' }}
-                    >
-                      Batal pilih
-                    </button>
-                    <button
-                      type="button"
-                      className="btn b3"
-                      onClick={() =>
-                        openBulkDelete(
-                          'investment-categories',
-                          'Kategori Investasi',
-                          'selected',
-                          visibleIds,
-                          investmentCategories.length
-                        )
-                      }
-                      style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px', background: '#8A1F1B', color: '#fff' }}
-                    >
-                      Hapus Terpilih ({selectedVisibleCount})
-                    </button>
+            {isAkuntansi &&
+              (() => {
+                const visibleIds = investmentCategories.map((c) => c.id);
+                const selectedVisibleCount = selectedIds.filter((id) =>
+                  visibleIds.includes(id)
+                ).length;
+                if (selectedVisibleCount === 0) return null;
+                return (
+                  <div
+                    style={{
+                      margin: '8px 16px',
+                      padding: '10px 14px',
+                      borderRadius: '6px',
+                      background: '#FDF2F1',
+                      border: '1px solid #E59B96',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '10px',
+                    }}
+                  >
+                    <span style={{ fontSize: '13px', color: '#8A1F1B', fontWeight: 600 }}>
+                      {selectedVisibleCount} kategori investasi dipilih
+                    </span>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        type="button"
+                        className="btn b2"
+                        onClick={() => setSelectedIds([])}
+                        style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px' }}
+                      >
+                        Batal pilih
+                      </button>
+                      <button
+                        type="button"
+                        className="btn b3"
+                        onClick={() =>
+                          openBulkDelete(
+                            'investment-categories',
+                            'Kategori Investasi',
+                            'selected',
+                            visibleIds,
+                            investmentCategories.length
+                          )
+                        }
+                        style={{
+                          minHeight: '34px',
+                          padding: '0 12px',
+                          fontSize: '13px',
+                          background: '#8A1F1B',
+                          color: '#fff',
+                        }}
+                      >
+                        Hapus Terpilih ({selectedVisibleCount})
+                      </button>
+                    </div>
                   </div>
-                </div>
-              );
-            })()}
+                );
+              })()}
             <table>
               <thead>
                 <tr>
@@ -1357,7 +1529,10 @@ export default function PengaturanMasterPage() {
               <tbody>
                 {investmentCategories.length === 0 ? (
                   <tr>
-                    <td colSpan={isAkuntansi ? 7 : 5} style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
+                    <td
+                      colSpan={isAkuntansi ? 7 : 5}
+                      style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}
+                    >
                       Belum ada kategori investasi yang terdaftar.
                     </td>
                   </tr>
@@ -1377,16 +1552,25 @@ export default function PengaturanMasterPage() {
                       )}
                       <td>{idx + 1}</td>
                       <td style={{ fontWeight: 600 }}>{cat.name}</td>
-                      <td className="r" style={{ fontWeight: 600 }}>{cat.useful_life_months}</td>
+                      <td className="r" style={{ fontWeight: 600 }}>
+                        {cat.useful_life_months}
+                      </td>
                       <td>{cat.coa_code || '—'}</td>
-                      <td>{cat.coa_name || <span style={{ color: '#8A1F1B' }}>Belum Ditentukan</span>}</td>
+                      <td>
+                        {cat.coa_name || <span style={{ color: '#8A1F1B' }}>Belum Ditentukan</span>}
+                      </td>
                       {isAkuntansi && (
                         <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
                           <button
                             type="button"
                             className="btn b2"
                             onClick={() => setInvModal({ open: true, category: cat })}
-                            style={{ minHeight: '32px', padding: '0 8px', fontSize: '12px', marginRight: '6px' }}
+                            style={{
+                              minHeight: '32px',
+                              padding: '0 8px',
+                              fontSize: '12px',
+                              marginRight: '6px',
+                            }}
                           >
                             Ubah
                           </button>
@@ -1406,8 +1590,16 @@ export default function PengaturanMasterPage() {
                 )}
               </tbody>
             </table>
-            <div style={{ padding: '12px 16px', borderTop: '1px solid #E6E0D6', fontSize: '13px', color: '#5E6070' }}>
-              Dipakai di Entry Anggaran Investasi: kategori yang dipilih menentukan COA dan susut otomatis. Penyusutan = Jumlah ÷ Masa manfaat × (12 − bulan rencana, Januari = 1).
+            <div
+              style={{
+                padding: '12px 16px',
+                borderTop: '1px solid #E6E0D6',
+                fontSize: '13px',
+                color: '#5E6070',
+              }}
+            >
+              Dipakai di Entry Anggaran Investasi: kategori yang dipilih menentukan COA dan susut
+              otomatis. Penyusutan = Jumlah ÷ Masa manfaat × (12 − bulan rencana, Januari = 1).
             </div>
           </div>
         </div>
@@ -1495,48 +1687,65 @@ export default function PengaturanMasterPage() {
             )}
           </div>
 
-          {isAkuntansi && (() => {
-            const visibleIds = filteredUnits.map((u) => u.id);
-            const selectedVisibleCount = selectedIds.filter((id) => visibleIds.includes(id)).length;
-            if (selectedVisibleCount === 0) return null;
-            return (
-              <div
-                className="card"
-                style={{
-                  background: '#FDF2F1',
-                  borderColor: '#E59B96',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '10px',
-                  padding: '10px 16px',
-                }}
-              >
-                <span style={{ fontSize: '13px', color: '#8A1F1B', fontWeight: 600 }}>
-                  {selectedVisibleCount} unit kerja dipilih
-                </span>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button
-                    type="button"
-                    className="btn b2"
-                    onClick={() => setSelectedIds([])}
-                    style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px' }}
-                  >
-                    Batal pilih
-                  </button>
-                  <button
-                    type="button"
-                    className="btn b3"
-                    onClick={() => openBulkDelete('units', 'Unit Kerja', 'selected', visibleIds, unitList.length)}
-                    style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px', background: '#8A1F1B', color: '#fff' }}
-                  >
-                    Hapus Terpilih ({selectedVisibleCount})
-                  </button>
+          {isAkuntansi &&
+            (() => {
+              const visibleIds = filteredUnits.map((u) => u.id);
+              const selectedVisibleCount = selectedIds.filter((id) =>
+                visibleIds.includes(id)
+              ).length;
+              if (selectedVisibleCount === 0) return null;
+              return (
+                <div
+                  className="card"
+                  style={{
+                    background: '#FDF2F1',
+                    borderColor: '#E59B96',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '10px',
+                    padding: '10px 16px',
+                  }}
+                >
+                  <span style={{ fontSize: '13px', color: '#8A1F1B', fontWeight: 600 }}>
+                    {selectedVisibleCount} unit kerja dipilih
+                  </span>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      className="btn b2"
+                      onClick={() => setSelectedIds([])}
+                      style={{ minHeight: '34px', padding: '0 12px', fontSize: '13px' }}
+                    >
+                      Batal pilih
+                    </button>
+                    <button
+                      type="button"
+                      className="btn b3"
+                      onClick={() =>
+                        openBulkDelete(
+                          'units',
+                          'Unit Kerja',
+                          'selected',
+                          visibleIds,
+                          unitList.length
+                        )
+                      }
+                      style={{
+                        minHeight: '34px',
+                        padding: '0 12px',
+                        fontSize: '13px',
+                        background: '#8A1F1B',
+                        color: '#fff',
+                      }}
+                    >
+                      Hapus Terpilih ({selectedVisibleCount})
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })()}
+              );
+            })()}
 
           <div className="card sc" style={{ padding: 0 }}>
             <table>
@@ -1548,7 +1757,10 @@ export default function PengaturanMasterPage() {
                         type="checkbox"
                         style={checkboxStyle}
                         aria-label="Pilih semua unit kerja yang tampil"
-                        checked={filteredUnits.length > 0 && filteredUnits.every((u) => selectedIds.includes(u.id))}
+                        checked={
+                          filteredUnits.length > 0 &&
+                          filteredUnits.every((u) => selectedIds.includes(u.id))
+                        }
                         onChange={() => toggleSelectVisible(filteredUnits.map((u) => u.id))}
                       />
                     </th>
@@ -1569,7 +1781,10 @@ export default function PengaturanMasterPage() {
               <tbody>
                 {filteredUnits.length === 0 ? (
                   <tr>
-                    <td colSpan={isAkuntansi ? 12 : 10} style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
+                    <td
+                      colSpan={isAkuntansi ? 12 : 10}
+                      style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}
+                    >
                       Tidak ada unit kerja yang sesuai dengan filter.
                     </td>
                   </tr>
@@ -1594,7 +1809,9 @@ export default function PengaturanMasterPage() {
                         </span>
                       </td>
                       <td>{u.source_key || '—'}</td>
-                      <td style={{ fontWeight: 600 }}>{u.code || <span style={{ color: '#8A1F1B' }}>Belum ada</span>}</td>
+                      <td style={{ fontWeight: 600 }}>
+                        {u.code || <span style={{ color: '#8A1F1B' }}>Belum ada</span>}
+                      </td>
                       <td>{u.name}</td>
                       <td>{u.group_name || '—'}</td>
                       <td>{u.classification || '—'}</td>
@@ -1606,7 +1823,9 @@ export default function PengaturanMasterPage() {
                       <td>
                         {u.needs_review ? (
                           <div>
-                            <span className="chip wn" style={{ fontWeight: 600 }}>perlu dicek</span>
+                            <span className="chip wn" style={{ fontWeight: 600 }}>
+                              perlu dicek
+                            </span>
                             {u.review_notes && (
                               <div style={{ fontSize: '11px', color: '#7A3E00', marginTop: '2px' }}>
                                 {u.review_notes}
@@ -1628,7 +1847,12 @@ export default function PengaturanMasterPage() {
                             type="button"
                             className="btn b2"
                             onClick={() => setUnitModal({ open: true, unit: u })}
-                            style={{ minHeight: '32px', padding: '0 8px', fontSize: '12px', marginRight: '6px' }}
+                            style={{
+                              minHeight: '32px',
+                              padding: '0 8px',
+                              fontSize: '12px',
+                              marginRight: '6px',
+                            }}
                           >
                             Ubah
                           </button>
@@ -1660,7 +1884,8 @@ export default function PengaturanMasterPage() {
           <div className="card">
             <h2>Data Referensi Sistem Terdaftar</h2>
             <p style={{ color: '#5E6070', fontSize: '13px', margin: '4px 0 16px' }}>
-              Struktur master entitas perusahaan, kelompok organisasi, tingkatan prioritas, golongan barang, dan klasifikasi unit.
+              Struktur master entitas perusahaan, kelompok organisasi, tingkatan prioritas, golongan
+              barang, dan klasifikasi unit.
             </p>
 
             <div className="g4">
@@ -1730,29 +1955,33 @@ export default function PengaturanMasterPage() {
       />
 
       {/* Dialog Ubah Harga Barang per Perusahaan dengan Riwayat */}
-      <ItemPriceHistoryModal
-        isOpen={priceModal.open}
-        item={priceModal.item}
-        onClose={() => setPriceModal({ open: false, item: null })}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['items'] });
-          queryClient.invalidateQueries({ queryKey: ['qualityReport'] });
-        }}
-      />
+      {priceModal.open && (
+        <ItemPriceHistoryModal
+          isOpen={priceModal.open}
+          item={priceModal.item}
+          onClose={() => setPriceModal({ open: false, item: null })}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ['items'] });
+            queryClient.invalidateQueries({ queryKey: ['qualityReport'] });
+          }}
+        />
+      )}
 
       {/* Modal Tambah / Ubah Barang */}
-      <ItemFormModal
-        isOpen={itemModal.open}
-        item={itemModal.item}
-        coaList={coaList}
-        groupList={references?.item_groups || []}
-        onClose={() => setItemModal({ open: false, item: null })}
-        onDelete={(item) => handleOpenDelete('item', item)}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['items'] });
-          queryClient.invalidateQueries({ queryKey: ['qualityReport'] });
-        }}
-      />
+      {itemModal.open && (
+        <ItemFormModal
+          isOpen={itemModal.open}
+          item={itemModal.item}
+          coaList={coaList}
+          groupList={references?.item_groups || []}
+          onClose={() => setItemModal({ open: false, item: null })}
+          onDelete={(item) => handleOpenDelete('item', item)}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ['items'] });
+            queryClient.invalidateQueries({ queryKey: ['qualityReport'] });
+          }}
+        />
+      )}
 
       {/* Modal Tambah / Ubah Kategori Biaya */}
       {coaGroupModal.open && (
@@ -1783,30 +2012,34 @@ export default function PengaturanMasterPage() {
       )}
 
       {/* Modal Tambah / Ubah COA */}
-      <CoaFormModal
-        isOpen={coaModal.open}
-        coa={coaModal.coa}
-        groupList={coaGroups}
-        onClose={() => setCoaModal({ open: false, coa: null })}
-        onDelete={(coa) => handleOpenDelete('coa', coa)}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['coas'] });
-          queryClient.invalidateQueries({ queryKey: ['qualityReport'] });
-        }}
-      />
+      {coaModal.open && (
+        <CoaFormModal
+          isOpen={coaModal.open}
+          coa={coaModal.coa}
+          groupList={coaGroups}
+          onClose={() => setCoaModal({ open: false, coa: null })}
+          onDelete={(coa) => handleOpenDelete('coa', coa)}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ['coas'] });
+            queryClient.invalidateQueries({ queryKey: ['qualityReport'] });
+          }}
+        />
+      )}
 
       {/* Modal Tambah / Ubah Unit Kerja */}
-      <UnitFormModal
-        isOpen={unitModal.open}
-        unit={unitModal.unit}
-        coaList={coaList}
-        companies={references?.companies || []}
-        onClose={() => setUnitModal({ open: false, unit: null })}
-        onDelete={(unit) => handleOpenDelete('unit', unit)}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['units'] });
-        }}
-      />
+      {unitModal.open && (
+        <UnitFormModal
+          isOpen={unitModal.open}
+          unit={unitModal.unit}
+          coaList={coaList}
+          companies={references?.companies || []}
+          onClose={() => setUnitModal({ open: false, unit: null })}
+          onDelete={(unit) => handleOpenDelete('unit', unit)}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ['units'] });
+          }}
+        />
+      )}
 
       {/* Modal Konfirmasi Hapus Massal Master Data */}
       {bulkDeleteModal.open && (

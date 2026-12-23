@@ -44,5 +44,6 @@ coverage/
 !backend/tests/fixtures/**
 uploads/
 backend/uploads/
+scratch/
 
 .vercel

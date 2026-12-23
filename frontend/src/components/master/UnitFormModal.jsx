@@ -1,28 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import PropTypes from 'prop-types';
 import masterApi from '../../api/master.api';
 import SearchableSelect from '../common/SearchableSelect';
 
-export default function UnitFormModal({ isOpen, onClose, unit, coaList = [], companies = [], onSuccess, onDelete }) {
-  const [formData, setFormData] = useState({
-    source_key: '',
-    code: '',
-    name: '',
-    company_id: 1,
-    group_name: '',
-    classification: 'Pusat Biaya',
-    revenue_coa_id: '',
-    needs_review: false,
-    review_notes: '',
-    is_active: true,
-  });
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      if (unit) {
-        setFormData({
+export default function UnitFormModal({
+  isOpen,
+  onClose,
+  unit,
+  coaList = [],
+  companies = [],
+  onSuccess,
+  onDelete,
+}) {
+  const [formData, setFormData] = useState(() =>
+    unit
+      ? {
           source_key: unit.source_key || '',
           code: unit.code || '',
           name: unit.name || '',
@@ -33,9 +25,8 @@ export default function UnitFormModal({ isOpen, onClose, unit, coaList = [], com
           needs_review: Boolean(unit.needs_review),
           review_notes: unit.review_notes || '',
           is_active: unit.is_active !== undefined ? unit.is_active : true,
-        });
-      } else {
-        setFormData({
+        }
+      : {
           source_key: '',
           code: '',
           name: '',
@@ -46,11 +37,10 @@ export default function UnitFormModal({ isOpen, onClose, unit, coaList = [], com
           needs_review: false,
           review_notes: '',
           is_active: true,
-        });
-      }
-      setErrorMsg(null);
-    }
-  }, [unit, isOpen, companies]);
+        }
+  );
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   if (!isOpen) return null;
 
@@ -63,7 +53,8 @@ export default function UnitFormModal({ isOpen, onClose, unit, coaList = [], com
       const payload = {
         company_id: Number(formData.company_id),
         code: formData.code && formData.code.trim() ? formData.code.trim() : null,
-        source_key: formData.source_key && formData.source_key.trim() ? formData.source_key.trim() : null,
+        source_key:
+          formData.source_key && formData.source_key.trim() ? formData.source_key.trim() : null,
         name: formData.name.trim(),
         group_name: formData.group_name ? formData.group_name.trim() : null,
         classification: formData.classification,
@@ -112,7 +103,14 @@ export default function UnitFormModal({ isOpen, onClose, unit, coaList = [], com
           boxShadow: '0 8px 30px rgba(0, 0, 0, 0.15)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '16px',
+          }}
+        >
           <div>
             <h2 style={{ margin: 0, fontSize: '18px' }}>
               {unit?.id ? 'Ubah Unit Kerja' : 'Tambah Unit Kerja Baru'}
@@ -132,14 +130,31 @@ export default function UnitFormModal({ isOpen, onClose, unit, coaList = [], com
         </div>
 
         {errorMsg && (
-          <div className="card" style={{ background: '#F8D9D6', borderColor: '#E59B96', color: '#8A1F1B', marginBottom: '14px' }}>
+          <div
+            className="card"
+            style={{
+              background: '#F8D9D6',
+              borderColor: '#E59B96',
+              color: '#8A1F1B',
+              marginBottom: '14px',
+            }}
+          >
             {errorMsg}
           </div>
         )}
 
         {formData.needs_review && (
-          <div className="card" style={{ background: '#FBE8C8', borderColor: '#E3C58A', color: '#7A3E00', marginBottom: '14px' }}>
-            <b>Perlu Dicek:</b> Unit ini ditandai memerlukan review atau verifikasi kode/struktur organisasi oleh Akuntansi.
+          <div
+            className="card"
+            style={{
+              background: '#FBE8C8',
+              borderColor: '#E3C58A',
+              color: '#7A3E00',
+              marginBottom: '14px',
+            }}
+          >
+            <b>Perlu Dicek:</b> Unit ini ditandai memerlukan review atau verifikasi kode/struktur
+            organisasi oleh Akuntansi.
           </div>
         )}
 
@@ -234,7 +249,16 @@ export default function UnitFormModal({ isOpen, onClose, unit, coaList = [], com
               </label>
             </div>
 
-            <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px', cursor: 'pointer', marginTop: '4px' }}>
+            <label
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: '8px',
+                cursor: 'pointer',
+                marginTop: '4px',
+              }}
+            >
               <input
                 type="checkbox"
                 checked={formData.needs_review}
@@ -254,7 +278,15 @@ export default function UnitFormModal({ isOpen, onClose, unit, coaList = [], com
               />
             </label>
 
-            <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+            <label
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: '8px',
+                cursor: 'pointer',
+              }}
+            >
               <input
                 type="checkbox"
                 checked={formData.is_active}
@@ -280,7 +312,7 @@ export default function UnitFormModal({ isOpen, onClose, unit, coaList = [], com
                 </button>
               )}
               <button type="submit" className="btn" disabled={loading}>
-                {loading ? 'Menyimpan...' : (unit?.id ? 'Simpan Perubahan' : 'Tambahkan Unit')}
+                {loading ? 'Menyimpan...' : unit?.id ? 'Simpan Perubahan' : 'Tambahkan Unit'}
               </button>
               <button type="button" className="btn b2" onClick={onClose} disabled={loading}>
                 Batal

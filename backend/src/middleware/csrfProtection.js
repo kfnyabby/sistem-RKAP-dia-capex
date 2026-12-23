@@ -28,10 +28,7 @@ const csrfProtection = (req, res, next) => {
   const sessionBuf = Buffer.from(String(sessionToken));
 
   // Perbandingan waktu konstan (timing-safe)
-  if (
-    headerBuf.length !== sessionBuf.length ||
-    !crypto.timingSafeEqual(headerBuf, sessionBuf)
-  ) {
+  if (headerBuf.length !== sessionBuf.length || !crypto.timingSafeEqual(headerBuf, sessionBuf)) {
     return res.status(403).json({
       success: false,
       message: 'Invalid or missing CSRF token',
@@ -46,4 +43,3 @@ module.exports = {
   csrfProtection,
   generateCsrfToken,
 };
-

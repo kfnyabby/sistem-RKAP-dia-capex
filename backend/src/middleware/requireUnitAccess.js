@@ -52,4 +52,3 @@ const requireUnitAccess = async (req, res, next) => {
 };
 
 module.exports = requireUnitAccess;
-

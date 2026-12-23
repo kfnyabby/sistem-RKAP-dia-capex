@@ -332,7 +332,15 @@ const createCoaGroup = async (data, actorId) => {
     }
 
     const created = await coaRepository.createGroup({ code, name, created_by: actorId }, client);
-    await auditService.log(actorId, 'coa_groups', created.id, 'create_coa_group', null, created, client);
+    await auditService.log(
+      actorId,
+      'coa_groups',
+      created.id,
+      'create_coa_group',
+      null,
+      created,
+      client
+    );
 
     await client.query('COMMIT');
     return created;
@@ -389,8 +397,20 @@ const updateCoaGroup = async (id, data, actorId) => {
       }
     }
 
-    const updated = await coaRepository.updateGroup(existing.id, { code: nextCode, name: nextName }, client);
-    await auditService.log(actorId, 'coa_groups', existing.id, 'update_coa_group', existing, updated, client);
+    const updated = await coaRepository.updateGroup(
+      existing.id,
+      { code: nextCode, name: nextName },
+      client
+    );
+    await auditService.log(
+      actorId,
+      'coa_groups',
+      existing.id,
+      'update_coa_group',
+      existing,
+      updated,
+      client
+    );
 
     await client.query('COMMIT');
     return updated;
@@ -424,7 +444,15 @@ const deleteCoaGroup = async (id, actorId) => {
     }
 
     await coaRepository.deleteGroup(existing.id, client);
-    await auditService.log(actorId, 'coa_groups', existing.id, 'delete_coa_group', existing, null, client);
+    await auditService.log(
+      actorId,
+      'coa_groups',
+      existing.id,
+      'delete_coa_group',
+      existing,
+      null,
+      client
+    );
 
     await client.query('COMMIT');
     return {
@@ -761,7 +789,8 @@ const deleteCoa = async (id, actorId) => {
     if (ref.total > 0) {
       const details = [];
       if (ref.items > 0) details.push(`${ref.items} master barang`);
-      if (ref.investment_lines > 0) details.push(`${ref.investment_lines} baris anggaran investasi`);
+      if (ref.investment_lines > 0)
+        details.push(`${ref.investment_lines} baris anggaran investasi`);
       if (ref.categories > 0) details.push(`${ref.categories} kategori investasi`);
       if (ref.journal_lines > 0) details.push(`${ref.journal_lines} baris jurnal realisasi`);
       if (ref.new_item_requests > 0) details.push(`${ref.new_item_requests} usulan barang`);
@@ -778,7 +807,10 @@ const deleteCoa = async (id, actorId) => {
     await auditService.log(actorId, 'coas', id, 'delete_coa', existing, null, client);
 
     await client.query('COMMIT');
-    return { success: true, message: `Akun COA "${existing.code} - ${existing.name}" berhasil dihapus permanen.` };
+    return {
+      success: true,
+      message: `Akun COA "${existing.code} - ${existing.name}" berhasil dihapus permanen.`,
+    };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -819,7 +851,10 @@ const deleteUnit = async (id, actorId) => {
     await auditService.log(actorId, 'units', id, 'delete_unit', existing, null, client);
 
     await client.query('COMMIT');
-    return { success: true, message: `Unit "${existing.code} - ${existing.name}" berhasil dihapus permanen.` };
+    return {
+      success: true,
+      message: `Unit "${existing.code} - ${existing.name}" berhasil dihapus permanen.`,
+    };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -891,7 +926,8 @@ const BULK_DELETE_CONFIG = {
     buildReason: (row) => {
       const details = [];
       if (row.items > 0) details.push(`${row.items} master barang`);
-      if (row.investment_lines > 0) details.push(`${row.investment_lines} baris anggaran investasi`);
+      if (row.investment_lines > 0)
+        details.push(`${row.investment_lines} baris anggaran investasi`);
       if (row.categories > 0) details.push(`${row.categories} kategori investasi`);
       if (row.journal_lines > 0) details.push(`${row.journal_lines} baris jurnal realisasi`);
       if (row.new_item_requests > 0) details.push(`${row.new_item_requests} usulan barang`);
@@ -914,8 +950,7 @@ const BULK_DELETE_CONFIG = {
       ${whereClause ? `WHERE cg.id = ANY($1::int[])` : ''}
       ORDER BY cg.id ASC
     `,
-    buildReason: (row) =>
-      row.coas > 0 ? `masih digunakan oleh ${row.coas} akun COA` : null,
+    buildReason: (row) => (row.coas > 0 ? `masih digunakan oleh ${row.coas} akun COA` : null),
   },
   'investment-categories': {
     table: 'investment_categories',
@@ -934,7 +969,9 @@ const BULK_DELETE_CONFIG = {
       ORDER BY ic.id ASC
     `,
     buildReason: (row) =>
-      row.investment_lines > 0 ? `masih digunakan pada ${row.investment_lines} baris anggaran investasi` : null,
+      row.investment_lines > 0
+        ? `masih digunakan pada ${row.investment_lines} baris anggaran investasi`
+        : null,
   },
   units: {
     table: 'units',
@@ -970,7 +1007,9 @@ const BULK_DELETE_CONFIG = {
 };
 
 const bulkDeleteMaster = async (entity, payload = {}, actorId) => {
-  const normEntity = String(entity || '').trim().toLowerCase();
+  const normEntity = String(entity || '')
+    .trim()
+    .toLowerCase();
   const cfg = BULK_DELETE_CONFIG[normEntity];
   if (!cfg) {
     const error = new Error(
@@ -980,7 +1019,9 @@ const bulkDeleteMaster = async (entity, payload = {}, actorId) => {
     throw error;
   }
 
-  const mode = String(payload?.mode || 'selected').trim().toLowerCase();
+  const mode = String(payload?.mode || 'selected')
+    .trim()
+    .toLowerCase();
   if (mode !== 'selected' && mode !== 'all') {
     const error = new Error("Mode hapus harus bernilai 'selected' atau 'all'");
     error.status = 422;
@@ -996,9 +1037,7 @@ const bulkDeleteMaster = async (entity, payload = {}, actorId) => {
     }
     normalizedIds = [
       ...new Set(
-        payload.ids
-          .map((v) => parseInt(v, 10))
-          .filter((n) => Number.isInteger(n) && n > 0)
+        payload.ids.map((v) => parseInt(v, 10)).filter((n) => Number.isInteger(n) && n > 0)
       ),
     ];
     if (normalizedIds.length === 0) {
@@ -1009,7 +1048,9 @@ const bulkDeleteMaster = async (entity, payload = {}, actorId) => {
   } else {
     const confirmText = String(payload?.confirm_text || '').trim();
     if (confirmText !== 'HAPUS SEMUA') {
-      const error = new Error('Untuk menghapus semua data, ketik persis "HAPUS SEMUA" pada kolom konfirmasi');
+      const error = new Error(
+        'Untuk menghapus semua data, ketik persis "HAPUS SEMUA" pada kolom konfirmasi'
+      );
       error.status = 422;
       throw error;
     }
@@ -1044,10 +1085,9 @@ const bulkDeleteMaster = async (entity, payload = {}, actorId) => {
 
     let deletedCount = 0;
     if (deletableIds.length > 0) {
-      const delRes = await client.query(
-        `DELETE FROM ${cfg.table} WHERE id = ANY($1::int[])`,
-        [deletableIds]
-      );
+      const delRes = await client.query(`DELETE FROM ${cfg.table} WHERE id = ANY($1::int[])`, [
+        deletableIds,
+      ]);
       deletedCount = delRes.rowCount ?? deletableIds.length;
 
       await auditService.log(
@@ -1124,4 +1164,3 @@ module.exports = {
   bulkDeleteMaster,
   getReferenceData,
 };
-

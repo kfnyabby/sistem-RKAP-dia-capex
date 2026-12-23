@@ -39,14 +39,27 @@ describe('Comprehensive Security & Phase 8 Test Suite', () => {
     akuntansiAgent = request.agent(app);
 
     // 0. Pre-cleanup
-    await db.query('DELETE FROM budget_docs WHERE period_id IN (SELECT id FROM periods WHERE year = $1)', [testYear]);
-    await db.query("DELETE FROM user_unit_access WHERE unit_id IN (SELECT id FROM units WHERE code IN ('8881', '8882', '8883'))");
-    await db.query("DELETE FROM audit_logs WHERE actor_id IN (SELECT id FROM users WHERE email IN ('pic_f8@ptcn.id', 'manager_f8@ptcn.id', 'akuntansi_f8@ptcn.id'))");
-    await db.query("DELETE FROM user_unit_access WHERE user_id IN (SELECT id FROM users WHERE email IN ('pic_f8@ptcn.id', 'manager_f8@ptcn.id', 'akuntansi_f8@ptcn.id'))");
-    await db.query("DELETE FROM users WHERE email IN ('pic_f8@ptcn.id', 'manager_f8@ptcn.id', 'akuntansi_f8@ptcn.id')");
+    await db.query(
+      'DELETE FROM budget_docs WHERE period_id IN (SELECT id FROM periods WHERE year = $1)',
+      [testYear]
+    );
+    await db.query(
+      "DELETE FROM user_unit_access WHERE unit_id IN (SELECT id FROM units WHERE code IN ('8881', '8882', '8883'))"
+    );
+    await db.query(
+      "DELETE FROM audit_logs WHERE actor_id IN (SELECT id FROM users WHERE email IN ('pic_f8@ptcn.id', 'manager_f8@ptcn.id', 'akuntansi_f8@ptcn.id'))"
+    );
+    await db.query(
+      "DELETE FROM user_unit_access WHERE user_id IN (SELECT id FROM users WHERE email IN ('pic_f8@ptcn.id', 'manager_f8@ptcn.id', 'akuntansi_f8@ptcn.id'))"
+    );
+    await db.query(
+      "DELETE FROM users WHERE email IN ('pic_f8@ptcn.id', 'manager_f8@ptcn.id', 'akuntansi_f8@ptcn.id')"
+    );
     await db.query("DELETE FROM units WHERE code IN ('8881', '8882', '8883')");
     await db.query('DELETE FROM periods WHERE year = $1', [testYear]);
-    await db.query("DELETE FROM org_groups WHERE name IN ('Instalasi SecTest CN', 'Instalasi SecTest CNH')");
+    await db.query(
+      "DELETE FROM org_groups WHERE name IN ('Instalasi SecTest CN', 'Instalasi SecTest CNH')"
+    );
     await db.query("DELETE FROM items WHERE code = 'ITM-SEC-01'");
 
     // 1. Setup User Uji Terisolasi (agar tidak mengganggu user seed asli)
@@ -75,7 +88,9 @@ describe('Comprehensive Security & Phase 8 Test Suite', () => {
     akuntansiUserId = uAktRes.rows[0].id;
 
     // 2. Setup Perusahaan & Periode 2030
-    const compRes = await db.query("SELECT id, code FROM companies WHERE code IN ('CN', 'CNH') ORDER BY code ASC");
+    const compRes = await db.query(
+      "SELECT id, code FROM companies WHERE code IN ('CN', 'CNH') ORDER BY code ASC"
+    );
     for (const c of compRes.rows) {
       if (c.code === 'CN') companyCnId = c.id;
       if (c.code === 'CNH') companyCnhId = c.id;
@@ -130,9 +145,16 @@ describe('Comprehensive Security & Phase 8 Test Suite', () => {
 
     // 4. Penugasan Unit (user_unit_access)
     // PIC hanya unit 1
-    await db.query(`INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2)`, [picUserId, unit1Id]);
+    await db.query(`INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2)`, [
+      picUserId,
+      unit1Id,
+    ]);
     // Manager unit 1 & unit 2
-    await db.query(`INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2), ($1, $3)`, [managerUserId, unit1Id, unit2Id]);
+    await db.query(`INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2), ($1, $3)`, [
+      managerUserId,
+      unit1Id,
+      unit2Id,
+    ]);
     // Akuntansi: semua unit
     await db.query(
       `INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2), ($1, $3), ($1, $4)`,
@@ -145,10 +167,10 @@ describe('Comprehensive Security & Phase 8 Test Suite', () => {
        VALUES ('ITM-SEC-01', 'Kassa SecTest', 'Pack', 1, true) RETURNING id`
     );
     itemTestId = itmRes.rows[0].id;
-    await db.query(
-      `INSERT INTO item_prices (item_id, company_id, price) VALUES ($1, $2, 25000)`,
-      [itemTestId, companyCnId]
-    );
+    await db.query(`INSERT INTO item_prices (item_id, company_id, price) VALUES ($1, $2, 25000)`, [
+      itemTestId,
+      companyCnId,
+    ]);
 
     // 6. Setup Dokumen Uji untuk Unit 1, Unit 2, Unit 3
     const d1 = await db.query(
@@ -193,15 +215,41 @@ describe('Comprehensive Security & Phase 8 Test Suite', () => {
     // Cleanup teratur
     await db.query("UPDATE settings SET value = '80'::jsonb WHERE key = 'warning_percent'");
     await db.query("UPDATE settings SET value = '100'::jsonb WHERE key = 'critical_percent'");
-    await db.query("UPDATE settings SET value = '5000000'::jsonb WHERE key = 'investment_threshold'");
-    await db.query('DELETE FROM expense_lines WHERE doc_id IN ($1, $2, $3)', [docUnit1BiayaId, docUnit2BiayaId, docUnit3BiayaId]);
-    await db.query('DELETE FROM budget_docs WHERE id IN ($1, $2, $3)', [docUnit1BiayaId, docUnit2BiayaId, docUnit3BiayaId]);
+    await db.query(
+      "UPDATE settings SET value = '5000000'::jsonb WHERE key = 'investment_threshold'"
+    );
+    await db.query('DELETE FROM expense_lines WHERE doc_id IN ($1, $2, $3)', [
+      docUnit1BiayaId,
+      docUnit2BiayaId,
+      docUnit3BiayaId,
+    ]);
+    await db.query('DELETE FROM budget_docs WHERE id IN ($1, $2, $3)', [
+      docUnit1BiayaId,
+      docUnit2BiayaId,
+      docUnit3BiayaId,
+    ]);
     await db.query('DELETE FROM item_prices WHERE item_id = $1', [itemTestId]);
     await db.query('DELETE FROM items WHERE id = $1', [itemTestId]);
-    await db.query('DELETE FROM user_unit_access WHERE unit_id IN ($1, $2, $3)', [unit1Id, unit2Id, unit3Id]);
-    await db.query('DELETE FROM audit_logs WHERE actor_id IN ($1, $2, $3)', [picUserId, managerUserId, akuntansiUserId]);
-    await db.query('DELETE FROM user_unit_access WHERE user_id IN ($1, $2, $3)', [picUserId, managerUserId, akuntansiUserId]);
-    await db.query('DELETE FROM users WHERE id IN ($1, $2, $3)', [picUserId, managerUserId, akuntansiUserId]);
+    await db.query('DELETE FROM user_unit_access WHERE unit_id IN ($1, $2, $3)', [
+      unit1Id,
+      unit2Id,
+      unit3Id,
+    ]);
+    await db.query('DELETE FROM audit_logs WHERE actor_id IN ($1, $2, $3)', [
+      picUserId,
+      managerUserId,
+      akuntansiUserId,
+    ]);
+    await db.query('DELETE FROM user_unit_access WHERE user_id IN ($1, $2, $3)', [
+      picUserId,
+      managerUserId,
+      akuntansiUserId,
+    ]);
+    await db.query('DELETE FROM users WHERE id IN ($1, $2, $3)', [
+      picUserId,
+      managerUserId,
+      akuntansiUserId,
+    ]);
     await db.query('DELETE FROM units WHERE id IN ($1, $2, $3)', [unit1Id, unit2Id, unit3Id]);
     await db.query('DELETE FROM org_groups WHERE id IN ($1, $2)', [groupCnId, groupCnhId]);
     await db.query('DELETE FROM periods WHERE id IN ($1, $2)', [periodCnId, periodCnhId]);
@@ -216,7 +264,9 @@ describe('Comprehensive Security & Phase 8 Test Suite', () => {
     });
 
     it('Format galat mengembalikan struktur seragam { success: false, message, code? }', async () => {
-      const res = await unauthAgent.post('/api/auth/login').send({ email: 'unknown@ptcn.id', password: 'wrong' });
+      const res = await unauthAgent
+        .post('/api/auth/login')
+        .send({ email: 'unknown@ptcn.id', password: 'wrong' });
       // Tanpa CSRF token ditolak 403
       expect(res.status).toBe(403);
       expect(res.body).toHaveProperty('success', false);
@@ -379,7 +429,9 @@ describe('Comprehensive Security & Phase 8 Test Suite', () => {
       expect(res.body.data.warning_percent).toBe(85);
 
       // Verifikasi jejak audit tercatat
-      const auditRes = await akuntansiAgent.get('/api/audit-logs?entity=settings&action=UPDATE&limit=5');
+      const auditRes = await akuntansiAgent.get(
+        '/api/audit-logs?entity=settings&action=UPDATE&limit=5'
+      );
       expect(auditRes.status).toBe(200);
       expect(auditRes.body.data.length).toBeGreaterThan(0);
     });

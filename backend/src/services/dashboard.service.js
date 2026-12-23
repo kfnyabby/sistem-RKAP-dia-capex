@@ -4,7 +4,7 @@ const settingRepository = require('../repositories/setting.repository');
 const userRepository = require('../repositories/user.repository');
 
 /**
- * Service Dashboard Monitoring (Fase 7)
+ * Service Dashboard Monitoring
  */
 
 /**
@@ -57,7 +57,10 @@ async function resolveAccessibleUnitIds(user) {
  * 1. GET /api/dashboard/summary
  */
 const getSummary = async (query = {}, user = null) => {
-  const { companyId, periodId, year } = await resolvePeriodContext(query.company_id, query.period_id);
+  const { companyId, periodId, year } = await resolvePeriodContext(
+    query.company_id,
+    query.period_id
+  );
   const accessibleUnitIds = await resolveAccessibleUnitIds(user);
 
   // Ambil konfigurasi dinamis dari tabel settings
@@ -84,7 +87,8 @@ const getSummary = async (query = {}, user = null) => {
     rkap_investasi: summary.rkap_investasi !== null ? Number(summary.rkap_investasi) : null,
     realisasi_biaya: summary.realisasi_biaya !== null ? Number(summary.realisasi_biaya) : null,
     usage_biaya_percent: summary.usage_biaya_percent,
-    realisasi_investasi: summary.realisasi_investasi !== null ? Number(summary.realisasi_investasi) : null,
+    realisasi_investasi:
+      summary.realisasi_investasi !== null ? Number(summary.realisasi_investasi) : null,
     usage_investasi_percent: summary.usage_investasi_percent,
     threshold: {
       warning: Number(warningPercent) || 80,
@@ -126,7 +130,10 @@ const getProgress = async (query = {}, user = null) => {
  * 3. GET /api/dashboard/budget-vs-realization
  */
 const getBudgetVsRealization = async (query = {}, user = null) => {
-  const { companyId, periodId, year } = await resolvePeriodContext(query.company_id, query.period_id);
+  const { companyId, periodId, year } = await resolvePeriodContext(
+    query.company_id,
+    query.period_id
+  );
   const accessibleUnitIds = await resolveAccessibleUnitIds(user);
 
   const [warningPercent, criticalPercent, assetCoas] = await Promise.all([

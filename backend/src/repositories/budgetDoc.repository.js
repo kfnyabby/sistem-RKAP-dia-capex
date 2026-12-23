@@ -62,10 +62,7 @@ const findAll = async (filters = {}, user) => {
   const whereStr = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
 
   // Hitung total
-  const countRes = await db.query(
-    `SELECT COUNT(*) FROM budget_docs b ${whereStr}`,
-    params
-  );
+  const countRes = await db.query(`SELECT COUNT(*) FROM budget_docs b ${whereStr}`, params);
   const total = parseInt(countRes.rows[0].count, 10);
 
   const page = Math.max(1, parseInt(filters.page || 1, 10));

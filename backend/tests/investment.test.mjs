@@ -419,7 +419,9 @@ describe('Investment Budget Test Suite (Fase 4 - BR-01, BR-15, BR-16, FR-I1 s.d.
       .get('/api/investment-lines')
       .set('Cookie', picRina.cookie);
     expect(picCrossRes.status).toBe(200);
-    expect(picCrossRes.body.data.every((l) => (l.unit?.id || l.unit_id) === testUnit1Id)).toBe(true);
+    expect(picCrossRes.body.data.every((l) => (l.unit?.id || l.unit_id) === testUnit1Id)).toBe(
+      true
+    );
 
     // 2. PIC Rina mencoba manipulasi dokumen Unit 2 -> 403/404
     const picHackedRes = await request(app)

@@ -64,11 +64,7 @@ const create = async (
   return findById(res.rows[0].id, client);
 };
 
-const update = async (
-  id,
-  { name, useful_life_months, depreciation_coa_id },
-  client = db
-) => {
+const update = async (id, { name, useful_life_months, depreciation_coa_id }, client = db) => {
   const catId = parseInt(id, 10);
   const sql = `
     UPDATE investment_categories
@@ -100,10 +96,9 @@ const countReferences = async (id, client = db) => {
 };
 
 const deleteCategory = async (id, client = db) => {
-  const res = await client.query(
-    'DELETE FROM investment_categories WHERE id = $1 RETURNING *',
-    [parseInt(id, 10)]
-  );
+  const res = await client.query('DELETE FROM investment_categories WHERE id = $1 RETURNING *', [
+    parseInt(id, 10),
+  ]);
   return res.rows[0] || null;
 };
 
@@ -146,4 +141,3 @@ module.exports = {
   deleteCategory,
   upsert,
 };
-

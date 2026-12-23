@@ -29,9 +29,7 @@ describe('Unit Access Scope on GET /api/units (PIC, Manager, Akuntansi)', () => 
   };
 
   beforeAll(async () => {
-    const compRes = await db.query(
-      "SELECT id, code FROM companies WHERE code IN ('CN', 'CNH')"
-    );
+    const compRes = await db.query("SELECT id, code FROM companies WHERE code IN ('CN', 'CNH')");
     const cnComp = compRes.rows.find((c) => c.code === 'CN');
     const cnhComp = compRes.rows.find((c) => c.code === 'CNH');
     if (!cnComp) {
@@ -108,10 +106,11 @@ describe('Unit Access Scope on GET /api/units (PIC, Manager, Akuntansi)', () => 
     const mgrId = mgrRes.rows[0].id;
     tempUserIds.push(mgrId);
     await db.query('DELETE FROM user_unit_access WHERE user_id = $1', [mgrId]);
-    await db.query(
-      'INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2), ($1, $3)',
-      [mgrId, cnUnitIds[0], cnUnitIds[1]]
-    );
+    await db.query('INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2), ($1, $3)', [
+      mgrId,
+      cnUnitIds[0],
+      cnUnitIds[1],
+    ]);
 
     // 3. User PIC tanpa unit sama sekali
     const pic0Res = await db.query(
@@ -139,7 +138,9 @@ describe('Unit Access Scope on GET /api/units (PIC, Manager, Akuntansi)', () => 
   afterAll(async () => {
     try {
       if (tempUserIds.length > 0) {
-        await db.query('DELETE FROM user_unit_access WHERE user_id = ANY($1::int[])', [tempUserIds]);
+        await db.query('DELETE FROM user_unit_access WHERE user_id = ANY($1::int[])', [
+          tempUserIds,
+        ]);
         await db.query(
           "DELETE FROM audit_logs WHERE actor_id = ANY($1::int[]) OR (entity = 'users' AND entity_id = ANY($1::int[]))",
           [tempUserIds]

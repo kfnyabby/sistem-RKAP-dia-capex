@@ -1,14 +1,21 @@
 const db = require('../../db');
 
 /**
- * Repository Agregasi Dashboard (Fase 7)
+ * Repository Agregasi Dashboard
  * Seluruh kalkulasi total, subtotal, realisasi (BR-05), dan persentase dihitung murni di SQL.
  */
 
 /**
  * 1. Summary RKAP, Realisasi & Persentase Pemakaian
  */
-const getSummary = async (companyId, periodId, periodYear, accessibleUnitIds, assetCoas = ['1.2.1.1.4', '1.2.1.1.6'], client = db) => {
+const getSummary = async (
+  companyId,
+  periodId,
+  periodYear,
+  accessibleUnitIds,
+  assetCoas = ['1.2.1.1.4', '1.2.1.1.6'],
+  client = db
+) => {
   // Fail-closed untuk non-akuntansi tanpa unit
   if (accessibleUnitIds !== null && accessibleUnitIds.length === 0) {
     return {
@@ -272,7 +279,16 @@ const getBudgetVsRealization = async (
         AND (rk.rkap IS NOT NULL OR rc.realisasi IS NOT NULL)
       ORDER BY u.code ASC NULLS LAST;
     `;
-    const params = [periodId, accessibleUnitIds, unit_id || null, companyId, periodYear, assetCoas, warningPercent, criticalPercent];
+    const params = [
+      periodId,
+      accessibleUnitIds,
+      unit_id || null,
+      companyId,
+      periodYear,
+      assetCoas,
+      warningPercent,
+      criticalPercent,
+    ];
     const res = await client.query(sql, params);
     return res.rows;
   }
@@ -340,7 +356,18 @@ const getBudgetVsRealization = async (
       LEFT JOIN items it ON rc.item_id = it.id
       ORDER BY item_name ASC NULLS LAST;
     `;
-    const params = [periodId, accessibleUnitIds, unit_id || null, coa_id || null, item_id || null, companyId, periodYear, assetCoas, warningPercent, criticalPercent];
+    const params = [
+      periodId,
+      accessibleUnitIds,
+      unit_id || null,
+      coa_id || null,
+      item_id || null,
+      companyId,
+      periodYear,
+      assetCoas,
+      warningPercent,
+      criticalPercent,
+    ];
     const res = await client.query(sql, params);
     return res.rows;
   }
@@ -433,7 +460,17 @@ const getBudgetVsRealization = async (
     ORDER BY coa_code ASC NULLS LAST;
   `;
 
-  const params = [periodId, accessibleUnitIds, unit_id || null, coa_id || null, companyId, periodYear, assetCoas, warningPercent, criticalPercent];
+  const params = [
+    periodId,
+    accessibleUnitIds,
+    unit_id || null,
+    coa_id || null,
+    companyId,
+    periodYear,
+    assetCoas,
+    warningPercent,
+    criticalPercent,
+  ];
   const res = await client.query(sql, params);
   return res.rows;
 };

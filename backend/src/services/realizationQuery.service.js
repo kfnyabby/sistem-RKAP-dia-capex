@@ -15,10 +15,10 @@ const getRealizations = async (filters, user) => {
   const accessibleUnitIds = await getAccessibleUnitIds(user);
 
   // Ambil daftar akun aset tetap dari tabel settings
-  const assetCoasSetting = await settingRepository.getSetting(
-    'investment_asset_coas',
-    ['1.2.1.1.4', '1.2.1.1.6']
-  );
+  const assetCoasSetting = await settingRepository.getSetting('investment_asset_coas', [
+    '1.2.1.1.4',
+    '1.2.1.1.6',
+  ]);
   const investmentAssetCoas = Array.isArray(assetCoasSetting)
     ? assetCoasSetting
     : ['1.2.1.1.4', '1.2.1.1.6'];

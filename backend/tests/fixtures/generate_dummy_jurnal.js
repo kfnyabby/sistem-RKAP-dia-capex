@@ -37,17 +37,7 @@ async function generateRealizationFixtures() {
     const credit = i % 5 === 0 ? 10000 : 0;
     const desc = i === 1 ? 'Pemakaian suku cadang (101) rutin' : `Transaksi operasional baris ${i}`;
 
-    rows.push([
-      '2026-10-15',
-      sjId,
-      idgl,
-      coaCode,
-      coaName,
-      'MCU [9910]',
-      debit,
-      credit,
-      desc,
-    ]);
+    rows.push(['2026-10-15', sjId, idgl, coaCode, coaName, 'MCU [9910]', debit, credit, desc]);
   }
 
   // b. 30 baris Biaya valid dengan unit [9920] LABORATORIUM
@@ -197,14 +187,7 @@ async function generateRealizationFixtures() {
   // 2. dummy_jurnal_missing_header.xlsx (untuk uji 400 Bad Request)
   const badWorkbook = new ExcelJS.Workbook();
   const badSheet = badWorkbook.addWorksheet('SHEET1');
-  badSheet.addRow([
-    'TANGGAL',
-    'IDGL',
-    'KODE COA',
-    'UNIT',
-    'DEBET',
-    'KREDIT',
-  ]); // sengaja tanpa ID SUB JURNAL, NAMA COA, KETERANGAN
+  badSheet.addRow(['TANGGAL', 'IDGL', 'KODE COA', 'UNIT', 'DEBET', 'KREDIT']); // sengaja tanpa ID SUB JURNAL, NAMA COA, KETERANGAN
   badSheet.addRow(['2026-10-01', 'GL-01', '5.1.1', 'MCU', 1000, 0]);
 
   const badPath = path.join(fixturesDir, 'dummy_jurnal_missing_header.xlsx');

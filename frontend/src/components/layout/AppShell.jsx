@@ -38,7 +38,15 @@ export default function AppShell() {
             }}
           />
           <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', lineHeight: 1.2 }}>
-            <b style={{ padding: 0, color: '#fff', fontSize: '15px', fontWeight: 700, letterSpacing: '0.01em' }}>
+            <b
+              style={{
+                padding: 0,
+                color: '#fff',
+                fontSize: '15px',
+                fontWeight: 700,
+                letterSpacing: '0.01em',
+              }}
+            >
               Sistem RKAP
             </b>
             <span style={{ color: '#A5B0D6', fontSize: '12px', fontWeight: 400 }}>
@@ -47,10 +55,7 @@ export default function AppShell() {
           </div>
         </div>
 
-        <NavLink
-          to="/dashboard"
-          className={({ isActive }) => (isActive ? 'on' : '')}
-        >
+        <NavLink to="/dashboard" className={({ isActive }) => (isActive ? 'on' : '')}>
           Dashboard
         </NavLink>
 
@@ -253,12 +258,7 @@ export default function AppShell() {
               {formatRole(role)}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={logout}
-            className="sb-logout-btn"
-            title="Keluar dari sesi"
-          >
+          <button type="button" onClick={logout} className="sb-logout-btn" title="Keluar dari sesi">
             <LogOut size={13} />
             <span>Keluar</span>
           </button>

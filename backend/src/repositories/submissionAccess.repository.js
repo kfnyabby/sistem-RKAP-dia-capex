@@ -107,10 +107,7 @@ const getUnitAccessListByPeriod = async (periodId) => {
  */
 const findPeriodById = async (periodId, client = null) => {
   const queryExecutor = client || db;
-  const res = await queryExecutor.query(
-    `SELECT * FROM periods WHERE id = $1`,
-    [periodId]
-  );
+  const res = await queryExecutor.query(`SELECT * FROM periods WHERE id = $1`, [periodId]);
   return res.rows[0] || null;
 };
 

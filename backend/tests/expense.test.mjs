@@ -50,7 +50,7 @@ describe('Expense Budget Test Suite (Fase 3)', () => {
     await db.query(
       "UPDATE periods SET submission_state = 'BUKA', status = 'PENGISIAN', fill_deadline = CURRENT_DATE + INTERVAL '30 days' WHERE id = 1"
     );
-    await db.query("DELETE FROM submission_access WHERE period_id = 1");
+    await db.query('DELETE FROM submission_access WHERE period_id = 1');
 
     // 1. Dapatkan COA yang ada di seed
     const coaRes = await db.query(
@@ -104,10 +104,9 @@ describe('Expense Budget Test Suite (Fase 3)', () => {
     noPriceItemId = noPriceRes.rows[0].id;
 
     // Pastikan tidak ada harga aktif > 0 untuk item ini
-    await db.query(
-      'DELETE FROM item_prices WHERE item_id = $1 AND company_id = 1',
-      [noPriceItemId]
-    );
+    await db.query('DELETE FROM item_prices WHERE item_id = $1 AND company_id = 1', [
+      noPriceItemId,
+    ]);
 
     // Login users
     picRina = await loginAs('rina@ptcn.id');
@@ -137,9 +136,7 @@ describe('Expense Budget Test Suite (Fase 3)', () => {
 
   describe('1. Endpoint Periode (/api/periods)', () => {
     it('Semua pengguna terautentikasi dapat membaca daftar periode', async () => {
-      const res = await request(app)
-        .get('/api/periods')
-        .set('Cookie', picRina.cookie);
+      const res = await request(app).get('/api/periods').set('Cookie', picRina.cookie);
 
       expect(res.status).toBe(200);
       expect(Array.isArray(res.body)).toBe(true);
@@ -397,7 +394,9 @@ describe('Expense Budget Test Suite (Fase 3)', () => {
       const targetItem = testItemIds[0];
 
       // 1. Set status ke DIKEMBALIKAN, lalu ubah harga via API menjadi 50.000
-      await db.query("UPDATE budget_docs SET status = 'DIKEMBALIKAN' WHERE id = $1", [testDocUnit1Id]);
+      await db.query("UPDATE budget_docs SET status = 'DIKEMBALIKAN' WHERE id = $1", [
+        testDocUnit1Id,
+      ]);
 
       const returnedUpdateRes = await request(app)
         .patch(`/api/items/${targetItem.id}/prices`)
@@ -417,10 +416,9 @@ describe('Expense Budget Test Suite (Fase 3)', () => {
 
       // 2. Kembalikan ke DRAFT lalu ubah item_prices langsung di DB ke 10.000 (simulasi perubahan langsung di DB)
       await db.query("UPDATE budget_docs SET status = 'DRAFT' WHERE id = $1", [testDocUnit1Id]);
-      await db.query(
-        'UPDATE item_prices SET price = 10000 WHERE item_id = $1 AND company_id = 1',
-        [targetItem.id]
-      );
+      await db.query('UPDATE item_prices SET price = 10000 WHERE item_id = $1 AND company_id = 1', [
+        targetItem.id,
+      ]);
 
       // Membaca baris & detail dokumen harus otomatis menyembuhkan harga kembali ke 10.000 & total 6.000.000
       const healedLinesRes = await request(app)

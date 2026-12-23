@@ -45,7 +45,7 @@ export default function NewItemRequestPicCard({
     queryFn: async () => {
       if (!docId) return [];
       const res = await newItemRequestApi.getRequestsByDocId(docId);
-      return Array.isArray(res) ? res : (res?.data || []);
+      return Array.isArray(res) ? res : res?.data || [];
     },
     enabled: !!docId,
   });
@@ -184,14 +184,21 @@ export default function NewItemRequestPicCard({
     <div className="card">
       <h2>Permintaan Tambahan</h2>
       <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#5E6070' }}>
-        Isi bila barang yang dibutuhkan belum ada di master. Setelah dikirim, Akuntansi menentukan COA-nya dan menambahkan barang ke master. Barang baru belum masuk total sampai COA ditentukan.
+        Isi bila barang yang dibutuhkan belum ada di master. Setelah dikirim, Akuntansi menentukan
+        COA-nya dan menambahkan barang ke master. Barang baru belum masuk total sampai COA
+        ditentukan.
       </p>
 
       {/* Pesan Kesalahan / Berhasil */}
       {errorMsg && (
         <div
           className="chip bd"
-          style={{ display: 'block', padding: '8px 12px', borderRadius: '6px', marginBottom: '12px' }}
+          style={{
+            display: 'block',
+            padding: '8px 12px',
+            borderRadius: '6px',
+            marginBottom: '12px',
+          }}
         >
           {errorMsg}
         </div>
@@ -199,7 +206,12 @@ export default function NewItemRequestPicCard({
       {successMsg && (
         <div
           className="chip ok"
-          style={{ display: 'block', padding: '8px 12px', borderRadius: '6px', marginBottom: '12px' }}
+          style={{
+            display: 'block',
+            padding: '8px 12px',
+            borderRadius: '6px',
+            marginBottom: '12px',
+          }}
         >
           {successMsg}
         </div>
@@ -282,11 +294,7 @@ export default function NewItemRequestPicCard({
             </label>
           </div>
           <div style={{ marginTop: '12px' }}>
-            <button
-              type="submit"
-              className="btn b2"
-              disabled={createMutation.isPending}
-            >
+            <button type="submit" className="btn b2" disabled={createMutation.isPending}>
               {createMutation.isPending ? 'Menyimpan...' : 'Tambah permintaan'}
             </button>
           </div>
@@ -312,19 +320,28 @@ export default function NewItemRequestPicCard({
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={isReadOnly ? 8 : 9} style={{ textAlign: 'center', padding: '16px', color: '#5E6070' }}>
+                <td
+                  colSpan={isReadOnly ? 8 : 9}
+                  style={{ textAlign: 'center', padding: '16px', color: '#5E6070' }}
+                >
                   Memuat data permintaan barang baru...
                 </td>
               </tr>
             ) : isError ? (
               <tr>
-                <td colSpan={isReadOnly ? 8 : 9} style={{ textAlign: 'center', padding: '16px', color: '#8A1F1B' }}>
+                <td
+                  colSpan={isReadOnly ? 8 : 9}
+                  style={{ textAlign: 'center', padding: '16px', color: '#8A1F1B' }}
+                >
                   Gagal memuat permintaan barang: {error?.message || 'Galat sistem'}
                 </td>
               </tr>
             ) : requests.length === 0 ? (
               <tr>
-                <td colSpan={isReadOnly ? 8 : 9} style={{ textAlign: 'center', padding: '16px', color: '#5E6070' }}>
+                <td
+                  colSpan={isReadOnly ? 8 : 9}
+                  style={{ textAlign: 'center', padding: '16px', color: '#5E6070' }}
+                >
                   Belum ada permintaan barang baru untuk dokumen ini.
                 </td>
               </tr>
@@ -345,7 +362,11 @@ export default function NewItemRequestPicCard({
                     <td>
                       <b>{req.name}</b>
                       {req.spec && <div className="lb">Spek: {req.spec}</div>}
-                      {req.reason && <div className="lb" style={{ fontStyle: 'italic' }}>Ket: {req.reason}</div>}
+                      {req.reason && (
+                        <div className="lb" style={{ fontStyle: 'italic' }}>
+                          Ket: {req.reason}
+                        </div>
+                      )}
                     </td>
                     <td>{req.uom}</td>
                     <td className="r">{req.qty}</td>
@@ -369,7 +390,12 @@ export default function NewItemRequestPicCard({
                             type="button"
                             onClick={() => deleteMutation.mutate(req.id)}
                             className="btn b3"
-                            style={{ minHeight: '30px', height: '30px', padding: '0 8px', fontSize: '11px' }}
+                            style={{
+                              minHeight: '30px',
+                              height: '30px',
+                              padding: '0 8px',
+                              fontSize: '11px',
+                            }}
                             title="Hapus draft"
                             disabled={deleteMutation.isPending}
                           >

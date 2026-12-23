@@ -127,10 +127,9 @@ const updateUser = async (id, { name, email, role, unit_ids }, actorId) => {
   }
 
   if (unit_ids !== undefined && Array.isArray(unit_ids) && unit_ids.length > 0) {
-    const validUnitsRes = await db.query(
-      'SELECT id FROM units WHERE id = ANY($1::int[])',
-      [unit_ids]
-    );
+    const validUnitsRes = await db.query('SELECT id FROM units WHERE id = ANY($1::int[])', [
+      unit_ids,
+    ]);
     if (validUnitsRes.rows.length !== unit_ids.length) {
       const foundIds = validUnitsRes.rows.map((r) => r.id);
       const invalidIds = unit_ids.filter((uid) => !foundIds.includes(uid));
@@ -166,7 +165,15 @@ const updateUser = async (id, { name, email, role, unit_ids }, actorId) => {
       unit_ids: unit_ids !== undefined ? unit_ids : existingUnitIds,
     };
 
-    await auditService.log(actorId, 'users', id, 'update_user', auditOldValue, auditNewValue, client);
+    await auditService.log(
+      actorId,
+      'users',
+      id,
+      'update_user',
+      auditOldValue,
+      auditNewValue,
+      client
+    );
 
     await client.query('COMMIT');
 
@@ -325,4 +332,3 @@ module.exports = {
   updateUserUnits,
   resetPassword,
 };
-

@@ -52,18 +52,37 @@ describe('Fase 3d: Display Cross-Unit Expense & Investment Lines Test Suite', ()
 
     // 0. Cleanup data uji sebelumnya
     await db.query("DELETE FROM journal_lines WHERE sub_journal_id IN ('JRN-3D-01', 'JRN-3D-02')");
-    await db.query("DELETE FROM import_batches WHERE period = $1", [String(testYear)]);
-    await db.query("DELETE FROM expense_lines WHERE doc_id IN (SELECT id FROM budget_docs WHERE period_id IN (SELECT id FROM periods WHERE year = $1))", [testYear]);
-    await db.query("DELETE FROM investment_lines WHERE doc_id IN (SELECT id FROM budget_docs WHERE period_id IN (SELECT id FROM periods WHERE year = $1))", [testYear]);
-    await db.query("DELETE FROM budget_docs WHERE period_id IN (SELECT id FROM periods WHERE year = $1)", [testYear]);
-    await db.query("DELETE FROM user_unit_access WHERE unit_id IN (SELECT id FROM units WHERE code IN ('9811', '9812', '9813'))");
-    await db.query("DELETE FROM audit_logs WHERE actor_id IN (SELECT id FROM users WHERE email IN ('pic_3d@ptcn.id', 'mgr_3d@ptcn.id', 'akt_3d@ptcn.id', 'nounit_3d@ptcn.id'))");
-    await db.query("DELETE FROM user_unit_access WHERE user_id IN (SELECT id FROM users WHERE email IN ('pic_3d@ptcn.id', 'mgr_3d@ptcn.id', 'akt_3d@ptcn.id', 'nounit_3d@ptcn.id'))");
-    await db.query("DELETE FROM users WHERE email IN ('pic_3d@ptcn.id', 'mgr_3d@ptcn.id', 'akt_3d@ptcn.id', 'nounit_3d@ptcn.id')");
+    await db.query('DELETE FROM import_batches WHERE period = $1', [String(testYear)]);
+    await db.query(
+      'DELETE FROM expense_lines WHERE doc_id IN (SELECT id FROM budget_docs WHERE period_id IN (SELECT id FROM periods WHERE year = $1))',
+      [testYear]
+    );
+    await db.query(
+      'DELETE FROM investment_lines WHERE doc_id IN (SELECT id FROM budget_docs WHERE period_id IN (SELECT id FROM periods WHERE year = $1))',
+      [testYear]
+    );
+    await db.query(
+      'DELETE FROM budget_docs WHERE period_id IN (SELECT id FROM periods WHERE year = $1)',
+      [testYear]
+    );
+    await db.query(
+      "DELETE FROM user_unit_access WHERE unit_id IN (SELECT id FROM units WHERE code IN ('9811', '9812', '9813'))"
+    );
+    await db.query(
+      "DELETE FROM audit_logs WHERE actor_id IN (SELECT id FROM users WHERE email IN ('pic_3d@ptcn.id', 'mgr_3d@ptcn.id', 'akt_3d@ptcn.id', 'nounit_3d@ptcn.id'))"
+    );
+    await db.query(
+      "DELETE FROM user_unit_access WHERE user_id IN (SELECT id FROM users WHERE email IN ('pic_3d@ptcn.id', 'mgr_3d@ptcn.id', 'akt_3d@ptcn.id', 'nounit_3d@ptcn.id'))"
+    );
+    await db.query(
+      "DELETE FROM users WHERE email IN ('pic_3d@ptcn.id', 'mgr_3d@ptcn.id', 'akt_3d@ptcn.id', 'nounit_3d@ptcn.id')"
+    );
     await db.query("DELETE FROM units WHERE code IN ('9811', '9812', '9813')");
-    await db.query("DELETE FROM periods WHERE year = $1", [testYear]);
+    await db.query('DELETE FROM periods WHERE year = $1', [testYear]);
     await db.query("DELETE FROM items WHERE code IN ('ITM-3D-01', 'ITM-3D-02')");
-    await db.query("DELETE FROM investment_categories WHERE name IN ('PC & Laptop 3D', 'Alat Operasi 3D')");
+    await db.query(
+      "DELETE FROM investment_categories WHERE name IN ('PC & Laptop 3D', 'Alat Operasi 3D')"
+    );
     await db.query("DELETE FROM coas WHERE code IN ('5.8.3.3D1', '5.2.4.3D2', '5.4.2.3D')");
     await db.query("DELETE FROM coa_groups WHERE name = 'Kelompok Biaya 3D'");
 
@@ -72,7 +91,7 @@ describe('Fase 3d: Display Cross-Unit Expense & Investment Lines Test Suite', ()
     companyCnId = compRes.rows[0]?.id || 1;
 
     // 2. Setup Pengguna Uji
-    const hashRes = await db.query("SELECT password_hash FROM users WHERE id = 1 LIMIT 1");
+    const hashRes = await db.query('SELECT password_hash FROM users WHERE id = 1 LIMIT 1');
     const testHash = hashRes.rows[0]?.password_hash;
 
     const uPic = await db.query(
@@ -131,9 +150,16 @@ describe('Fase 3d: Display Cross-Unit Expense & Investment Lines Test Suite', ()
 
     // Tugaskan unit akses:
     // PIC: unit1 saja
-    await db.query("INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2)", [picUserId, unit1Id]);
+    await db.query('INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2)', [
+      picUserId,
+      unit1Id,
+    ]);
     // Manager: unit1 dan unit2
-    await db.query("INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2), ($1, $3)", [managerUserId, unit1Id, unit2Id]);
+    await db.query('INSERT INTO user_unit_access (user_id, unit_id) VALUES ($1, $2), ($1, $3)', [
+      managerUserId,
+      unit1Id,
+      unit2Id,
+    ]);
     // Akuntansi: global (tidak perlu user_unit_access)
     // noUnit: tidak memiliki unit
 
@@ -202,7 +228,7 @@ describe('Fase 3d: Display Cross-Unit Expense & Investment Lines Test Suite', ()
     );
     categoryMedisId = catMed.rows[0].id;
 
-    const prioRes = await db.query("SELECT id FROM priorities LIMIT 1");
+    const prioRes = await db.query('SELECT id FROM priorities LIMIT 1');
     priorityId = prioRes.rows[0]?.id || 1;
 
     // 7. Setup Dokumen Anggaran & Baris
@@ -325,19 +351,45 @@ describe('Fase 3d: Display Cross-Unit Expense & Investment Lines Test Suite', ()
 
   afterAll(async () => {
     // Cleanup seluruh data uji
-    await db.query("DELETE FROM journal_lines WHERE batch_id = $1", [batchId]);
-    await db.query("DELETE FROM import_batches WHERE id = $1", [batchId]);
-    await db.query("DELETE FROM budget_docs WHERE period_id = $1", [periodId]);
-    await db.query("DELETE FROM user_unit_access WHERE unit_id IN ($1, $2, $3)", [unit1Id, unit2Id, unit3Id]);
-    await db.query("DELETE FROM user_unit_access WHERE user_id IN ($1, $2, $3, $4)", [picUserId, managerUserId, akuntansiUserId, noUnitUserId]);
-    await db.query("DELETE FROM audit_logs WHERE actor_id IN ($1, $2, $3, $4)", [picUserId, managerUserId, akuntansiUserId, noUnitUserId]);
-    await db.query("DELETE FROM users WHERE id IN ($1, $2, $3, $4)", [picUserId, managerUserId, akuntansiUserId, noUnitUserId]);
-    await db.query("DELETE FROM units WHERE id IN ($1, $2, $3)", [unit1Id, unit2Id, unit3Id]);
-    await db.query("DELETE FROM periods WHERE id = $1", [periodId]);
-    await db.query("DELETE FROM items WHERE id IN ($1, $2)", [item1Id, item2Id]);
-    await db.query("DELETE FROM investment_categories WHERE id IN ($1, $2)", [categoryItId, categoryMedisId]);
-    await db.query("DELETE FROM coas WHERE id IN ($1, $2, $3)", [coaBiaya1Id, coaBiaya2Id, coaDeprId]);
-    await db.query("DELETE FROM coa_groups WHERE id = $1", [coaGroup1Id]);
+    await db.query('DELETE FROM journal_lines WHERE batch_id = $1', [batchId]);
+    await db.query('DELETE FROM import_batches WHERE id = $1', [batchId]);
+    await db.query('DELETE FROM budget_docs WHERE period_id = $1', [periodId]);
+    await db.query('DELETE FROM user_unit_access WHERE unit_id IN ($1, $2, $3)', [
+      unit1Id,
+      unit2Id,
+      unit3Id,
+    ]);
+    await db.query('DELETE FROM user_unit_access WHERE user_id IN ($1, $2, $3, $4)', [
+      picUserId,
+      managerUserId,
+      akuntansiUserId,
+      noUnitUserId,
+    ]);
+    await db.query('DELETE FROM audit_logs WHERE actor_id IN ($1, $2, $3, $4)', [
+      picUserId,
+      managerUserId,
+      akuntansiUserId,
+      noUnitUserId,
+    ]);
+    await db.query('DELETE FROM users WHERE id IN ($1, $2, $3, $4)', [
+      picUserId,
+      managerUserId,
+      akuntansiUserId,
+      noUnitUserId,
+    ]);
+    await db.query('DELETE FROM units WHERE id IN ($1, $2, $3)', [unit1Id, unit2Id, unit3Id]);
+    await db.query('DELETE FROM periods WHERE id = $1', [periodId]);
+    await db.query('DELETE FROM items WHERE id IN ($1, $2)', [item1Id, item2Id]);
+    await db.query('DELETE FROM investment_categories WHERE id IN ($1, $2)', [
+      categoryItId,
+      categoryMedisId,
+    ]);
+    await db.query('DELETE FROM coas WHERE id IN ($1, $2, $3)', [
+      coaBiaya1Id,
+      coaBiaya2Id,
+      coaDeprId,
+    ]);
+    await db.query('DELETE FROM coa_groups WHERE id = $1', [coaGroup1Id]);
   });
 
   describe('1. GET /api/expense-lines (Display Anggaran Biaya Lintas Dokumen)', () => {
@@ -417,7 +469,9 @@ describe('Fase 3d: Display Cross-Unit Expense & Investment Lines Test Suite', ()
     });
 
     it('Mendukung filter unit_id banyak (comma-separated)', async () => {
-      const res = await akuntansiAgent.get(`/api/expense-lines?period_id=${periodId}&unit_id=${unit1Id},${unit3Id}`);
+      const res = await akuntansiAgent.get(
+        `/api/expense-lines?period_id=${periodId}&unit_id=${unit1Id},${unit3Id}`
+      );
       expect(res.status).toBe(200);
       expect(res.body.data.length).toBe(2);
       const unitIds = res.body.data.map((d) => d.unit.id);
@@ -429,19 +483,25 @@ describe('Fase 3d: Display Cross-Unit Expense & Investment Lines Test Suite', ()
 
     it('Mendukung filter doc_status, coa_group_id, coa_id, dan search', async () => {
       // Filter status DIAJUKAN
-      const resStatus = await akuntansiAgent.get(`/api/expense-lines?period_id=${periodId}&doc_status=DIAJUKAN`);
+      const resStatus = await akuntansiAgent.get(
+        `/api/expense-lines?period_id=${periodId}&doc_status=DIAJUKAN`
+      );
       expect(resStatus.status).toBe(200);
       expect(resStatus.body.data.length).toBe(1);
       expect(resStatus.body.data[0].doc_status).toBe('DIAJUKAN');
       expect(resStatus.body.data[0].unit.id).toBe(unit2Id);
 
       // Filter coa_group_id
-      const resGroup = await akuntansiAgent.get(`/api/expense-lines?period_id=${periodId}&coa_group_id=${coaGroup1Id}`);
+      const resGroup = await akuntansiAgent.get(
+        `/api/expense-lines?period_id=${periodId}&coa_group_id=${coaGroup1Id}`
+      );
       expect(resGroup.status).toBe(200);
       expect(resGroup.body.data.length).toBe(2); // unit1 and unit3 use coaBiaya1Id in coaGroup1Id
 
       // Filter search nama barang
-      const resSearch = await akuntansiAgent.get(`/api/expense-lines?period_id=${periodId}&search=Sarung%20Tangan`);
+      const resSearch = await akuntansiAgent.get(
+        `/api/expense-lines?period_id=${periodId}&search=Sarung%20Tangan`
+      );
       expect(resSearch.status).toBe(200);
       expect(resSearch.body.data.length).toBe(1);
       expect(resSearch.body.data[0].item.name).toContain('Sarung Tangan');
@@ -450,7 +510,9 @@ describe('Fase 3d: Display Cross-Unit Expense & Investment Lines Test Suite', ()
     it('Mendukung filter month_from dan month_to untuk menghitung realisasi berjalan', async () => {
       // JRN-3D-01 ada di bulan 03 (Maret), JRN-3D-02 ada di bulan 05 (Mei)
       // Filter Jan - April (01 s.d. 04): hanya JRN-3D-01 yang masuk
-      const res = await akuntansiAgent.get(`/api/expense-lines?period_id=${periodId}&month_from=01&month_to=04`);
+      const res = await akuntansiAgent.get(
+        `/api/expense-lines?period_id=${periodId}&month_from=01&month_to=04`
+      );
       expect(res.status).toBe(200);
       expect(Number(res.body.totals.total_realization)).toBe(1000000);
       const rowItem2 = res.body.data.find((d) => d.item.id === item2Id);
@@ -458,7 +520,9 @@ describe('Fase 3d: Display Cross-Unit Expense & Investment Lines Test Suite', ()
     });
 
     it('Paginasi membatasi data halaman, tetapi totals tetap mencerminkan keseluruhan hasil filter', async () => {
-      const res = await akuntansiAgent.get(`/api/expense-lines?period_id=${periodId}&page=1&per_page=1`);
+      const res = await akuntansiAgent.get(
+        `/api/expense-lines?period_id=${periodId}&page=1&per_page=1`
+      );
       expect(res.status).toBe(200);
       expect(res.body.data.length).toBe(1); // paginasi 1 baris
       expect(res.body.meta.total).toBe(3); // total filter 3 baris
@@ -493,21 +557,27 @@ describe('Fase 3d: Display Cross-Unit Expense & Investment Lines Test Suite', ()
     });
 
     it('Kompatibilitas Layar Laptop & PC (is_laptop_pc=true atau category_id)', async () => {
-      const resLaptop = await akuntansiAgent.get(`/api/investment-lines?period_id=${periodId}&is_laptop_pc=true`);
+      const resLaptop = await akuntansiAgent.get(
+        `/api/investment-lines?period_id=${periodId}&is_laptop_pc=true`
+      );
       expect(resLaptop.status).toBe(200);
       expect(resLaptop.body.data.length).toBe(2); // Asus & PC Kasir
       resLaptop.body.data.forEach((row) => {
         expect(row.category.name).toContain('PC & Laptop 3D');
       });
 
-      const resCategory = await akuntansiAgent.get(`/api/investment-lines?period_id=${periodId}&category_id=${categoryMedisId}`);
+      const resCategory = await akuntansiAgent.get(
+        `/api/investment-lines?period_id=${periodId}&category_id=${categoryMedisId}`
+      );
       expect(resCategory.status).toBe(200);
       expect(resCategory.body.data.length).toBe(1);
       expect(resCategory.body.data[0].name).toBe('Mesin USG 3D');
     });
 
     it('Mendukung filter unit_id banyak, doc_status, priority_id, search, dan paginasi', async () => {
-      const res = await akuntansiAgent.get(`/api/investment-lines?period_id=${periodId}&unit_id=${unit1Id},${unit2Id}&doc_status=DIAJUKAN`);
+      const res = await akuntansiAgent.get(
+        `/api/investment-lines?period_id=${periodId}&unit_id=${unit1Id},${unit2Id}&doc_status=DIAJUKAN`
+      );
       expect(res.status).toBe(200);
       expect(res.body.data.length).toBe(1);
       expect(res.body.data[0].unit.id).toBe(unit2Id);

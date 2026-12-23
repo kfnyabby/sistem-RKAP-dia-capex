@@ -61,12 +61,12 @@ export default function DashboardPage() {
     queryKey: ['periods'],
     queryFn: async () => {
       const data = await budgetApi.getPeriods();
-      return Array.isArray(data) ? data : (data?.data || []);
+      return Array.isArray(data) ? data : data?.data || [];
     },
   });
   const periods = useMemo(() => {
     const raw = periodsQuery.data;
-    return Array.isArray(raw) ? raw : (raw?.data || []);
+    return Array.isArray(raw) ? raw : raw?.data || [];
   }, [periodsQuery.data]);
 
   // Cari ID Perusahaan dan Periode yang sesuai secara dinamis (Aturan B9)
@@ -94,11 +94,12 @@ export default function DashboardPage() {
     return (
       periods.find(
         (p) =>
-          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase() &&
-          String(p.year) === String(periodYear)
+          String(p.company_code || '').toUpperCase() ===
+            String(effectiveCompanyCode).toUpperCase() && String(p.year) === String(periodYear)
       ) ||
       periods.find(
-        (p) => String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
+        (p) =>
+          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase()
       ) ||
       periods.find((p) => String(p.year) === String(periodYear)) ||
       periods[0]
@@ -145,7 +146,7 @@ export default function DashboardPage() {
         period_id: periodId,
         group_by: 'coa',
       });
-      return Array.isArray(data) ? data : (data?.data || []);
+      return Array.isArray(data) ? data : data?.data || [];
     },
     enabled: Boolean(companyId && periodId),
     refetchOnMount: 'always',
@@ -155,25 +156,31 @@ export default function DashboardPage() {
   const progress = progressQuery.data;
   const bvrRows = useMemo(() => {
     const raw = bvrQuery.data;
-    return Array.isArray(raw) ? raw : (raw?.data || []);
+    return Array.isArray(raw) ? raw : raw?.data || [];
   }, [bvrQuery.data]);
 
   // Tahun pembanding realisasi (tahun RKAP - 1)
   const activeRkapYear = Number(summary?.period_year || targetPeriod?.year || periodYear || 2027);
-  const comparisonYear = summary?.comparison_year || (activeRkapYear - 1);
+  const comparisonYear = summary?.comparison_year || activeRkapYear - 1;
 
   // Data Metrik Ringkasan
   const expenseRkap = summary?.rkap_biaya;
   const expenseReal = summary?.realisasi_biaya;
-  const expensePercent = summary?.usage_biaya_percent !== null && summary?.usage_biaya_percent !== undefined
-    ? Math.round(summary.usage_biaya_percent)
-    : expenseRkap && expenseReal ? Math.round((expenseReal / expenseRkap) * 100) : null;
+  const expensePercent =
+    summary?.usage_biaya_percent !== null && summary?.usage_biaya_percent !== undefined
+      ? Math.round(summary.usage_biaya_percent)
+      : expenseRkap && expenseReal
+        ? Math.round((expenseReal / expenseRkap) * 100)
+        : null;
 
   const investmentRkap = summary?.rkap_investasi;
   const investmentReal = summary?.realisasi_investasi;
-  const investmentPercent = summary?.usage_investasi_percent !== null && summary?.usage_investasi_percent !== undefined
-    ? Math.round(summary.usage_investasi_percent)
-    : investmentRkap && investmentReal ? Math.round((investmentReal / investmentRkap) * 100) : null;
+  const investmentPercent =
+    summary?.usage_investasi_percent !== null && summary?.usage_investasi_percent !== undefined
+      ? Math.round(summary.usage_investasi_percent)
+      : investmentRkap && investmentReal
+        ? Math.round((investmentReal / investmentRkap) * 100)
+        : null;
 
   // Progres Bar Dokumen
   const draftCount = progress?.draft || 0;
@@ -188,11 +195,12 @@ export default function DashboardPage() {
   const criticalTh = summary?.threshold?.critical || 100;
 
   // Judul dinamis sesuai role
-  const pageTitle = role === 'akuntansi'
-    ? 'Dashboard Akuntansi'
-    : role === 'manager'
-      ? 'Dashboard Manager'
-      : 'Dashboard PIC Unit';
+  const pageTitle =
+    role === 'akuntansi'
+      ? 'Dashboard Akuntansi'
+      : role === 'manager'
+        ? 'Dashboard Manager'
+        : 'Dashboard PIC Unit';
 
   return (
     <>
@@ -209,11 +217,7 @@ export default function DashboardPage() {
       />
 
       {/* Pesan Peringatan bila ada pengalihan state akses */}
-      {alertState && (
-        <Banner variant={alertState.variant || 'bd'}>
-          {alertState.message}
-        </Banner>
-      )}
+      {alertState && <Banner variant={alertState.variant || 'bd'}>{alertState.message}</Banner>}
 
       {/* Tiga Kartu Akses Cepat (.qa -> .qc) Sesuai Role */}
       <div className="qa">
@@ -239,13 +243,31 @@ export default function DashboardPage() {
             <h3 style={{ color: '#D9533D' }}>ENTRY</h3>
             <Link to="/entry/biaya">
               <span>Anggaran Biaya</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5E6070" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#5E6070"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
                 <path d="M9 6l6 6-6 6" />
               </svg>
             </Link>
             <Link to="/entry/investasi">
               <span>Anggaran Investasi</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5E6070" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#5E6070"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
                 <path d="M9 6l6 6-6 6" />
               </svg>
             </Link>
@@ -276,13 +298,31 @@ export default function DashboardPage() {
               <>
                 <Link to="/laporan/rekap">
                   <span>Laporan Anggaran</span>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5E6070" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#5E6070"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
                     <path d="M9 6l6 6-6 6" />
                   </svg>
                 </Link>
                 <Link to="/proses/realisasi">
                   <span>Input Realisasi</span>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5E6070" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#5E6070"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
                     <path d="M9 6l6 6-6 6" />
                   </svg>
                 </Link>
@@ -291,13 +331,31 @@ export default function DashboardPage() {
               <>
                 <Link to="/proses/validasi">
                   <span>Antrian Validasi</span>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5E6070" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#5E6070"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
                     <path d="M9 6l6 6-6 6" />
                   </svg>
                 </Link>
                 <Link to="/laporan/rekap">
                   <span>Laporan Anggaran</span>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5E6070" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#5E6070"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
                     <path d="M9 6l6 6-6 6" />
                   </svg>
                 </Link>
@@ -305,7 +363,16 @@ export default function DashboardPage() {
             ) : (
               <Link to="/proses/validasi">
                 <span>Status Validasi</span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5E6070" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#5E6070"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
                   <path d="M9 6l6 6-6 6" />
                 </svg>
               </Link>
@@ -335,21 +402,48 @@ export default function DashboardPage() {
             <h3 style={{ color: '#2F7F5B' }}>DISPLAY</h3>
             <Link to="/display">
               <span>Display Permintaan</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5E6070" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#5E6070"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
                 <path d="M9 6l6 6-6 6" />
               </svg>
             </Link>
             {role !== 'pic' ? (
               <Link to="/entry/laptop-pc">
                 <span>Pengadaan Laptop &amp; PC</span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5E6070" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#5E6070"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
                   <path d="M9 6l6 6-6 6" />
                 </svg>
               </Link>
             ) : (
               <Link to="/entry/biaya">
                 <span>Anggaran Biaya Unit</span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5E6070" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#5E6070"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
                   <path d="M9 6l6 6-6 6" />
                 </svg>
               </Link>
@@ -364,13 +458,11 @@ export default function DashboardPage() {
         <div className="card">
           <div className="lb">RKAP Biaya</div>
           <div className="vl">
-            {summaryQuery.isLoading ? (
-              'Memuat...'
-            ) : expenseRkap !== null && expenseRkap !== undefined ? (
-              formatRupiahShort(expenseRkap)
-            ) : (
-              'Belum ada data'
-            )}
+            {summaryQuery.isLoading
+              ? 'Memuat...'
+              : expenseRkap !== null && expenseRkap !== undefined
+                ? formatRupiahShort(expenseRkap)
+                : 'Belum ada data'}
           </div>
         </div>
 
@@ -378,34 +470,37 @@ export default function DashboardPage() {
         <div className="card">
           <div className="lb">RKAP Investasi</div>
           <div className="vl">
-            {summaryQuery.isLoading ? (
-              'Memuat...'
-            ) : investmentRkap !== null && investmentRkap !== undefined ? (
-              formatRupiahShort(investmentRkap)
-            ) : (
-              'Belum ada data'
-            )}
+            {summaryQuery.isLoading
+              ? 'Memuat...'
+              : investmentRkap !== null && investmentRkap !== undefined
+                ? formatRupiahShort(investmentRkap)
+                : 'Belum ada data'}
           </div>
         </div>
 
         {/* Kartu 3: Pemakaian Anggaran Biaya */}
         <div className="card">
-          <div className="lb">Realisasi {comparisonYear} vs RKAP {activeRkapYear} (Biaya)</div>
+          <div className="lb">
+            Realisasi {comparisonYear} vs RKAP {activeRkapYear} (Biaya)
+          </div>
           <div className="vl">
-            {summaryQuery.isLoading ? (
-              'Memuat...'
-            ) : expensePercent !== null ? (
-              `${expensePercent}%`
-            ) : (
-              'Belum ada data'
-            )}
+            {summaryQuery.isLoading
+              ? 'Memuat...'
+              : expensePercent !== null
+                ? `${expensePercent}%`
+                : 'Belum ada data'}
           </div>
           <div className="lb" style={{ marginTop: '2px' }}>
-            {expenseReal !== null && expenseReal !== undefined && expenseRkap !== null && expenseRkap !== undefined
+            {expenseReal !== null &&
+            expenseReal !== undefined &&
+            expenseRkap !== null &&
+            expenseRkap !== undefined
               ? `${formatRupiahShort(expenseReal)} dari ${formatRupiahShort(expenseRkap)}`
               : `Belum ada data realisasi ${comparisonYear}`}
           </div>
-          <div style={{ height: '6px', borderRadius: '3px', background: '#ECE8F5', marginTop: '10px' }}>
+          <div
+            style={{ height: '6px', borderRadius: '3px', background: '#ECE8F5', marginTop: '10px' }}
+          >
             <i
               style={{
                 display: 'block',
@@ -420,22 +515,27 @@ export default function DashboardPage() {
 
         {/* Kartu 4: Pemakaian Anggaran Investasi */}
         <div className="card">
-          <div className="lb">Realisasi {comparisonYear} vs RKAP {activeRkapYear} (Investasi)</div>
+          <div className="lb">
+            Realisasi {comparisonYear} vs RKAP {activeRkapYear} (Investasi)
+          </div>
           <div className="vl">
-            {summaryQuery.isLoading ? (
-              'Memuat...'
-            ) : investmentPercent !== null ? (
-              `${investmentPercent}%`
-            ) : (
-              'Belum ada data'
-            )}
+            {summaryQuery.isLoading
+              ? 'Memuat...'
+              : investmentPercent !== null
+                ? `${investmentPercent}%`
+                : 'Belum ada data'}
           </div>
           <div className="lb" style={{ marginTop: '2px' }}>
-            {investmentReal !== null && investmentReal !== undefined && investmentRkap !== null && investmentRkap !== undefined
+            {investmentReal !== null &&
+            investmentReal !== undefined &&
+            investmentRkap !== null &&
+            investmentRkap !== undefined
               ? `${formatRupiahShort(investmentReal)} dari ${formatRupiahShort(investmentRkap)}`
               : `Belum ada data realisasi ${comparisonYear}`}
           </div>
-          <div style={{ height: '6px', borderRadius: '3px', background: '#ECE8F5', marginTop: '10px' }}>
+          <div
+            style={{ height: '6px', borderRadius: '3px', background: '#ECE8F5', marginTop: '10px' }}
+          >
             <i
               style={{
                 display: 'block',
@@ -552,7 +652,8 @@ export default function DashboardPage() {
         )}
 
         <p style={{ margin: '10px 0 0', fontSize: '13px', color: '#5E6070' }}>
-          Draft: sedang diisi unit · Diajukan: menunggu Manager · Disetujui: lolos Manager, menunggu finalisasi · Final: dikunci Akuntansi
+          Draft: sedang diisi unit · Diajukan: menunggu Manager · Disetujui: lolos Manager, menunggu
+          finalisasi · Final: dikunci Akuntansi
         </p>
 
         {lateUnitsCount > 0 && (
@@ -564,7 +665,9 @@ export default function DashboardPage() {
 
       {/* Tabel RKAP vs Realisasi per COA (.card .sc) */}
       <div className="card sc">
-        <h2>RKAP {activeRkapYear} vs Realisasi {comparisonYear} per COA</h2>
+        <h2>
+          RKAP {activeRkapYear} vs Realisasi {comparisonYear} per COA
+        </h2>
         <table>
           <thead>
             <tr>
@@ -585,7 +688,8 @@ export default function DashboardPage() {
             ) : bvrQuery.isError ? (
               <tr>
                 <td colSpan={5} style={{ textAlign: 'center', padding: '24px', color: '#8A1F1B' }}>
-                  Gagal memuat data: {bvrQuery.error?.response?.data?.message || bvrQuery.error?.message}
+                  Gagal memuat data:{' '}
+                  {bvrQuery.error?.response?.data?.message || bvrQuery.error?.message}
                 </td>
               </tr>
             ) : bvrRows.length === 0 ? (
@@ -596,9 +700,12 @@ export default function DashboardPage() {
               </tr>
             ) : (
               bvrRows.map((row, idx) => {
-                const percent = row.usage_percent !== null && row.usage_percent !== undefined
-                  ? Math.round(row.usage_percent)
-                  : row.rkap && row.realisasi ? Math.round((row.realisasi / row.rkap) * 100) : null;
+                const percent =
+                  row.usage_percent !== null && row.usage_percent !== undefined
+                    ? Math.round(row.usage_percent)
+                    : row.rkap && row.realisasi
+                      ? Math.round((row.realisasi / row.rkap) * 100)
+                      : null;
 
                 let variant = 'ok';
                 let label = 'Aman';
@@ -621,7 +728,9 @@ export default function DashboardPage() {
                     <td className="r">{formatNominal(row.realisasi ?? row.realization_amount)}</td>
                     <td>
                       {percent !== null ? (
-                        <Chip variant={variant}>{percent}% · {label}</Chip>
+                        <Chip variant={variant}>
+                          {percent}% · {label}
+                        </Chip>
                       ) : (
                         <Chip variant="nt">—</Chip>
                       )}

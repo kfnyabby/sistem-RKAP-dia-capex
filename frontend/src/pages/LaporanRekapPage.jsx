@@ -28,13 +28,13 @@ export default function LaporanRekapPage() {
     queryKey: ['periods'],
     queryFn: async () => {
       const data = await budgetApi.getPeriods();
-      return Array.isArray(data) ? data : (data?.data || []);
+      return Array.isArray(data) ? data : data?.data || [];
     },
   });
 
   const periods = useMemo(() => {
     const raw = periodsQuery.data;
-    return Array.isArray(raw) ? raw : (raw?.data || []);
+    return Array.isArray(raw) ? raw : raw?.data || [];
   }, [periodsQuery.data]);
 
   const activeYear = selectedYear || (periods.length > 0 ? String(periods[0].year) : '2027');
@@ -127,10 +127,7 @@ export default function LaporanRekapPage() {
       link.remove();
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      const msg = await reportApi.extractBlobErrorMessage(
-        err,
-        'Gagal mengekspor laporan ke Excel'
-      );
+      const msg = await reportApi.extractBlobErrorMessage(err, 'Gagal mengekspor laporan ke Excel');
       alert(msg);
     } finally {
       setIsExporting(false);
@@ -248,11 +245,7 @@ export default function LaporanRekapPage() {
 
           <label htmlFor="fd" style={{ minWidth: 190 }}>
             Dasar angka
-            <SearchableSelect
-              id="fd"
-              value={basis}
-              onChange={(e) => setBasis(e.target.value)}
-            >
+            <SearchableSelect id="fd" value={basis} onChange={(e) => setBasis(e.target.value)}>
               <option value="net">Setelah pemangkasan (net)</option>
               <option value="submitted">Sebelum pemangkasan (diajukan)</option>
             </SearchableSelect>
@@ -284,7 +277,8 @@ export default function LaporanRekapPage() {
           </div>
         ) : consolidatedQuery.isError ? (
           <div style={{ padding: 48, textAlign: 'center', color: '#8A1F1B', fontSize: 13 }}>
-            Gagal memuat laporan: {consolidatedQuery.error?.response?.data?.message || consolidatedQuery.error?.message}
+            Gagal memuat laporan:{' '}
+            {consolidatedQuery.error?.response?.data?.message || consolidatedQuery.error?.message}
           </div>
         ) : companies.length === 0 ? (
           <div style={{ padding: 48, textAlign: 'center', color: '#5E6070', fontSize: 13 }}>
@@ -296,8 +290,12 @@ export default function LaporanRekapPage() {
               <tr>
                 <th>Uraian</th>
                 <th style={{ width: 120 }}>Kode</th>
-                <th className="r" style={{ width: 160 }}>RKAP {activeYear}</th>
-                <th className="r" style={{ width: 160 }}>Realisasi {Number(activeYear) - 1}</th>
+                <th className="r" style={{ width: 160 }}>
+                  RKAP {activeYear}
+                </th>
+                <th className="r" style={{ width: 160 }}>
+                  Realisasi {Number(activeYear) - 1}
+                </th>
                 <th style={{ width: 110, textAlign: 'center' }}>Pemakaian</th>
               </tr>
             </thead>
@@ -312,13 +310,19 @@ export default function LaporanRekapPage() {
                 <td className="r">
                   <div>Rp {formatRupiah(grandTotal.rkap)}</div>
                   {(grandTotal.cut_total || 0) > 0 && (
-                    <div style={{ fontSize: 11, color: '#F8D9D6', fontWeight: 600 }}>Potongan: −Rp {formatRupiah(grandTotal.cut_total)}</div>
+                    <div style={{ fontSize: 11, color: '#F8D9D6', fontWeight: 600 }}>
+                      Potongan: −Rp {formatRupiah(grandTotal.cut_total)}
+                    </div>
                   )}
                   {(grandTotal.depreciation_total || 0) > 0 && (
-                    <div style={{ fontSize: 11, color: '#E0E7FF', fontWeight: 500 }}>Susut Inv: Rp {formatRupiah(grandTotal.depreciation_total)}</div>
+                    <div style={{ fontSize: 11, color: '#E0E7FF', fontWeight: 500 }}>
+                      Susut Inv: Rp {formatRupiah(grandTotal.depreciation_total)}
+                    </div>
                   )}
                 </td>
-                <td className="r">{grandTotal.realisasi !== null ? `Rp ${formatRupiah(grandTotal.realisasi)}` : '—'}</td>
+                <td className="r">
+                  {grandTotal.realisasi !== null ? `Rp ${formatRupiah(grandTotal.realisasi)}` : '—'}
+                </td>
                 <td style={{ textAlign: 'center' }}>
                   {grandTotal.rkap && grandTotal.realisasi !== null ? (
                     <Chip
@@ -348,7 +352,9 @@ function CompanyRows({ comp }) {
     <>
       {/* Header Perusahaan */}
       <tr className="c">
-        <td colSpan={5}>{comp.company_name} ({comp.company_code})</td>
+        <td colSpan={5}>
+          {comp.company_name} ({comp.company_code})
+        </td>
       </tr>
 
       {/* Daftar Unit di Perusahaan Ini */}
@@ -362,13 +368,19 @@ function CompanyRows({ comp }) {
         <td className="r">
           <div>Rp {formatRupiah(comp.subtotal?.rkap)}</div>
           {(comp.subtotal?.cut_total || 0) > 0 && (
-            <div style={{ fontSize: 11, color: '#8A1F1B' }}>Potongan: −Rp {formatRupiah(comp.subtotal.cut_total)}</div>
+            <div style={{ fontSize: 11, color: '#8A1F1B' }}>
+              Potongan: −Rp {formatRupiah(comp.subtotal.cut_total)}
+            </div>
           )}
           {(comp.subtotal?.depreciation_total || 0) > 0 && (
-            <div style={{ fontSize: 11, color: '#3A3F63' }}>Susut Inv: Rp {formatRupiah(comp.subtotal.depreciation_total)}</div>
+            <div style={{ fontSize: 11, color: '#3A3F63' }}>
+              Susut Inv: Rp {formatRupiah(comp.subtotal.depreciation_total)}
+            </div>
           )}
         </td>
-        <td className="r">{comp.subtotal?.realisasi !== null ? `Rp ${formatRupiah(comp.subtotal?.realisasi)}` : '—'}</td>
+        <td className="r">
+          {comp.subtotal?.realisasi !== null ? `Rp ${formatRupiah(comp.subtotal?.realisasi)}` : '—'}
+        </td>
         <td style={{ textAlign: 'center' }}>
           {comp.subtotal?.rkap && comp.subtotal?.realisasi !== null ? (
             <Chip
@@ -411,13 +423,7 @@ function UnitRows({ unit }) {
           <td style={{ textAlign: 'center' }}>
             {line.usage_percent !== null ? (
               <Chip
-                variant={
-                  line.usage_percent > 100
-                    ? 'bd'
-                    : line.usage_percent > 80
-                      ? 'wn'
-                      : 'ok'
-                }
+                variant={line.usage_percent > 100 ? 'bd' : line.usage_percent > 80 ? 'wn' : 'ok'}
               >
                 {line.usage_percent}%
               </Chip>
@@ -430,17 +436,25 @@ function UnitRows({ unit }) {
 
       {/* Subtotal Unit */}
       <tr className="s">
-        <td colSpan={2} style={{ paddingLeft: 24 }}>Subtotal unit</td>
+        <td colSpan={2} style={{ paddingLeft: 24 }}>
+          Subtotal unit
+        </td>
         <td className="r">
           <div>{unit.subtotal?.rkap !== null ? formatRupiah(unit.subtotal?.rkap) : '—'}</div>
           {(unit.subtotal?.cut_total || 0) > 0 && (
-            <div style={{ fontSize: 11, color: '#8A1F1B' }}>Potongan: −Rp {formatRupiah(unit.subtotal.cut_total)}</div>
+            <div style={{ fontSize: 11, color: '#8A1F1B' }}>
+              Potongan: −Rp {formatRupiah(unit.subtotal.cut_total)}
+            </div>
           )}
           {(unit.subtotal?.depreciation_total || 0) > 0 && (
-            <div style={{ fontSize: 11, color: '#3A3F63' }}>Susut Inv: Rp {formatRupiah(unit.subtotal.depreciation_total)}</div>
+            <div style={{ fontSize: 11, color: '#3A3F63' }}>
+              Susut Inv: Rp {formatRupiah(unit.subtotal.depreciation_total)}
+            </div>
           )}
         </td>
-        <td className="r">{unit.subtotal?.realisasi !== null ? formatRupiah(unit.subtotal?.realisasi) : '—'}</td>
+        <td className="r">
+          {unit.subtotal?.realisasi !== null ? formatRupiah(unit.subtotal?.realisasi) : '—'}
+        </td>
         <td style={{ textAlign: 'center' }}>
           {unit.subtotal?.rkap && unit.subtotal?.realisasi !== null ? (
             <Chip

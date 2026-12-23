@@ -34,7 +34,8 @@ const log = async (...args) => {
 
   if (args.length >= 1 && typeof args[0] === 'object' && args[0] !== null && args[0].entity) {
     const opts = args[0];
-    actorId = opts.actorId !== undefined ? opts.actorId : opts.userId !== undefined ? opts.userId : null;
+    actorId =
+      opts.actorId !== undefined ? opts.actorId : opts.userId !== undefined ? opts.userId : null;
     entity = opts.entity;
     entityId = opts.entityId || null;
     action = opts.action;
@@ -71,4 +72,3 @@ module.exports = {
   log,
   sanitize,
 };
-

@@ -37,7 +37,7 @@ export default function LaporanPerCoaPage() {
     queryKey: ['periods'],
     queryFn: async () => {
       const data = await budgetApi.getPeriods();
-      return Array.isArray(data) ? data : (data?.data || []);
+      return Array.isArray(data) ? data : data?.data || [];
     },
   });
 
@@ -62,13 +62,13 @@ export default function LaporanPerCoaPage() {
     queryKey: ['coa-groups'],
     queryFn: async () => {
       const res = await masterApi.getCoaGroups();
-      return Array.isArray(res) ? res : (res?.data || []);
+      return Array.isArray(res) ? res : res?.data || [];
     },
   });
 
   const coaGroups = useMemo(() => {
     const raw = coaGroupsQuery.data;
-    return Array.isArray(raw) ? raw : (raw?.data || []);
+    return Array.isArray(raw) ? raw : raw?.data || [];
   }, [coaGroupsQuery.data]);
 
   // 3. Load Units sesuai perusahaan
@@ -99,7 +99,14 @@ export default function LaporanPerCoaPage() {
 
   // 4. Load Data Laporan Biaya per COA
   const coaReportQuery = useQuery({
-    queryKey: ['report-expense-by-coa', activeYear, companyFilter, groupFilter, unitFilter, debouncedSearch],
+    queryKey: [
+      'report-expense-by-coa',
+      activeYear,
+      companyFilter,
+      groupFilter,
+      unitFilter,
+      debouncedSearch,
+    ],
     queryFn: async () => {
       if (!activeYear) return [];
       const params = { period_year: activeYear };
@@ -192,9 +199,7 @@ export default function LaporanPerCoaPage() {
         amount: totalEffective,
         realisasi: hasAnyReal ? totalReal : null,
         usage_percent:
-          hasAnyReal && totalEffective > 0
-            ? Math.round((totalReal / totalEffective) * 100)
-            : null,
+          hasAnyReal && totalEffective > 0 ? Math.round((totalReal / totalEffective) * 100) : null,
       },
     };
   }, [rows]);
@@ -412,10 +417,7 @@ export default function LaporanPerCoaPage() {
         </div>
         <div className="card">
           <div className="lb">Total Pemangkasan</div>
-          <div
-            className="vl"
-            style={{ color: grandTotals.cut_amount > 0 ? '#8A1F1B' : '#5E6070' }}
-          >
+          <div className="vl" style={{ color: grandTotals.cut_amount > 0 ? '#8A1F1B' : '#5E6070' }}>
             {coaReportQuery.isLoading
               ? '…'
               : grandTotals.cut_amount > 0
@@ -463,11 +465,21 @@ export default function LaporanPerCoaPage() {
                 <th style={{ width: 48 }}>No.</th>
                 <th style={{ width: 110 }}>Kode COA</th>
                 <th>Nama Akun COA</th>
-                <th className="r" style={{ width: 72 }}>Jumlah</th>
-                <th className="r" style={{ width: 145 }}>Diajukan (Rp)</th>
-                <th className="r" style={{ width: 140 }}>Pemangkasan (Rp)</th>
-                <th className="r" style={{ width: 145 }}>Disetujui (Rp)</th>
-                <th className="r" style={{ width: 145 }}>Realisasi {Number(activeYear) - 1} (Rp)</th>
+                <th className="r" style={{ width: 72 }}>
+                  Jumlah
+                </th>
+                <th className="r" style={{ width: 145 }}>
+                  Diajukan (Rp)
+                </th>
+                <th className="r" style={{ width: 140 }}>
+                  Pemangkasan (Rp)
+                </th>
+                <th className="r" style={{ width: 145 }}>
+                  Disetujui (Rp)
+                </th>
+                <th className="r" style={{ width: 145 }}>
+                  Realisasi {Number(activeYear) - 1} (Rp)
+                </th>
                 <th style={{ width: 105, textAlign: 'center' }}>Pemakaian</th>
                 <th style={{ width: 88, textAlign: 'center' }}>Detail</th>
               </tr>
@@ -482,12 +494,17 @@ export default function LaporanPerCoaPage() {
                 <td colSpan={3}>TOTAL KESELURUHAN BIAYA</td>
                 <td className="r">{formatRupiah(grandTotals.line_count)}</td>
                 <td className="r">Rp {formatRupiah(grandTotals.submitted_amount)}</td>
-                <td className="r" style={{ color: grandTotals.cut_amount > 0 ? '#F8D9D6' : '#fff' }}>
+                <td
+                  className="r"
+                  style={{ color: grandTotals.cut_amount > 0 ? '#F8D9D6' : '#fff' }}
+                >
                   {grandTotals.cut_amount > 0 ? `−Rp ${formatRupiah(grandTotals.cut_amount)}` : '0'}
                 </td>
                 <td className="r">Rp {formatRupiah(grandTotals.amount)}</td>
                 <td className="r">
-                  {grandTotals.realisasi !== null ? `Rp ${formatRupiah(grandTotals.realisasi)}` : '—'}
+                  {grandTotals.realisasi !== null
+                    ? `Rp ${formatRupiah(grandTotals.realisasi)}`
+                    : '—'}
                 </td>
                 <td style={{ textAlign: 'center' }}>
                   {grandTotals.usage_percent !== null ? (
@@ -514,7 +531,10 @@ export default function LaporanPerCoaPage() {
       </div>
 
       <p style={{ margin: '12px 0 0', fontSize: 13, color: '#5E6070' }}>
-        Menampilkan rekapitulasi Anggaran Biaya dikelompokkan berdasarkan Kelompok COA (Jenis COA). Kolom Disetujui menggunakan nilai efektif pasca pemangkasan; Realisasi Buku Besar dihitung dari jurnal terkonfirmasi (DEBET − KREDIT). Klik nama COA atau tombol Detail untuk melihat rincian per unit.
+        Menampilkan rekapitulasi Anggaran Biaya dikelompokkan berdasarkan Kelompok COA (Jenis COA).
+        Kolom Disetujui menggunakan nilai efektif pasca pemangkasan; Realisasi Buku Besar dihitung
+        dari jurnal terkonfirmasi (DEBET − KREDIT). Klik nama COA atau tombol Detail untuk melihat
+        rincian per unit.
       </p>
 
       <CoaDetailModal
@@ -566,20 +586,10 @@ function CoaGroupSection({ sec, onOpenDetail }) {
           <td className="r" style={{ fontWeight: 600 }}>
             {formatRupiah(row.amount)}
           </td>
-          <td className="r">
-            {row.realisasi !== null ? formatRupiah(row.realisasi) : '—'}
-          </td>
+          <td className="r">{row.realisasi !== null ? formatRupiah(row.realisasi) : '—'}</td>
           <td style={{ textAlign: 'center' }}>
             {row.usage_percent !== null ? (
-              <Chip
-                variant={
-                  row.usage_percent > 100
-                    ? 'bd'
-                    : row.usage_percent > 80
-                      ? 'wn'
-                      : 'ok'
-                }
-              >
+              <Chip variant={row.usage_percent > 100 ? 'bd' : row.usage_percent > 80 ? 'wn' : 'ok'}>
                 {row.usage_percent}%
               </Chip>
             ) : (
@@ -607,20 +617,10 @@ function CoaGroupSection({ sec, onOpenDetail }) {
           {sec.cut_amount > 0 ? `−${formatRupiah(sec.cut_amount)}` : '0'}
         </td>
         <td className="r">{formatRupiah(sec.amount)}</td>
-        <td className="r">
-          {sec.realisasi !== null ? formatRupiah(sec.realisasi) : '—'}
-        </td>
+        <td className="r">{sec.realisasi !== null ? formatRupiah(sec.realisasi) : '—'}</td>
         <td style={{ textAlign: 'center' }}>
           {sec.usage_percent !== null ? (
-            <Chip
-              variant={
-                sec.usage_percent > 100
-                  ? 'bd'
-                  : sec.usage_percent > 80
-                    ? 'wn'
-                    : 'ok'
-              }
-            >
+            <Chip variant={sec.usage_percent > 100 ? 'bd' : sec.usage_percent > 80 ? 'wn' : 'ok'}>
               {sec.usage_percent}%
             </Chip>
           ) : (

@@ -1,7 +1,7 @@
 const { z } = require('zod');
 
 /**
- * Skema Validasi Pengaturan Sistem (Fase 8)
+ * Skema Validasi Pengaturan Sistem
  */
 const updateSettingsSchema = z
   .object({
@@ -11,7 +11,9 @@ const updateSettingsSchema = z
       .optional(),
     investment_threshold_basis: z
       .enum(['unit_price', 'line_total'], {
-        errorMap: () => ({ message: "investment_threshold_basis harus 'unit_price' atau 'line_total'" }),
+        errorMap: () => ({
+          message: "investment_threshold_basis harus 'unit_price' atau 'line_total'",
+        }),
       })
       .optional(),
     investment_text_max_length: z
@@ -36,8 +38,12 @@ const updateSettingsSchema = z
       })
       .min(1, 'Minimal sertakan 1 kode COA aset')
       .optional(),
-    auto_reopen_on_return: z.boolean({ invalid_type_error: 'auto_reopen_on_return harus berupa boolean' }).optional(),
-    auto_close_on_deadline: z.boolean({ invalid_type_error: 'auto_close_on_deadline harus berupa boolean' }).optional(),
+    auto_reopen_on_return: z
+      .boolean({ invalid_type_error: 'auto_reopen_on_return harus berupa boolean' })
+      .optional(),
+    auto_close_on_deadline: z
+      .boolean({ invalid_type_error: 'auto_close_on_deadline harus berupa boolean' })
+      .optional(),
     reminder_days: z
       .array(z.number().int().min(1).max(30), {
         invalid_type_error: 'reminder_days harus berupa array hari (1-30)',

@@ -86,7 +86,14 @@ export default function ResetPasswordModal({ isOpen, onClose, user, onSuccess })
           boxShadow: '0 8px 30px rgba(0, 0, 0, 0.15)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '14px',
+          }}
+        >
           <div>
             <h2 style={{ margin: 0, fontSize: '18px' }}>Atur Ulang Kata Sandi</h2>
             <div style={{ fontSize: '12px', color: '#5E6070', marginTop: '2px' }}>
@@ -104,19 +111,39 @@ export default function ResetPasswordModal({ isOpen, onClose, user, onSuccess })
         </div>
 
         {errorMsg && (
-          <div className="card" style={{ background: '#F8D9D6', borderColor: '#E59B96', color: '#8A1F1B', marginBottom: '14px', fontSize: '13px' }}>
+          <div
+            className="card"
+            style={{
+              background: '#F8D9D6',
+              borderColor: '#E59B96',
+              color: '#8A1F1B',
+              marginBottom: '14px',
+              fontSize: '13px',
+            }}
+          >
             <b>Gagal:</b> {errorMsg}
           </div>
         )}
 
         {resultPassword ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div className="card" style={{ background: '#FBE8C8', borderColor: '#ECC68C', color: '#7A3E00', fontSize: '13px' }}>
-              <b>Perhatian:</b> Kata sandi ini <b>hanya ditampilkan satu kali</b>. Harap salin dan berikan kepada pengguna melalui saluran komunikasi yang aman.
+            <div
+              className="card"
+              style={{
+                background: '#FBE8C8',
+                borderColor: '#ECC68C',
+                color: '#7A3E00',
+                fontSize: '13px',
+              }}
+            >
+              <b>Perhatian:</b> Kata sandi ini <b>hanya ditampilkan satu kali</b>. Harap salin dan
+              berikan kepada pengguna melalui saluran komunikasi yang aman.
             </div>
 
             <div>
-              <div className="lb" style={{ marginBottom: '6px' }}>Kata Sandi Baru:</div>
+              <div className="lb" style={{ marginBottom: '6px' }}>
+                Kata Sandi Baru:
+              </div>
               <div
                 style={{
                   display: 'flex',
@@ -152,7 +179,8 @@ export default function ResetPasswordModal({ isOpen, onClose, user, onSuccess })
             </div>
 
             <div style={{ fontSize: '12px', color: '#5E6070' }}>
-              * Seluruh sesi aktif pengguna ini di perangkat lain telah dicabut secara otomatis demi keamanan.
+              * Seluruh sesi aktif pengguna ini di perangkat lain telah dicabut secara otomatis demi
+              keamanan.
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '8px' }}>
@@ -170,9 +198,21 @@ export default function ResetPasswordModal({ isOpen, onClose, user, onSuccess })
           <form onSubmit={handleSubmit}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <div className="lb" style={{ marginBottom: '8px' }}>Metode Kata Sandi Baru:</div>
+                <div className="lb" style={{ marginBottom: '8px' }}>
+                  Metode Kata Sandi Baru:
+                </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', color: '#1F2233' }}>
+                  <label
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: '8px',
+                      cursor: 'pointer',
+                      fontSize: '13px',
+                      color: '#1F2233',
+                    }}
+                  >
                     <input
                       type="radio"
                       name="resetMode"
@@ -185,7 +225,17 @@ export default function ResetPasswordModal({ isOpen, onClose, user, onSuccess })
                     <span>Buat acak oleh sistem (12 karakter aman alfanumerik)</span>
                   </label>
 
-                  <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', color: '#1F2233' }}>
+                  <label
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: '8px',
+                      cursor: 'pointer',
+                      fontSize: '13px',
+                      color: '#1F2233',
+                    }}
+                  >
                     <input
                       type="radio"
                       name="resetMode"
@@ -215,11 +265,27 @@ export default function ResetPasswordModal({ isOpen, onClose, user, onSuccess })
                 </label>
               )}
 
-              <div style={{ fontSize: '12px', color: '#5E6070', background: '#FAF7F2', padding: '8px 10px', borderRadius: '4px' }}>
-                * Tindakan ini akan langsung mencabut seluruh sesi login pengguna tersebut di database.
+              <div
+                style={{
+                  fontSize: '12px',
+                  color: '#5E6070',
+                  background: '#FAF7F2',
+                  padding: '8px 10px',
+                  borderRadius: '4px',
+                }}
+              >
+                * Tindakan ini akan langsung mencabut seluruh sesi login pengguna tersebut di
+                database.
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: '8px',
+                  marginTop: '6px',
+                }}
+              >
                 <button
                   type="button"
                   className="btn b2"

@@ -50,7 +50,11 @@ const findByDocId = async (docId, filters = {}) => {
     paramIdx++;
   }
 
-  if (filters.only_filled === '1' || filters.only_filled === true || filters.only_filled === 'true') {
+  if (
+    filters.only_filled === '1' ||
+    filters.only_filled === true ||
+    filters.only_filled === 'true'
+  ) {
     whereClauses.push('el.qty > 0');
   }
 
@@ -153,10 +157,10 @@ const findById = async (lineId, client = db) => {
 };
 
 const findByDocAndItemId = async (docId, itemId, client = db) => {
-  const res = await client.query(
-    'SELECT * FROM expense_lines WHERE doc_id = $1 AND item_id = $2',
-    [parseInt(docId, 10), parseInt(itemId, 10)]
-  );
+  const res = await client.query('SELECT * FROM expense_lines WHERE doc_id = $1 AND item_id = $2', [
+    parseInt(docId, 10),
+    parseInt(itemId, 10),
+  ]);
   return res.rows[0] || null;
 };
 
@@ -194,13 +198,7 @@ const insertLine = async (lineData, client = db) => {
 };
 
 const updateLine = async (lineId, updateData, client = db) => {
-  const {
-    qty,
-    price_snapshot,
-    amount,
-    note = null,
-    version,
-  } = updateData;
+  const { qty, price_snapshot, amount, note = null, version } = updateData;
 
   const res = await client.query(
     `UPDATE expense_lines
@@ -254,10 +252,9 @@ const cancelCut = async (lineId, client = db) => {
 };
 
 const deleteById = async (lineId, client = db) => {
-  const res = await client.query(
-    'DELETE FROM expense_lines WHERE id = $1 RETURNING *',
-    [parseInt(lineId, 10)]
-  );
+  const res = await client.query('DELETE FROM expense_lines WHERE id = $1 RETURNING *', [
+    parseInt(lineId, 10),
+  ]);
   return res.rows[0] || null;
 };
 
@@ -643,4 +640,3 @@ module.exports = {
   hasStaleDraftPricesForDoc,
   syncDraftLinesForDoc,
 };
-

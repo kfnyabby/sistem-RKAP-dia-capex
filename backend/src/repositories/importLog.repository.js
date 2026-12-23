@@ -56,4 +56,3 @@ module.exports = {
   create,
   getLatest,
 };
-

@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useMemo, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
 import investmentApi from '../api/investment.api';
@@ -36,7 +36,6 @@ const MONTHS = [
 
 export default function EntryInvestasiPage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   // State Konteks & Filter
@@ -117,16 +116,14 @@ export default function EntryInvestasiPage() {
         is_active: true,
         company_code: effectiveCompanyCode,
       });
-      return Array.isArray(res) ? res : (res?.data || []);
+      return Array.isArray(res) ? res : res?.data || [];
     },
     enabled: !!user,
   });
 
   const effectiveUnitId = useMemo(() => {
     if (unitsData.length === 0) return '';
-    const exists = unitsData.some(
-      (u) => String(u.unit_id || u.id) === String(selectedUnitId)
-    );
+    const exists = unitsData.some((u) => String(u.unit_id || u.id) === String(selectedUnitId));
     if (exists) return String(selectedUnitId);
     return String(unitsData[0].unit_id || unitsData[0].id);
   }, [unitsData, selectedUnitId]);
@@ -136,7 +133,7 @@ export default function EntryInvestasiPage() {
     queryKey: ['periods'],
     queryFn: async () => {
       const res = await budgetApi.getPeriods();
-      return Array.isArray(res) ? res : (res?.data || []);
+      return Array.isArray(res) ? res : res?.data || [];
     },
   });
 
@@ -145,7 +142,8 @@ export default function EntryInvestasiPage() {
     return (
       periodsData.find(
         (p) =>
-          String(p.company_code || '').toUpperCase() === String(effectiveCompanyCode).toUpperCase() &&
+          String(p.company_code || '').toUpperCase() ===
+            String(effectiveCompanyCode).toUpperCase() &&
           String(p.year) === String(selectedPeriodYear)
       ) ||
       periodsData.find((p) => String(p.year) === String(selectedPeriodYear)) ||
@@ -158,44 +156,36 @@ export default function EntryInvestasiPage() {
     queryKey: ['investmentCategories'],
     queryFn: async () => {
       const res = await investmentApi.getInvestmentCategories();
-      return Array.isArray(res) ? res : (res?.data || []);
+      return Array.isArray(res) ? res : res?.data || [];
     },
   });
 
-  // Set default category
-  useEffect(() => {
-    if (!categoryId && categoriesData.length > 0) {
-      setCategoryId(String(categoriesData[0].id));
-    }
+  const effectiveCategoryId = useMemo(() => {
+    if (categoryId) return categoryId;
+    return categoriesData.length > 0 ? String(categoriesData[0].id) : '';
   }, [categoriesData, categoryId]);
 
   // Kategori aktif untuk menghitung masa manfaat dan menampilkan COA
   const activeCategory = useMemo(() => {
-    return categoriesData.find((c) => String(c.id) === String(categoryId)) || null;
-  }, [categoriesData, categoryId]);
+    return categoriesData.find((c) => String(c.id) === String(effectiveCategoryId)) || null;
+  }, [categoriesData, effectiveCategoryId]);
 
   // 5. Ambil Prioritas
   const { data: prioritiesData = [] } = useQuery({
     queryKey: ['priorities'],
     queryFn: async () => {
       const res = await investmentApi.getPriorities();
-      return Array.isArray(res) ? res : (res?.data || []);
+      return Array.isArray(res) ? res : res?.data || [];
     },
   });
 
-  // Set default priority
-  useEffect(() => {
-    if (!priorityId && prioritiesData.length > 0) {
-      setPriorityId(String(prioritiesData[0].id));
-    }
+  const effectivePriorityId = useMemo(() => {
+    if (priorityId) return priorityId;
+    return prioritiesData.length > 0 ? String(prioritiesData[0].id) : '';
   }, [prioritiesData, priorityId]);
 
   // 6. Ambil Dokumen Anggaran Investasi Aktif
-  const {
-    data: currentDoc,
-    isLoading: isLoadingDoc,
-    refetch: refetchDoc,
-  } = useQuery({
+  const { data: currentDoc, isLoading: isLoadingDoc } = useQuery({
     queryKey: ['investDocActive', selectedPeriod?.id, effectiveUnitId],
     queryFn: async () => {
       if (!selectedPeriod?.id || !effectiveUnitId) return null;
@@ -204,7 +194,7 @@ export default function EntryInvestasiPage() {
         unit_id: effectiveUnitId,
         type: 'INVESTASI',
       });
-      const list = Array.isArray(res) ? res : (res?.data || []);
+      const list = Array.isArray(res) ? res : res?.data || [];
       return list.length > 0 ? list[0] : null;
     },
     enabled: !!selectedPeriod?.id && !!effectiveUnitId,
@@ -246,11 +236,7 @@ export default function EntryInvestasiPage() {
   }, [docHistoryData]);
 
   // 9. Ambil Baris-Baris Anggaran Investasi
-  const {
-    data: investmentLinesData,
-    isLoading: isLoadingLines,
-    refetch: refetchLines,
-  } = useQuery({
+  const { data: investmentLinesData, isLoading: isLoadingLines } = useQuery({
     queryKey: ['investmentLines', docId],
     queryFn: async () => {
       if (!docId) return { data: [], meta: {} };
@@ -425,8 +411,8 @@ export default function EntryInvestasiPage() {
     setFormSuccess('');
 
     saveLineMutation.mutate({
-      category_id: parseInt(categoryId, 10),
-      priority_id: parseInt(priorityId, 10),
+      category_id: parseInt(effectiveCategoryId, 10),
+      priority_id: parseInt(effectivePriorityId, 10),
       name: name.trim(),
       qty: parsedQty,
       price: parsedPrice,
@@ -546,7 +532,8 @@ export default function EntryInvestasiPage() {
           <>
             {activeUnitObj && (
               <Chip variant="nt">
-                [{activeUnitObj.code || activeUnitObj.unit_code}] {activeUnitObj.name || activeUnitObj.unit_name}
+                [{activeUnitObj.code || activeUnitObj.unit_code}]{' '}
+                {activeUnitObj.name || activeUnitObj.unit_name}
               </Chip>
             )}
             {currentDoc && (
@@ -555,12 +542,12 @@ export default function EntryInvestasiPage() {
                   currentDoc.status === 'FINAL'
                     ? 'ok'
                     : currentDoc.status === 'DISETUJUI'
-                    ? 'ok'
-                    : currentDoc.status === 'DIAJUKAN'
-                    ? 'wn'
-                    : currentDoc.status === 'DIKEMBALIKAN'
-                    ? 'bd'
-                    : 'nt'
+                      ? 'ok'
+                      : currentDoc.status === 'DIAJUKAN'
+                        ? 'wn'
+                        : currentDoc.status === 'DIKEMBALIKAN'
+                          ? 'bd'
+                          : 'nt'
                 }
               >
                 Status: {currentDoc.status}
@@ -571,8 +558,8 @@ export default function EntryInvestasiPage() {
       />
 
       {/* 2. Banner Akses dan Deadline (BR-10, BR-12, BR-14) */}
-      {docAccess && (
-        docAccess.is_open ? (
+      {docAccess &&
+        (docAccess.is_open ? (
           <div
             className="card"
             style={{
@@ -592,15 +579,17 @@ export default function EntryInvestasiPage() {
                   })
                 : 'Belum ditentukan'}
             </b>
-            . Item investasi harus bernilai lebih dari Rp {formatRupiah(investmentThreshold)}. Semua perubahan tersimpan otomatis.
+            . Item investasi harus bernilai lebih dari Rp {formatRupiah(investmentThreshold)}. Semua
+            perubahan tersimpan otomatis.
           </div>
         ) : (
           <Banner variant="bd">
-            <b>Pengajuan Ditutup:</b> Akses pengisian usulan anggaran investasi untuk unit ini sedang ditutup.
-            {docAccess.reason ? ` (${docAccess.reason})` : ''} Hubungi {docAccess.contact_accounting || 'Akuntansi'}.
+            <b>Pengajuan Ditutup:</b> Akses pengisian usulan anggaran investasi untuk unit ini
+            sedang ditutup.
+            {docAccess.reason ? ` (${docAccess.reason})` : ''} Hubungi{' '}
+            {docAccess.contact_accounting || 'Akuntansi'}.
           </Banner>
-        )
-      )}
+        ))}
 
       {/* 3. Catatan Pengembalian bila ada */}
       {currentDoc?.status === 'DIKEMBALIKAN' && returnNote && (
@@ -706,7 +695,8 @@ export default function EntryInvestasiPage() {
             Belum Ada Penugasan Unit Kerja
           </h2>
           <p style={{ color: '#5E6070', fontSize: '13px', margin: 0 }}>
-            Akun Anda belum ditugaskan ke unit kerja aktif pada perusahaan ini. Hubungi bagian Akuntansi.
+            Akun Anda belum ditugaskan ke unit kerja aktif pada perusahaan ini. Hubungi bagian
+            Akuntansi.
           </p>
         </div>
       )}
@@ -717,7 +707,8 @@ export default function EntryInvestasiPage() {
             Belum Ada Dokumen Anggaran Investasi
           </h2>
           <p style={{ color: '#5E6070', fontSize: '13px', margin: '0 0 16px' }}>
-            Dokumen belanja modal investasi untuk unit ini pada periode {selectedPeriodYear} belum dibuat.
+            Dokumen belanja modal investasi untuk unit ini pada periode {selectedPeriodYear} belum
+            dibuat.
           </p>
           {isSubmissionOpen && (
             <button
@@ -732,7 +723,7 @@ export default function EntryInvestasiPage() {
         </div>
       )}
 
-      {/* 7. Tabel Anggaran Investasi Sesuai Mockup */}
+      {/* 7. Tabel Anggaran Investasi */}
       {currentDoc && (
         <div className="card sc">
           <table>
@@ -755,35 +746,45 @@ export default function EntryInvestasiPage() {
             <tbody>
               {isLoadingLines ? (
                 <tr>
-                  <td colSpan={isReadOnly ? 11 : 12} style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}>
+                  <td
+                    colSpan={isReadOnly ? 11 : 12}
+                    style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}
+                  >
                     Memuat rincian usulan investasi...
                   </td>
                 </tr>
               ) : lines.length === 0 ? (
                 <tr>
-                  <td colSpan={isReadOnly ? 11 : 12} style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}>
-                    Belum ada baris investasi pada dokumen ini. Gunakan formulir di bawah untuk menambahkan item baru.
+                  <td
+                    colSpan={isReadOnly ? 11 : 12}
+                    style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}
+                  >
+                    Belum ada baris investasi pada dokumen ini. Gunakan formulir di bawah untuk
+                    menambahkan item baru.
                   </td>
                 </tr>
               ) : filteredLines.length === 0 ? (
                 <tr>
-                  <td colSpan={isReadOnly ? 11 : 12} style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}>
-                    Tidak ada baris investasi pada rentang bulan {startMonthObj?.fullLabel} s.d. {endMonthObj?.fullLabel}.
+                  <td
+                    colSpan={isReadOnly ? 11 : 12}
+                    style={{ textAlign: 'center', padding: '32px', color: '#5E6070' }}
+                  >
+                    Tidak ada baris investasi pada rentang bulan {startMonthObj?.fullLabel} s.d.{' '}
+                    {endMonthObj?.fullLabel}.
                   </td>
                 </tr>
               ) : (
                 filteredLines.map((line, idx) => {
                   const monthLabel =
-                    MONTHS.find((m) => m.value === line.plan_month)?.label || `Bln ${line.plan_month}`;
+                    MONTHS.find((m) => m.value === line.plan_month)?.label ||
+                    `Bln ${line.plan_month}`;
 
                   return (
                     <tr key={line.id}>
                       <td style={{ verticalAlign: 'top' }}>{idx + 1}</td>
                       <td style={{ verticalAlign: 'top' }}>
                         <b>{line.name}</b>
-                        {line.specification && (
-                          <div className="lb">Spek: {line.specification}</div>
-                        )}
+                        {line.specification && <div className="lb">Spek: {line.specification}</div>}
                         {line.approved_amount !== null && line.approved_amount !== undefined && (
                           <div style={{ marginTop: '4px' }}>
                             <span className="chip wn">Dipangkas</span>
@@ -792,10 +793,26 @@ export default function EntryInvestasiPage() {
                         {/* Baris Detail Expandable Accordion */}
                         <div style={{ marginTop: '6px' }}>
                           <details>
-                            <summary style={{ cursor: 'pointer', color: '#3D4E9C', padding: '4px 0', fontSize: '12px' }}>
-                              Lihat strategi objektif, counter measure (KPI), program kerja, dan strategic action
+                            <summary
+                              style={{
+                                cursor: 'pointer',
+                                color: '#3D4E9C',
+                                padding: '4px 0',
+                                fontSize: '12px',
+                              }}
+                            >
+                              Lihat strategi objektif, counter measure (KPI), program kerja, dan
+                              strategic action
                             </summary>
-                            <dl style={{ margin: '6px 0 0', display: 'grid', gridTemplateColumns: '180px 1fr', gap: '4px 10px', fontSize: '12px' }}>
+                            <dl
+                              style={{
+                                margin: '6px 0 0',
+                                display: 'grid',
+                                gridTemplateColumns: '180px 1fr',
+                                gap: '4px 10px',
+                                fontSize: '12px',
+                              }}
+                            >
                               <dt className="lb">Strategi objektif</dt>
                               <dd style={{ margin: 0 }}>{line.strategic_objective || '—'}</dd>
                               <dt className="lb">Counter measure (KPI)</dt>
@@ -812,23 +829,41 @@ export default function EntryInvestasiPage() {
                       <td style={{ verticalAlign: 'top' }}>
                         <b>{line.coa_code}</b> {line.coa_name}
                       </td>
-                      <td className="r" style={{ verticalAlign: 'top' }}>{line.useful_life_months}</td>
+                      <td className="r" style={{ verticalAlign: 'top' }}>
+                        {line.useful_life_months}
+                      </td>
                       <td style={{ verticalAlign: 'top' }}>
                         <span className="chip nt">{line.priority_name || 'Keep Operation'}</span>
                       </td>
-                      <td className="r" style={{ verticalAlign: 'top' }}>{line.qty}</td>
-                      <td className="r" style={{ verticalAlign: 'top' }}>{formatRupiah(line.price)}</td>
+                      <td className="r" style={{ verticalAlign: 'top' }}>
+                        {line.qty}
+                      </td>
+                      <td className="r" style={{ verticalAlign: 'top' }}>
+                        {formatRupiah(line.price)}
+                      </td>
                       <td className="r" style={{ verticalAlign: 'top' }}>
                         {line.approved_amount !== null && line.approved_amount !== undefined ? (
                           <div>
-                            <div style={{ textDecoration: 'line-through', color: '#8A1F1B', fontSize: 11 }}>
+                            <div
+                              style={{
+                                textDecoration: 'line-through',
+                                color: '#8A1F1B',
+                                fontSize: 11,
+                              }}
+                            >
                               Rp {formatRupiah(line.amount)}
                             </div>
                             <div style={{ fontWeight: 700, color: '#14532D', fontSize: 13 }}>
                               Rp {formatRupiah(line.approved_amount)}
                             </div>
                             <div style={{ fontSize: 11, color: '#8A1F1B', fontWeight: 500 }}>
-                              Potongan: −Rp {formatRupiah(Math.max(0, (Number(line.amount) || 0) - Number(line.approved_amount)))}
+                              Potongan: −Rp{' '}
+                              {formatRupiah(
+                                Math.max(
+                                  0,
+                                  (Number(line.amount) || 0) - Number(line.approved_amount)
+                                )
+                              )}
                             </div>
                             {line.cut_reason && (
                               <div
@@ -841,7 +876,8 @@ export default function EntryInvestasiPage() {
                                   marginLeft: 'auto',
                                 }}
                               >
-                                &ldquo;{line.cut_reason}&rdquo; {line.cut_by_name ? `(${line.cut_by_name})` : ''}
+                                &ldquo;{line.cut_reason}&rdquo;{' '}
+                                {line.cut_by_name ? `(${line.cut_by_name})` : ''}
                               </div>
                             )}
                           </div>
@@ -850,7 +886,10 @@ export default function EntryInvestasiPage() {
                         )}
                       </td>
                       <td style={{ verticalAlign: 'top' }}>{monthLabel}</td>
-                      <td className="r" style={{ verticalAlign: 'top', color: '#14532D', fontWeight: 600 }}>
+                      <td
+                        className="r"
+                        style={{ verticalAlign: 'top', color: '#14532D', fontWeight: 600 }}
+                      >
                         {formatRupiah(line.depreciation_amount)}
                       </td>
                       {!isReadOnly && (
@@ -859,7 +898,12 @@ export default function EntryInvestasiPage() {
                             <button
                               type="button"
                               className="btn b2"
-                              style={{ minHeight: '28px', height: '28px', padding: '0 6px', fontSize: '11px' }}
+                              style={{
+                                minHeight: '28px',
+                                height: '28px',
+                                padding: '0 6px',
+                                fontSize: '11px',
+                              }}
                               onClick={() => handleEditLine(line)}
                               title="Edit baris"
                             >
@@ -868,7 +912,12 @@ export default function EntryInvestasiPage() {
                             <button
                               type="button"
                               className="btn b3"
-                              style={{ minHeight: '28px', height: '28px', padding: '0 6px', fontSize: '11px' }}
+                              style={{
+                                minHeight: '28px',
+                                height: '28px',
+                                padding: '0 6px',
+                                fontSize: '11px',
+                              }}
                               title="Hapus baris"
                               onClick={() => {
                                 if (window.confirm(`Hapus item investasi '${line.name}'?`)) {
@@ -891,18 +940,32 @@ export default function EntryInvestasiPage() {
                 <tr style={{ fontWeight: 700, backgroundColor: '#F3F1EA' }}>
                   <td colSpan="8" style={{ textAlign: 'right', padding: '12px 8px' }}>
                     <div>Total Usulan (Diajukan){rangeSuffix}:</div>
-                    {grandTotalCut > 0 && <div style={{ color: '#8A1F1B' }}>Total Pemangkasan{rangeSuffix}:</div>}
+                    {grandTotalCut > 0 && (
+                      <div style={{ color: '#8A1F1B' }}>Total Pemangkasan{rangeSuffix}:</div>
+                    )}
                     <div style={{ color: '#14532D' }}>Total Disetujui (Efektif){rangeSuffix}:</div>
                   </td>
                   <td className="r" style={{ padding: '12px 8px' }}>
                     <div style={{ fontSize: '13px' }}>{formatRupiah(grandTotalSubmitted)}</div>
                     {grandTotalCut > 0 && (
-                      <div style={{ color: '#8A1F1B', fontSize: '13px' }}>−{formatRupiah(grandTotalCut)}</div>
+                      <div style={{ color: '#8A1F1B', fontSize: '13px' }}>
+                        −{formatRupiah(grandTotalCut)}
+                      </div>
                     )}
-                    <div style={{ fontSize: '15px', color: '#14532D' }}>{formatRupiah(grandTotalEffective)}</div>
+                    <div style={{ fontSize: '15px', color: '#14532D' }}>
+                      {formatRupiah(grandTotalEffective)}
+                    </div>
                   </td>
                   <td></td>
-                  <td className="r" style={{ padding: '12px 8px', fontSize: '15px', color: '#14532D', verticalAlign: 'bottom' }}>
+                  <td
+                    className="r"
+                    style={{
+                      padding: '12px 8px',
+                      fontSize: '15px',
+                      color: '#14532D',
+                      verticalAlign: 'bottom',
+                    }}
+                  >
                     {formatRupiah(grandTotalDepreciation)}
                   </td>
                   {!isReadOnly && <td></td>}
@@ -916,7 +979,14 @@ export default function EntryInvestasiPage() {
       {/* 8. Formulir Tambah / Edit Baris Investasi */}
       {currentDoc && !isReadOnly && (
         <div className="card" ref={formRef}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '8px',
+            }}
+          >
             <h2 style={{ margin: 0 }}>
               {editingLineId ? 'Ubah Baris Investasi' : 'Tambah baris investasi'}
             </h2>
@@ -936,7 +1006,12 @@ export default function EntryInvestasiPage() {
           {formError && (
             <div
               className="chip bd"
-              style={{ display: 'block', padding: '8px 12px', borderRadius: '6px', marginBottom: '12px' }}
+              style={{
+                display: 'block',
+                padding: '8px 12px',
+                borderRadius: '6px',
+                marginBottom: '12px',
+              }}
             >
               {formError}
             </div>
@@ -944,20 +1019,31 @@ export default function EntryInvestasiPage() {
           {formSuccess && (
             <div
               className="chip ok"
-              style={{ display: 'block', padding: '8px 12px', borderRadius: '6px', marginBottom: '12px' }}
+              style={{
+                display: 'block',
+                padding: '8px 12px',
+                borderRadius: '6px',
+                marginBottom: '12px',
+              }}
             >
               {formSuccess}
             </div>
           )}
 
           <form onSubmit={handleFormSubmit}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                gap: '12px',
+              }}
+            >
               {/* Jenis Investasi */}
               <label htmlFor="jn">
                 Jenis investasi
                 <SearchableSelect
                   id="jn"
-                  value={categoryId}
+                  value={effectiveCategoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
                   required
                 >
@@ -985,7 +1071,7 @@ export default function EntryInvestasiPage() {
                 Prioritas
                 <SearchableSelect
                   id="pr"
-                  value={priorityId}
+                  value={effectivePriorityId}
                   onChange={(e) => setPriorityId(e.target.value)}
                   required
                 >
@@ -1070,18 +1156,32 @@ export default function EntryInvestasiPage() {
               <b>
                 {activeCategory?.coa_code} {activeCategory?.coa_name || 'Biaya Penyusutan'}
               </b>{' '}
-              · masa manfaat {activeCategory?.useful_life_months || 0} bulan. Penyusutan = Jumlah ÷ Susut × (12 − bulan rencana, Januari = 1).
+              · masa manfaat {activeCategory?.useful_life_months || 0} bulan. Penyusutan = Jumlah ÷
+              Susut × (12 − bulan rencana, Januari = 1).
             </p>
 
             {/* 4 Kotak Teks dengan Penghitung Karakter */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '16px' }}>
+            <div
+              style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '16px' }}
+            >
               {/* 1. Strategi Objektif */}
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <label htmlFor="so" style={{ display: 'block', fontSize: '12px', color: '#5E6070' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'baseline',
+                  }}
+                >
+                  <label
+                    htmlFor="so"
+                    style={{ display: 'block', fontSize: '12px', color: '#5E6070' }}
+                  >
                     Strategi objektif <span style={{ color: '#B42318' }}>*</span>
                   </label>
-                  <span className="lb">{strategicObjective.length} / {maxCharLen} karakter</span>
+                  <span className="lb">
+                    {strategicObjective.length} / {maxCharLen} karakter
+                  </span>
                 </div>
                 <textarea
                   id="so"
@@ -1097,11 +1197,22 @@ export default function EntryInvestasiPage() {
 
               {/* 2. Counter Measure (KPI) */}
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <label htmlFor="kp" style={{ display: 'block', fontSize: '12px', color: '#5E6070' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'baseline',
+                  }}
+                >
+                  <label
+                    htmlFor="kp"
+                    style={{ display: 'block', fontSize: '12px', color: '#5E6070' }}
+                  >
                     Counter measure (KPI) <span style={{ color: '#B42318' }}>*</span>
                   </label>
-                  <span className="lb">{kpi.length} / {maxCharLen} karakter</span>
+                  <span className="lb">
+                    {kpi.length} / {maxCharLen} karakter
+                  </span>
                 </div>
                 <textarea
                   id="kp"
@@ -1117,11 +1228,22 @@ export default function EntryInvestasiPage() {
 
               {/* 3. Program Kerja / Inisiatif Strategis */}
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <label htmlFor="pk" style={{ display: 'block', fontSize: '12px', color: '#5E6070' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'baseline',
+                  }}
+                >
+                  <label
+                    htmlFor="pk"
+                    style={{ display: 'block', fontSize: '12px', color: '#5E6070' }}
+                  >
                     Program kerja / inisiatif strategis <span style={{ color: '#B42318' }}>*</span>
                   </label>
-                  <span className="lb">{workProgram.length} / {maxCharLen} karakter</span>
+                  <span className="lb">
+                    {workProgram.length} / {maxCharLen} karakter
+                  </span>
                 </div>
                 <textarea
                   id="pk"
@@ -1137,11 +1259,22 @@ export default function EntryInvestasiPage() {
 
               {/* 4. Strategic Action */}
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <label htmlFor="sa" style={{ display: 'block', fontSize: '12px', color: '#5E6070' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'baseline',
+                  }}
+                >
+                  <label
+                    htmlFor="sa"
+                    style={{ display: 'block', fontSize: '12px', color: '#5E6070' }}
+                  >
                     Strategic action <span style={{ color: '#B42318' }}>*</span>
                   </label>
-                  <span className="lb">{strategicAction.length} / {maxCharLen} karakter</span>
+                  <span className="lb">
+                    {strategicAction.length} / {maxCharLen} karakter
+                  </span>
                 </div>
                 <textarea
                   id="sa"
@@ -1161,34 +1294,34 @@ export default function EntryInvestasiPage() {
             </p>
 
             {/* Tombol Aksi Form */}
-            <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap', marginTop: '16px' }}>
-              <button
-                type="submit"
-                className="btn"
-                disabled={saveLineMutation.isPending}
-              >
+            <div
+              style={{
+                display: 'flex',
+                gap: '12px',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                marginTop: '16px',
+              }}
+            >
+              <button type="submit" className="btn" disabled={saveLineMutation.isPending}>
                 {saveLineMutation.isPending
                   ? 'Menyimpan...'
                   : editingLineId
-                  ? 'Simpan Perubahan'
-                  : 'Simpan Draft'}
+                    ? 'Simpan Perubahan'
+                    : 'Simpan Draft'}
               </button>
 
               <span
                 className={`chip ${
-                  saveStatus === 'saving'
-                    ? 'wn'
-                    : saveStatus === 'error'
-                    ? 'bd'
-                    : 'ok'
+                  saveStatus === 'saving' ? 'wn' : saveStatus === 'error' ? 'bd' : 'ok'
                 }`}
                 role="status"
               >
                 {saveStatus === 'saving'
                   ? 'Menyimpan...'
                   : saveStatus === 'error'
-                  ? 'Gagal menyimpan otomatis'
-                  : `Tersimpan otomatis · ${savedTime}`}
+                    ? 'Gagal menyimpan otomatis'
+                    : `Tersimpan otomatis · ${savedTime}`}
               </span>
 
               <button

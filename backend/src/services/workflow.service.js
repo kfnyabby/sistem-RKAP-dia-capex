@@ -71,7 +71,11 @@ const submitDoc = async (docId, user) => {
       doc.type,
       client
     );
-    if (existingOverride && existingOverride.source === 'AUTO_RETURN' && existingOverride.state === 'BUKA') {
+    if (
+      existingOverride &&
+      existingOverride.source === 'AUTO_RETURN' &&
+      existingOverride.state === 'BUKA'
+    ) {
       await submissionAccessRepository.upsert(
         {
           period_id: doc.period_id,
@@ -166,7 +170,9 @@ const approveDoc = async (docId, user) => {
 
     // Validasi status
     if (doc.status !== 'DIAJUKAN') {
-      const err = new Error(`Hanya dokumen berstatus 'DIAJUKAN' yang dapat disetujui (status saat ini: '${doc.status}')`);
+      const err = new Error(
+        `Hanya dokumen berstatus 'DIAJUKAN' yang dapat disetujui (status saat ini: '${doc.status}')`
+      );
       err.status = 422;
       throw err;
     }
@@ -291,7 +297,9 @@ const returnDoc = async (docId, { note }, user) => {
     // Cek apakah fitur auto_reopen_on_return aktif di settings
     let autoReopenSetting = true;
     try {
-      const sRes = await client.query("SELECT value FROM settings WHERE key = 'auto_reopen_on_return'");
+      const sRes = await client.query(
+        "SELECT value FROM settings WHERE key = 'auto_reopen_on_return'"
+      );
       if (sRes.rows[0]) {
         autoReopenSetting = Boolean(sRes.rows[0].value);
       }
@@ -393,7 +401,9 @@ const finalizeDoc = async (docId, user) => {
     }
 
     if (doc.status !== 'DISETUJUI') {
-      const err = new Error(`Dokumen hanya dapat difinalisasi bila berstatus 'DISETUJUI' (status saat ini: '${doc.status}')`);
+      const err = new Error(
+        `Dokumen hanya dapat difinalisasi bila berstatus 'DISETUJUI' (status saat ini: '${doc.status}')`
+      );
       err.status = 422;
       throw err;
     }
@@ -537,7 +547,9 @@ const reopenDoc = async (docId, { reason }, user) => {
     }
 
     if (doc.status !== 'FINAL') {
-      const err = new Error(`Hanya dokumen berstatus 'FINAL' yang dapat dibuka kembali (status saat ini: '${doc.status}')`);
+      const err = new Error(
+        `Hanya dokumen berstatus 'FINAL' yang dapat dibuka kembali (status saat ini: '${doc.status}')`
+      );
       err.status = 422;
       throw err;
     }
@@ -696,7 +708,9 @@ const deleteLineComment = async (commentId, user) => {
   }
 
   if (comment.author_id !== user.id && user.role !== 'akuntansi') {
-    const err = new Error('Hanya pembuat komentar atau Akuntansi yang dapat menghapus komentar ini');
+    const err = new Error(
+      'Hanya pembuat komentar atau Akuntansi yang dapat menghapus komentar ini'
+    );
     err.status = 403;
     throw err;
   }

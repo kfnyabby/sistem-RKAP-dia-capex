@@ -40,14 +40,29 @@ export default function HeaderNotificationBell() {
   };
 
   useEffect(() => {
-    fetchNotifications();
+    let active = true;
+
+    const pollNotifications = async () => {
+      try {
+        const res = await notificationApi.getNotifications({ limit: 15 });
+        if (active) {
+          setNotifications(res.data || []);
+          setUnreadCount(res.unread_count || 0);
+        }
+      } catch (err) {
+        console.error('Gagal memuat notifikasi:', err.message);
+      }
+    };
+
+    pollNotifications();
 
     // Polling berkala setiap 60 detik untuk pembaruan notifikasi
-    const interval = setInterval(() => {
-      fetchNotifications();
-    }, 60000);
+    const interval = setInterval(pollNotifications, 60000);
 
-    return () => clearInterval(interval);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, []);
 
   // Handle klik di luar untuk menutup dropdown
@@ -211,7 +226,10 @@ export default function HeaderNotificationBell() {
               </div>
             ) : notifications.length === 0 ? (
               <div style={{ padding: 32, textAlign: 'center', fontSize: 12, color: '#5E6070' }}>
-                <Bell size={24} style={{ margin: '0 auto 8px', color: '#B9B4C9', display: 'block' }} />
+                <Bell
+                  size={24}
+                  style={{ margin: '0 auto 8px', color: '#B9B4C9', display: 'block' }}
+                />
                 <p style={{ margin: 0, fontWeight: 600, color: '#1F2233' }}>Tidak ada notifikasi</p>
                 <p style={{ margin: '4px 0 0', fontSize: 11 }}>
                   Anda akan menerima pemberitahuan alur validasi dan deadline di sini.

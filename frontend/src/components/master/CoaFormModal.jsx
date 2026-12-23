@@ -1,38 +1,33 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import PropTypes from 'prop-types';
 import masterApi from '../../api/master.api';
 import SearchableSelect from '../common/SearchableSelect';
 
-export default function CoaFormModal({ isOpen, onClose, coa, groupList = [], onSuccess, onDelete }) {
-  const [formData, setFormData] = useState({
-    code: '',
-    name: '',
-    category: 'biaya',
-    group_id: '',
-  });
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      if (coa) {
-        setFormData({
+export default function CoaFormModal({
+  isOpen,
+  onClose,
+  coa,
+  groupList = [],
+  onSuccess,
+  onDelete,
+}) {
+  const [formData, setFormData] = useState(() =>
+    coa
+      ? {
           code: coa.code || '',
           name: coa.name || '',
           category: coa.category || 'biaya',
           group_id: coa.group_id || '',
-        });
-      } else {
-        setFormData({
+        }
+      : {
           code: '',
           name: '',
           category: 'biaya',
           group_id: groupList[0]?.id || '',
-        });
-      }
-      setErrorMsg(null);
-    }
-  }, [coa, isOpen, groupList]);
+        }
+  );
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   if (!isOpen) return null;
 
@@ -88,7 +83,14 @@ export default function CoaFormModal({ isOpen, onClose, coa, groupList = [], onS
           boxShadow: '0 8px 30px rgba(0, 0, 0, 0.15)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '16px',
+          }}
+        >
           <div>
             <h2 style={{ margin: 0, fontSize: '18px' }}>
               {coa?.id ? 'Ubah Akun COA' : 'Tambah Akun COA Baru'}
@@ -108,7 +110,15 @@ export default function CoaFormModal({ isOpen, onClose, coa, groupList = [], onS
         </div>
 
         {errorMsg && (
-          <div className="card" style={{ background: '#F8D9D6', borderColor: '#E59B96', color: '#8A1F1B', marginBottom: '14px' }}>
+          <div
+            className="card"
+            style={{
+              background: '#F8D9D6',
+              borderColor: '#E59B96',
+              color: '#8A1F1B',
+              marginBottom: '14px',
+            }}
+          >
             {errorMsg}
           </div>
         )}
@@ -180,7 +190,7 @@ export default function CoaFormModal({ isOpen, onClose, coa, groupList = [], onS
                 </button>
               )}
               <button type="submit" className="btn" disabled={loading}>
-                {loading ? 'Menyimpan...' : (coa?.id ? 'Simpan Perubahan' : 'Tambahkan COA')}
+                {loading ? 'Menyimpan...' : coa?.id ? 'Simpan Perubahan' : 'Tambahkan COA'}
               </button>
               <button type="button" className="btn b2" onClick={onClose} disabled={loading}>
                 Batal

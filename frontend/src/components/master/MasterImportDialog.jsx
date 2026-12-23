@@ -24,15 +24,18 @@ export default function MasterImportDialog({ isOpen, onClose, type = 'items', on
   let templateFileName = 'Template_Import_Master.xlsx';
   if (isItems) {
     dialogTitle = 'Import Master Barang Logistik (.xlsx)';
-    fileInstruction = 'Sheet MASTER_BARANG dengan kolom ID, Kode Produk, Nama, Golongan, UOM, HPP, dsb.';
+    fileInstruction =
+      'Sheet MASTER_BARANG dengan kolom ID, Kode Produk, Nama, Golongan, UOM, HPP, dsb.';
     templateFileName = 'Template_Import_Barang.xlsx';
   } else if (isCoas) {
     dialogTitle = 'Import Master COA & Kategori 3-Sheet (.xlsx)';
-    fileInstruction = 'Memproses 3 sheet sekaligus: Master COA, Kategori Biaya, dan Kategori Investasi.';
+    fileInstruction =
+      'Memproses 3 sheet sekaligus: Master COA, Kategori Biaya, dan Kategori Investasi.';
     templateFileName = 'Template_Import_COA_dan_Kategori.xlsx';
   } else if (isUnits) {
     dialogTitle = 'Import Draf Master Unit (.xlsx)';
-    fileInstruction = 'Sheet Master_Unit draf dengan ID Draf, Kode Final, Nama Final, dan Rekomendasi.';
+    fileInstruction =
+      'Sheet Master_Unit draf dengan ID Draf, Kode Final, Nama Final, dan Rekomendasi.';
     templateFileName = 'Template_Import_Unit.xlsx';
   }
 
@@ -161,10 +164,19 @@ export default function MasterImportDialog({ isOpen, onClose, type = 'items', on
           boxShadow: '0 8px 30px rgba(0, 0, 0, 0.15)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '16px',
+          }}
+        >
           <div>
             <h2 style={{ margin: 0, fontSize: '18px' }}>{dialogTitle}</h2>
-            <div style={{ fontSize: '12px', color: '#5E6070', marginTop: '2px' }}>{fileInstruction}</div>
+            <div style={{ fontSize: '12px', color: '#5E6070', marginTop: '2px' }}>
+              {fileInstruction}
+            </div>
           </div>
           <button
             type="button"
@@ -177,13 +189,29 @@ export default function MasterImportDialog({ isOpen, onClose, type = 'items', on
         </div>
 
         {errorMsg && (
-          <div className="card" style={{ background: '#F8D9D6', borderColor: '#E59B96', color: '#8A1F1B', marginBottom: '16px' }}>
+          <div
+            className="card"
+            style={{
+              background: '#F8D9D6',
+              borderColor: '#E59B96',
+              color: '#8A1F1B',
+              marginBottom: '16px',
+            }}
+          >
             <b>Terjadi Kesalahan:</b> {errorMsg}
           </div>
         )}
 
         {successMsg && (
-          <div className="card" style={{ background: '#DDF1E4', borderColor: '#A2D9B7', color: '#14532D', marginBottom: '16px' }}>
+          <div
+            className="card"
+            style={{
+              background: '#DDF1E4',
+              borderColor: '#A2D9B7',
+              color: '#14532D',
+              marginBottom: '16px',
+            }}
+          >
             <b>Berhasil:</b> {successMsg}
             <div style={{ marginTop: '8px' }}>
               <button type="button" className="btn" onClick={onClose} style={{ minHeight: '36px' }}>
@@ -257,7 +285,16 @@ export default function MasterImportDialog({ isOpen, onClose, type = 'items', on
                     </SearchableSelect>
                   </label>
 
-                  <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px', cursor: 'pointer', paddingBottom: '10px' }}>
+                  <label
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: '8px',
+                      cursor: 'pointer',
+                      paddingBottom: '10px',
+                    }}
+                  >
                     <input
                       type="checkbox"
                       checked={updatePrices}
@@ -291,7 +328,14 @@ export default function MasterImportDialog({ isOpen, onClose, type = 'items', on
         {/* Hasil Simulasi Dry Run */}
         {dryRunResult && (
           <div style={{ marginTop: '20px', borderTop: '1px solid #E6E0D6', paddingTop: '16px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '10px',
+              }}
+            >
               <h2 style={{ fontSize: '15px', margin: 0 }}>Hasil Simulasi Berkas</h2>
               <span className="chip wn">Mode Simulasi (Dry Run)</span>
             </div>
@@ -363,20 +407,33 @@ export default function MasterImportDialog({ isOpen, onClose, type = 'items', on
                 <div style={{ marginTop: '12px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <span className="chip wn">{summary.coa_changed ?? 0} barang COA-nya berubah</span>
                   <span className="chip wn">{summary.hpp_zero ?? 0} barang HPP 0</span>
-                  <span className="chip nt">{summary.prices_to_update ?? 0} harga akan diperbarui</span>
+                  <span className="chip nt">
+                    {summary.prices_to_update ?? 0} harga akan diperbarui
+                  </span>
                 </div>
               )}
             </div>
 
             {/* Galat Baris */}
             {errorsList.length > 0 ? (
-              <div className="card" style={{ background: '#F8D9D6', borderColor: '#E59B96', marginBottom: '16px' }}>
+              <div
+                className="card"
+                style={{ background: '#F8D9D6', borderColor: '#E59B96', marginBottom: '16px' }}
+              >
                 <b style={{ color: '#8A1F1B' }}>Ditemukan {errorsList.length} Galat Baris:</b>
-                <div style={{ maxHeight: '160px', overflowY: 'auto', marginTop: '8px', fontSize: '13px' }}>
+                <div
+                  style={{
+                    maxHeight: '160px',
+                    overflowY: 'auto',
+                    marginTop: '8px',
+                    fontSize: '13px',
+                  }}
+                >
                   <ul style={{ margin: 0, paddingLeft: '20px', color: '#8A1F1B' }}>
                     {errorsList.slice(0, 50).map((err, idx) => (
                       <li key={idx}>
-                        Baris {err.row || err.row_number || '?'}: {err.message || err.error || 'Galat validasi data'}
+                        Baris {err.row || err.row_number || '?'}:{' '}
+                        {err.message || err.error || 'Galat validasi data'}
                       </li>
                     ))}
                   </ul>
@@ -395,20 +452,10 @@ export default function MasterImportDialog({ isOpen, onClose, type = 'items', on
 
             {/* Tombol Konfirmasi Import Riil */}
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <button
-                type="button"
-                className="btn"
-                onClick={handleRealImport}
-                disabled={loading}
-              >
+              <button type="button" className="btn" onClick={handleRealImport} disabled={loading}>
                 {loading ? 'Menyimpan ke Database...' : '2. Konfirmasi Simpan ke Database'}
               </button>
-              <button
-                type="button"
-                className="btn b2"
-                onClick={onClose}
-                disabled={loading}
-              >
+              <button type="button" className="btn b2" onClick={onClose} disabled={loading}>
                 Batal
               </button>
             </div>

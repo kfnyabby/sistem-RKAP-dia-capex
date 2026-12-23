@@ -23,7 +23,7 @@ export default function AddMasterItemDialog({ isOpen, onClose, docId, onItemAdde
     queryKey: ['coaGroups'],
     queryFn: async () => {
       const res = await masterApi.getCoaGroups();
-      return Array.isArray(res) ? res : (res?.data || []);
+      return Array.isArray(res) ? res : res?.data || [];
     },
     enabled: isOpen,
   });
@@ -149,7 +149,8 @@ export default function AddMasterItemDialog({ isOpen, onClose, docId, onItemAdde
               Tambah Barang dari Master
             </h2>
             <div style={{ fontSize: '12px', color: '#5E6070', marginTop: '2px' }}>
-              Pilih barang logistik yang sudah terdaftar di master untuk dimasukkan ke anggaran biaya.
+              Pilih barang logistik yang sudah terdaftar di master untuk dimasukkan ke anggaran
+              biaya.
             </div>
           </div>
           <button
@@ -237,13 +238,19 @@ export default function AddMasterItemDialog({ isOpen, onClose, docId, onItemAdde
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan="5" style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
+                  <td
+                    colSpan="5"
+                    style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}
+                  >
                     Memuat katalog barang master...
                   </td>
                 </tr>
               ) : isError ? (
                 <tr>
-                  <td colSpan="5" style={{ textAlign: 'center', padding: '24px', color: '#8A1F1B' }}>
+                  <td
+                    colSpan="5"
+                    style={{ textAlign: 'center', padding: '24px', color: '#8A1F1B' }}
+                  >
                     Gagal memuat katalog barang: {error?.message || 'Galat tidak diketahui'}
                     <div style={{ marginTop: '8px' }}>
                       <button type="button" className="btn b2" onClick={() => refetch()}>
@@ -254,7 +261,10 @@ export default function AddMasterItemDialog({ isOpen, onClose, docId, onItemAdde
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan="5" style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}>
+                  <td
+                    colSpan="5"
+                    style={{ textAlign: 'center', padding: '24px', color: '#5E6070' }}
+                  >
                     Tidak ada barang master yang cocok atau semua barang sudah ada di dokumen ini.
                   </td>
                 </tr>
@@ -311,7 +321,10 @@ export default function AddMasterItemDialog({ isOpen, onClose, docId, onItemAdde
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <label htmlFor="qtyInput" style={{ flexDirection: 'row', alignItems: 'center', gap: '8px' }}>
+            <label
+              htmlFor="qtyInput"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: '8px' }}
+            >
               <span style={{ fontWeight: 600, color: '#1F2233' }}>Qty RKAP:</span>
               <input
                 id="qtyInput"
@@ -327,7 +340,8 @@ export default function AddMasterItemDialog({ isOpen, onClose, docId, onItemAdde
             </label>
             {selectedItem && (
               <span className="lb">
-                Subtotal: <b>Rp {formatRupiah((parseInt(qty, 10) || 0) * (selectedItem.price || 0))}</b>
+                Subtotal:{' '}
+                <b>Rp {formatRupiah((parseInt(qty, 10) || 0) * (selectedItem.price || 0))}</b>
               </span>
             )}
           </div>

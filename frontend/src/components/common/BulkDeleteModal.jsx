@@ -77,7 +77,15 @@ export default function BulkDeleteModal({
           boxSizing: 'border-box',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '14px' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px',
+            marginBottom: '14px',
+          }}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div
               style={{
@@ -134,13 +142,23 @@ export default function BulkDeleteModal({
         {!result ? (
           <form onSubmit={handleSubmit}>
             {isAll ? (
-              <p style={{ margin: '0 0 12px', fontSize: '14px', color: '#1F2233', lineHeight: 1.5 }}>
-                Anda akan menghapus permanen <strong>seluruh data {entityLabel.toLowerCase()}</strong> pada tab ini
-                (mencakup seluruh halaman, total saat ini <strong>{new Intl.NumberFormat('id-ID').format(totalCount)}</strong> data).
+              <p
+                style={{ margin: '0 0 12px', fontSize: '14px', color: '#1F2233', lineHeight: 1.5 }}
+              >
+                Anda akan menghapus permanen{' '}
+                <strong>seluruh data {entityLabel.toLowerCase()}</strong> pada tab ini (mencakup
+                seluruh halaman, total saat ini{' '}
+                <strong>{new Intl.NumberFormat('id-ID').format(totalCount)}</strong> data).
               </p>
             ) : (
-              <p style={{ margin: '0 0 12px', fontSize: '14px', color: '#1F2233', lineHeight: 1.5 }}>
-                Apakah Anda yakin ingin menghapus permanen <strong>{selectedIds.length} {entityLabel.toLowerCase()}</strong> yang dipilih?
+              <p
+                style={{ margin: '0 0 12px', fontSize: '14px', color: '#1F2233', lineHeight: 1.5 }}
+              >
+                Apakah Anda yakin ingin menghapus permanen{' '}
+                <strong>
+                  {selectedIds.length} {entityLabel.toLowerCase()}
+                </strong>{' '}
+                yang dipilih?
               </p>
             )}
 
@@ -156,14 +174,16 @@ export default function BulkDeleteModal({
                 lineHeight: 1.5,
               }}
             >
-              Data yang belum dipakai transaksi akan <b>dihapus permanen</b> dan tidak dapat dikembalikan. Data yang masih
-              digunakan oleh anggaran, COA, jurnal, atau relasi aktif lainnya akan <b>dilewati otomatis</b> dan dilaporkan pada ringkasan hasil.
+              Data yang belum dipakai transaksi akan <b>dihapus permanen</b> dan tidak dapat
+              dikembalikan. Data yang masih digunakan oleh anggaran, COA, jurnal, atau relasi aktif
+              lainnya akan <b>dilewati otomatis</b> dan dilaporkan pada ringkasan hasil.
             </div>
 
             {isAll && (
               <label style={{ marginBottom: '16px' }}>
                 <span>
-                  Ketik <strong style={{ color: '#8A1F1B' }}>HAPUS SEMUA</strong> untuk mengonfirmasi:
+                  Ketik <strong style={{ color: '#8A1F1B' }}>HAPUS SEMUA</strong> untuk
+                  mengonfirmasi:
                 </span>
                 <input
                   type="text"
@@ -176,7 +196,9 @@ export default function BulkDeleteModal({
               </label>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
+            <div
+              style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}
+            >
               <button
                 type="button"
                 className="btn b2"
@@ -228,7 +250,10 @@ export default function BulkDeleteModal({
                 </div>
                 <div>
                   <div className="lb">Dilewati (Masih Dipakai)</div>
-                  <div className="vl" style={{ color: result.skipped_count > 0 ? '#7A3E00' : '#5E6070' }}>
+                  <div
+                    className="vl"
+                    style={{ color: result.skipped_count > 0 ? '#7A3E00' : '#5E6070' }}
+                  >
                     {new Intl.NumberFormat('id-ID').format(result.skipped_count ?? 0)}
                   </div>
                 </div>
@@ -237,7 +262,14 @@ export default function BulkDeleteModal({
 
             {Array.isArray(result.skipped) && result.skipped.length > 0 && (
               <div style={{ marginBottom: '14px' }}>
-                <div style={{ fontSize: '12px', fontWeight: 600, color: '#5E6070', marginBottom: '6px' }}>
+                <div
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    color: '#5E6070',
+                    marginBottom: '6px',
+                  }}
+                >
                   Daftar data yang dilewati:
                 </div>
                 <div
@@ -251,7 +283,15 @@ export default function BulkDeleteModal({
                     background: '#fff',
                   }}
                 >
-                  <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <ul
+                    style={{
+                      margin: 0,
+                      paddingLeft: '18px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '4px',
+                    }}
+                  >
                     {result.skipped.map((item) => (
                       <li key={item.id}>
                         <b>

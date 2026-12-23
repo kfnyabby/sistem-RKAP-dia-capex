@@ -66,7 +66,7 @@ export const budgetApi = {
     return res.data;
   },
 
-  // --- PEMANGKASAN ANGGARAN (FASE 5B) ---
+  // --- PEMANGKASAN ANGGARAN ---
   cutLine: async (docId, lineType, lineId, { approved_amount, reason }) => {
     const res = await api.put(`/budget-docs/${docId}/lines/${lineType}/${lineId}/cut`, {
       approved_amount,
@@ -87,4 +87,3 @@ export const budgetApi = {
 };
 
 export default budgetApi;
-

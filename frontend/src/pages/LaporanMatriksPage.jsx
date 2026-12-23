@@ -28,13 +28,13 @@ export default function LaporanMatriksPage() {
     queryKey: ['periods'],
     queryFn: async () => {
       const data = await budgetApi.getPeriods();
-      return Array.isArray(data) ? data : (data?.data || []);
+      return Array.isArray(data) ? data : data?.data || [];
     },
   });
 
   const periods = useMemo(() => {
     const raw = periodsQuery.data;
-    return Array.isArray(raw) ? raw : (raw?.data || []);
+    return Array.isArray(raw) ? raw : raw?.data || [];
   }, [periodsQuery.data]);
 
   const activeYear = selectedYear || (periods.length > 0 ? String(periods[0].year) : '2027');
@@ -54,13 +54,13 @@ export default function LaporanMatriksPage() {
     queryKey: ['coa-groups'],
     queryFn: async () => {
       const res = await masterApi.getCoaGroups();
-      return Array.isArray(res) ? res : (res?.data || []);
+      return Array.isArray(res) ? res : res?.data || [];
     },
   });
 
   const coaGroups = useMemo(() => {
     const raw = coaGroupsQuery.data;
-    return Array.isArray(raw) ? raw : (raw?.data || []);
+    return Array.isArray(raw) ? raw : raw?.data || [];
   }, [coaGroupsQuery.data]);
 
   // 4. Load Matrix Report Data
@@ -276,24 +276,31 @@ export default function LaporanMatriksPage() {
 
           <label htmlFor="fd" style={{ minWidth: 200 }}>
             Dasar angka kolom COA
-            <SearchableSelect
-              id="fd"
-              value={basis}
-              onChange={(e) => setBasis(e.target.value)}
-            >
+            <SearchableSelect id="fd" value={basis} onChange={(e) => setBasis(e.target.value)}>
               <option value="net">Setelah pemangkasan</option>
               <option value="submitted">Sebelum pemangkasan (diajukan)</option>
             </SearchableSelect>
           </label>
 
-          <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 6, cursor: 'pointer', height: '34px' }}>
+          <label
+            style={{
+              display: 'flex',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              cursor: 'pointer',
+              height: '34px',
+            }}
+          >
             <input
               type="checkbox"
               checked={hideEmpty}
               onChange={(e) => setHideEmpty(e.target.checked)}
               style={{ width: 16, height: 16, minHeight: 'auto' }}
             />
-            <span style={{ fontSize: 13, color: '#1F2233' }}>Sembunyikan unit &amp; COA kosong</span>
+            <span style={{ fontSize: 13, color: '#1F2233' }}>
+              Sembunyikan unit &amp; COA kosong
+            </span>
           </label>
 
           <button
@@ -322,28 +329,42 @@ export default function LaporanMatriksPage() {
           </div>
         ) : matrixQuery.isError ? (
           <div style={{ padding: 48, textAlign: 'center', color: '#8A1F1B', fontSize: 13 }}>
-            Gagal memuat matriks: {matrixQuery.error?.response?.data?.message || matrixQuery.error?.message}
+            Gagal memuat matriks:{' '}
+            {matrixQuery.error?.response?.data?.message || matrixQuery.error?.message}
           </div>
         ) : columns.length === 0 || companies.length === 0 ? (
           <div style={{ padding: 48, textAlign: 'center', color: '#5E6070', fontSize: 13 }}>
-            Belum ada data anggaran biaya untuk parameter filter yang dipilih pada periode TH {activeYear}.
+            Belum ada data anggaran biaya untuk parameter filter yang dipilih pada periode TH{' '}
+            {activeYear}.
           </div>
         ) : (
           <table className="mx" style={{ width: 'max-content', minWidth: '100%' }}>
             <thead>
               {/* Header Baris 1: Company, Unit, Klasifikasi, Kelompok COA (.cat), TOTAL BIAYA */}
               <tr>
-                <th className="h1 s1" rowSpan={3}>Company</th>
-                <th className="h1 s2" rowSpan={3}>Unit (analytic group)</th>
-                <th className="h1" rowSpan={3}>Klasifikasi</th>
+                <th className="h1 s1" rowSpan={3}>
+                  Company
+                </th>
+                <th className="h1 s2" rowSpan={3}>
+                  Unit (analytic group)
+                </th>
+                <th className="h1" rowSpan={3}>
+                  Klasifikasi
+                </th>
                 {columns.map((grp) => (
                   <th key={grp.group_id || grp.group} className="cat" colSpan={grp.coas.length + 1}>
                     {grp.group}
                   </th>
                 ))}
-                <th className="tt2" rowSpan={3}>TOTAL BIAYA</th>
-                <th className="tt2" rowSpan={3}>PEMANGKASAN</th>
-                <th className="tt2" rowSpan={3}>SETELAH PEMANGKASAN</th>
+                <th className="tt2" rowSpan={3}>
+                  TOTAL BIAYA
+                </th>
+                <th className="tt2" rowSpan={3}>
+                  PEMANGKASAN
+                </th>
+                <th className="tt2" rowSpan={3}>
+                  SETELAH PEMANGKASAN
+                </th>
               </tr>
 
               {/* Header Baris 2: Nama COA (.cn), Subtotal Kelompok (.tt2) */}
@@ -372,13 +393,24 @@ export default function LaporanMatriksPage() {
                 <td className="s2">TOTAL CN + CNH</td>
                 <td></td>
                 {columns.map((grp) => (
-                  <GroupGrandTotalCells key={`gt_${grp.group_id || grp.group}`} grp={grp} grandTotal={grandTotal} />
+                  <GroupGrandTotalCells
+                    key={`gt_${grp.group_id || grp.group}`}
+                    grp={grp}
+                    grandTotal={grandTotal}
+                  />
                 ))}
-                <td className="tt">Rp {formatRupiah(grandTotal.total_submitted ?? grandTotal.total ?? 0)}</td>
-                <td className="tot" style={{ color: (grandTotal.cut_total || 0) > 0 ? '#F8D9D6' : '#fff' }}>
+                <td className="tt">
+                  Rp {formatRupiah(grandTotal.total_submitted ?? grandTotal.total ?? 0)}
+                </td>
+                <td
+                  className="tot"
+                  style={{ color: (grandTotal.cut_total || 0) > 0 ? '#F8D9D6' : '#fff' }}
+                >
                   {(grandTotal.cut_total || 0) > 0 ? `−${formatRupiah(grandTotal.cut_total)}` : '0'}
                 </td>
-                <td className="tt">Rp {formatRupiah(grandTotal.total_net ?? grandTotal.total ?? 0)}</td>
+                <td className="tt">
+                  Rp {formatRupiah(grandTotal.total_net ?? grandTotal.total ?? 0)}
+                </td>
               </tr>
             </tbody>
           </table>
@@ -386,7 +418,10 @@ export default function LaporanMatriksPage() {
       </div>
 
       <p style={{ margin: '12px 0 0', fontSize: 13, color: '#5E6070' }}>
-        Matriks menampilkan kategori biaya saja (kode COA 4.x s.d. 5.99.4). Beban penyusutan investasi tahun {activeYear} ditempatkan langsung pada kolom COA Penyusutan (5.4, 5.4.1–5.4.4) sehingga sudah tercakup dalam TOTAL BIAYA. PEMANGKASAN = selisih nilai diajukan dan nilai disetujui (ditampilkan negatif).
+        Matriks menampilkan kategori biaya saja (kode COA 4.x s.d. 5.99.4). Beban penyusutan
+        investasi tahun {activeYear} ditempatkan langsung pada kolom COA Penyusutan (5.4,
+        5.4.1–5.4.4) sehingga sudah tercakup dalam TOTAL BIAYA. PEMANGKASAN = selisih nilai diajukan
+        dan nilai disetujui (ditampilkan negatif).
       </p>
     </>
   );
@@ -424,7 +459,12 @@ function CompanyMatrixRows({ comp, columns }) {
     <>
       {/* Setiap Instalasi di Perusahaan */}
       {(Array.isArray(comp?.instalasi) ? comp.instalasi : []).map((inst, iIdx) => (
-        <InstalasiMatrixRows key={`${comp.code}_inst_${iIdx}`} comp={comp} inst={inst} columns={columns} />
+        <InstalasiMatrixRows
+          key={`${comp.code}_inst_${iIdx}`}
+          comp={comp}
+          inst={inst}
+          columns={columns}
+        />
       ))}
 
       {/* Baris Subtotal Perusahaan (.st) */}
@@ -444,11 +484,18 @@ function CompanyMatrixRows({ comp, columns }) {
             />
           );
         })}
-        <td className="tt">Rp {formatRupiah(comp.subtotal?.total_submitted ?? comp.subtotal?.total ?? 0)}</td>
-        <td className="tot" style={{ color: (comp.subtotal?.cut_total || 0) > 0 ? '#8A1F1B' : undefined }}>
+        <td className="tt">
+          Rp {formatRupiah(comp.subtotal?.total_submitted ?? comp.subtotal?.total ?? 0)}
+        </td>
+        <td
+          className="tot"
+          style={{ color: (comp.subtotal?.cut_total || 0) > 0 ? '#8A1F1B' : undefined }}
+        >
           {(comp.subtotal?.cut_total || 0) > 0 ? `−${formatRupiah(comp.subtotal.cut_total)}` : '0'}
         </td>
-        <td className="tt">Rp {formatRupiah(comp.subtotal?.total_net ?? comp.subtotal?.total ?? 0)}</td>
+        <td className="tt">
+          Rp {formatRupiah(comp.subtotal?.total_net ?? comp.subtotal?.total ?? 0)}
+        </td>
       </tr>
     </>
   );
@@ -464,7 +511,8 @@ function InstalasiMatrixRows({ comp, inst, columns }) {
             <Chip variant="nt">{comp.code}</Chip>
           </td>
           <td className="s2">
-            {unit.code ? `[${unit.code}] ` : ''}{unit.name}
+            {unit.code ? `[${unit.code}] ` : ''}
+            {unit.name}
           </td>
           <td>{unit.classification || '—'}</td>
 
@@ -482,7 +530,10 @@ function InstalasiMatrixRows({ comp, inst, columns }) {
           })}
 
           <td className="tt">Rp {formatRupiah(unit.total_submitted ?? unit.total ?? 0)}</td>
-          <td className={(unit.cut_total || 0) > 0 ? 'n' : 'n z'} style={{ color: (unit.cut_total || 0) > 0 ? '#8A1F1B' : undefined }}>
+          <td
+            className={(unit.cut_total || 0) > 0 ? 'n' : 'n z'}
+            style={{ color: (unit.cut_total || 0) > 0 ? '#8A1F1B' : undefined }}
+          >
             {(unit.cut_total || 0) > 0 ? `−${formatRupiah(unit.cut_total)}` : '0'}
           </td>
           <td className="tt">Rp {formatRupiah(unit.total_net ?? unit.total ?? 0)}</td>
@@ -509,11 +560,18 @@ function InstalasiMatrixRows({ comp, inst, columns }) {
           );
         })}
 
-        <td className="gb gt">Rp {formatRupiah(inst.subtotal?.total_submitted ?? inst.subtotal?.total ?? 0)}</td>
-        <td className="gb" style={{ color: (inst.subtotal?.cut_total || 0) > 0 ? '#8A1F1B' : undefined }}>
+        <td className="gb gt">
+          Rp {formatRupiah(inst.subtotal?.total_submitted ?? inst.subtotal?.total ?? 0)}
+        </td>
+        <td
+          className="gb"
+          style={{ color: (inst.subtotal?.cut_total || 0) > 0 ? '#8A1F1B' : undefined }}
+        >
           {(inst.subtotal?.cut_total || 0) > 0 ? `−${formatRupiah(inst.subtotal.cut_total)}` : '0'}
         </td>
-        <td className="gb gt">Rp {formatRupiah(inst.subtotal?.total_net ?? inst.subtotal?.total ?? 0)}</td>
+        <td className="gb gt">
+          Rp {formatRupiah(inst.subtotal?.total_net ?? inst.subtotal?.total ?? 0)}
+        </td>
       </tr>
     </>
   );
@@ -524,14 +582,22 @@ function GroupCells({ grp, values, groupTotalVal, cellClass, totClass = 'tot' })
     <>
       {(Array.isArray(grp?.coas) ? grp.coas : []).map((coa) => {
         const val = values[coa.code] || 0;
-        const cls = cellClass ? (val === 0 ? `${cellClass} z` : cellClass) : (val === 0 ? 'n z' : 'n');
+        const cls = cellClass
+          ? val === 0
+            ? `${cellClass} z`
+            : cellClass
+          : val === 0
+            ? 'n z'
+            : 'n';
         return (
           <td key={coa.code} className={cls}>
             {formatRupiah(val)}
           </td>
         );
       })}
-      <td className={groupTotalVal === 0 ? `${totClass} z` : totClass}>{formatRupiah(groupTotalVal)}</td>
+      <td className={groupTotalVal === 0 ? `${totClass} z` : totClass}>
+        {formatRupiah(groupTotalVal)}
+      </td>
     </>
   );
 }

@@ -118,11 +118,7 @@ const resetPassword = async (req, res, next) => {
       });
     }
 
-    const result = await userService.resetPassword(
-      req.params.id,
-      parseResult.data,
-      req.user.id
-    );
+    const result = await userService.resetPassword(req.params.id, parseResult.data, req.user.id);
     res.json(result);
   } catch (err) {
     next(err);
@@ -138,4 +134,3 @@ module.exports = {
   updateUnits,
   resetPassword,
 };
-

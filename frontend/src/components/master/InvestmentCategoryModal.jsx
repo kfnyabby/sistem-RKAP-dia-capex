@@ -67,7 +67,14 @@ export default function InvestmentCategoryModal({
           boxShadow: '0 8px 30px rgba(0, 0, 0, 0.15)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '16px',
+          }}
+        >
           <div>
             <h2 style={{ margin: 0, fontSize: '18px' }}>
               {category?.id ? 'Ubah Kategori Investasi' : 'Tambah Kategori Investasi Baru'}
@@ -87,7 +94,15 @@ export default function InvestmentCategoryModal({
         </div>
 
         {errorMsg && (
-          <div className="card" style={{ background: '#F8D9D6', borderColor: '#E59B96', color: '#8A1F1B', marginBottom: '14px' }}>
+          <div
+            className="card"
+            style={{
+              background: '#F8D9D6',
+              borderColor: '#E59B96',
+              color: '#8A1F1B',
+              marginBottom: '14px',
+            }}
+          >
             {errorMsg}
           </div>
         )}
@@ -154,9 +169,18 @@ export default function InvestmentCategoryModal({
                 </button>
               )}
               <button type="submit" className="btn" disabled={mutation.isPending}>
-                {mutation.isPending ? 'Menyimpan...' : category?.id ? 'Simpan Perubahan' : 'Tambahkan'}
+                {mutation.isPending
+                  ? 'Menyimpan...'
+                  : category?.id
+                    ? 'Simpan Perubahan'
+                    : 'Tambahkan'}
               </button>
-              <button type="button" className="btn b2" onClick={onClose} disabled={mutation.isPending}>
+              <button
+                type="button"
+                className="btn b2"
+                onClick={onClose}
+                disabled={mutation.isPending}
+              >
                 Batal
               </button>
             </div>

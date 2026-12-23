@@ -48,8 +48,12 @@ export default function RealisasiPage() {
   const unitsQuery = useQuery({
     queryKey: ['units', companyCode],
     queryFn: async () => {
-      const res = await masterApi.getUnits({ company_code: companyCode, is_active: true, per_page: 500 });
-      return Array.isArray(res) ? res : (res?.data || []);
+      const res = await masterApi.getUnits({
+        company_code: companyCode,
+        is_active: true,
+        per_page: 500,
+      });
+      return Array.isArray(res) ? res : res?.data || [];
     },
   });
 
@@ -80,7 +84,9 @@ export default function RealisasiPage() {
       const res = await realizationApi.getUnmappedUnits(activeBatchId);
       return res?.data || [];
     },
-    enabled: Boolean(activeBatchId && (activeBatch?.status === 'PREVIEW' || activeBatch?.status === 'PROCESSING')),
+    enabled: Boolean(
+      activeBatchId && (activeBatch?.status === 'PREVIEW' || activeBatch?.status === 'PROCESSING')
+    ),
   });
 
   const unmappedUnits = Array.isArray(unmappedQuery.data) ? unmappedQuery.data : [];
@@ -93,7 +99,9 @@ export default function RealisasiPage() {
       const res = await realizationApi.getErrors(activeBatchId, { per_page: 50 });
       return res?.data || [];
     },
-    enabled: Boolean(activeBatchId && (activeBatch?.status === 'PREVIEW' || activeBatch?.status === 'CONFIRMED')),
+    enabled: Boolean(
+      activeBatchId && (activeBatch?.status === 'PREVIEW' || activeBatch?.status === 'CONFIRMED')
+    ),
   });
 
   const batchErrors = Array.isArray(errorsQuery.data) ? errorsQuery.data : [];
@@ -142,7 +150,9 @@ export default function RealisasiPage() {
   const confirmMutation = useMutation({
     mutationFn: (batchId) => realizationApi.confirmImport(batchId),
     onSuccess: () => {
-      setAlertSuccess('Batch import realisasi pemakaian logistik berhasil dikonfirmasi (CONFIRMED) dan aktif sebagai pembanding tahun lalu.');
+      setAlertSuccess(
+        'Batch import realisasi pemakaian logistik berhasil dikonfirmasi (CONFIRMED) dan aktif sebagai pembanding tahun lalu.'
+      );
       setUploadError(null);
       queryClient.invalidateQueries({ queryKey: ['import-detail', activeBatchId] });
       queryClient.invalidateQueries({ queryKey: ['realization-history'] });
@@ -155,7 +165,9 @@ export default function RealisasiPage() {
   const rollbackMutation = useMutation({
     mutationFn: (batchId) => realizationApi.rollbackImport(batchId),
     onSuccess: () => {
-      setAlertSuccess('Batch import realisasi berhasil dibatalkan (rollback). Seluruh data terkait telah dihapus.');
+      setAlertSuccess(
+        'Batch import realisasi berhasil dibatalkan (rollback). Seluruh data terkait telah dihapus.'
+      );
       setUploadError(null);
       queryClient.invalidateQueries({ queryKey: ['realization-history'] });
       setActiveBatchId(null);
@@ -231,7 +243,11 @@ export default function RealisasiPage() {
       );
       return;
     }
-    if (!window.confirm('Konfirmasi import realisasi ini? Data akan berstatus CONFIRMED dan masuk perhitungan realisasi.')) {
+    if (
+      !window.confirm(
+        'Konfirmasi import realisasi ini? Data akan berstatus CONFIRMED dan masuk perhitungan realisasi.'
+      )
+    ) {
       return;
     }
     confirmMutation.mutate(activeBatchId);
@@ -240,7 +256,11 @@ export default function RealisasiPage() {
   const handleRollback = (batchIdToRollback) => {
     const id = batchIdToRollback || activeBatchId;
     if (!id) return;
-    if (!window.confirm('Batalkan (rollback) batch import ini? Seluruh baris realisasi pemakaian pada batch ini akan dihapus secara permanen.')) {
+    if (
+      !window.confirm(
+        'Batalkan (rollback) batch import ini? Seluruh baris realisasi pemakaian pada batch ini akan dihapus secara permanen.'
+      )
+    ) {
       return;
     }
     rollbackMutation.mutate(id);
@@ -254,7 +274,16 @@ export default function RealisasiPage() {
       />
 
       {/* Stepper Indikator Langkah (Satu Warna Chip NT Sesuai DESIGN.md) */}
-      <ol style={{ display: 'flex', gap: 8, listStyle: 'none', margin: 0, padding: 0, flexWrap: 'wrap' }}>
+      <ol
+        style={{
+          display: 'flex',
+          gap: 8,
+          listStyle: 'none',
+          margin: 0,
+          padding: 0,
+          flexWrap: 'wrap',
+        }}
+      >
         <li>
           <span
             className="chip nt"
@@ -351,19 +380,29 @@ export default function RealisasiPage() {
           <ul style={{ margin: 0, paddingLeft: 18 }}>
             <li>
               <b>6 Kolom Wajib</b> (harus ada di baris header):{' '}
-              <b><code>Tanggal Pemakaian</code>, <code>Nama Unit</code>, <code>ID Barang</code>,{' '}
-              <code>Nama Barang</code>, <code>Input Pemakaian</code>, dan <code>Harga Beli</code>{' '}</b>
-              <i>(dipakai untuk menghitung total nominal realisasi di Dashboard &amp; Laporan; pada tabel Anggaran Biaya hanya menampilkan kuantum/Qty)</i>.
+              <b>
+                <code>Tanggal Pemakaian</code>, <code>Nama Unit</code>, <code>ID Barang</code>,{' '}
+                <code>Nama Barang</code>, <code>Input Pemakaian</code>, dan{' '}
+                <code>Harga Beli</code>{' '}
+              </b>
+              <i>
+                (dipakai untuk menghitung total nominal realisasi di Dashboard &amp; Laporan; pada
+                tabel Anggaran Biaya hanya menampilkan kuantum/Qty)
+              </i>
+              .
             </li>
             <li>
-              <b>Kolom Opsional</b> (otomatis dibaca bila tersedia):{' '}
-              <code>Status Transaksi</code> (hanya baris berstatus <b>Terproses</b> dengan pemakaian &gt; 0 yang dihitung; <i>Draft</i>/<i>Pengajuan</i> dilewati),{' '}
-              <code>Total Harga</code> (bila tidak ada, nominal dihitung dari <i>Input Pemakaian × Harga Beli</i>),{' '}
-              <code>Nama Gudang</code> (cadangan bila <code>Nama Unit</code> kosong), dan{' '}
-              <code>ID Pemakaian</code> (deteksi duplikat pada mode <i>Tambahkan saja</i>).
+              <b>Kolom Opsional</b> (otomatis dibaca bila tersedia): <code>Status Transaksi</code>{' '}
+              (hanya baris berstatus <b>Terproses</b> dengan pemakaian &gt; 0 yang dihitung;{' '}
+              <i>Draft</i>/<i>Pengajuan</i> dilewati), <code>Total Harga</code> (bila tidak ada,
+              nominal dihitung dari <i>Input Pemakaian × Harga Beli</i>), <code>Nama Gudang</code>{' '}
+              (cadangan bila <code>Nama Unit</code> kosong), dan <code>ID Pemakaian</code> (deteksi
+              duplikat pada mode <i>Tambahkan saja</i>).
             </li>
             <li>
-              <b>Pemetaan Otomatis:</b> Akun COA diturunkan otomatis dari Master Barang berdasarkan <code>ID Barang</code> / <code>Nama Barang</code>, dan satu berkas boleh memuat satu maupun beberapa bulan sekaligus.
+              <b>Pemetaan Otomatis:</b> Akun COA diturunkan otomatis dari Master Barang berdasarkan{' '}
+              <code>ID Barang</code> / <code>Nama Barang</code>, dan satu berkas boleh memuat satu
+              maupun beberapa bulan sekaligus.
             </li>
           </ul>
         </div>
@@ -407,11 +446,7 @@ export default function RealisasiPage() {
               </SearchableSelect>
             </label>
 
-            <button
-              type="submit"
-              className="btn"
-              disabled={!selectedFile || isUploading}
-            >
+            <button type="submit" className="btn" disabled={!selectedFile || isUploading}>
               {isUploading ? 'Mengunggah...' : 'Unggah dan pratinjau'}
             </button>
           </div>
@@ -419,14 +454,37 @@ export default function RealisasiPage() {
 
         {/* Status Polling Latar Belakang */}
         {activeBatch && activeBatch.status === 'PROCESSING' && (
-          <div style={{ marginTop: 14, padding: 12, background: '#FAF7F2', borderRadius: 6, border: '1px solid #E6E0D6' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+          <div
+            style={{
+              marginTop: 14,
+              padding: 12,
+              background: '#FAF7F2',
+              borderRadius: 6,
+              border: '1px solid #E6E0D6',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 6,
+              }}
+            >
               <span style={{ fontWeight: 600, fontSize: 13, color: '#1F2233' }}>
                 ⏳ Memproses berkas pemakaian logistik di latar belakang...
               </span>
               <Chip variant="wn">Sedang membaca baris</Chip>
             </div>
-            <div style={{ width: '100%', height: 8, background: '#E6E0D6', borderRadius: 4, overflow: 'hidden' }}>
+            <div
+              style={{
+                width: '100%',
+                height: 8,
+                background: '#E6E0D6',
+                borderRadius: 4,
+                overflow: 'hidden',
+              }}
+            >
               <div
                 style={{
                   width: `${activeBatch.progress_percent || 30}%`,
@@ -437,7 +495,8 @@ export default function RealisasiPage() {
               />
             </div>
             <p style={{ margin: '8px 0 0', fontSize: 12, color: '#5E6070' }}>
-              Baris terbaca saat ini: <b>{formatNumber(activeBatch.rows_read || 0)}</b>. Proses berjalan di server, halaman boleh ditinggalkan dan data tidak akan hilang.
+              Baris terbaca saat ini: <b>{formatNumber(activeBatch.rows_read || 0)}</b>. Proses
+              berjalan di server, halaman boleh ditinggalkan dan data tidak akan hilang.
             </p>
           </div>
         )}
@@ -445,14 +504,19 @@ export default function RealisasiPage() {
         {/* Informasi Periode Terdeteksi saat PREVIEW atau CONFIRMED */}
         {activeBatch && activeBatch.status !== 'PROCESSING' && (
           <p style={{ margin: '10px 0 0', fontSize: 13, color: '#5E6070' }}>
-            Periode terdeteksi dari kolom Tanggal Pemakaian: <b>{activeBatch.period || '—'}</b>. Berkas ini memiliki{' '}
-            <b>{formatNumber(activeBatch.rows_total || activeBatch.rows_read || 0)}</b> baris. Selesai diproses dalam{' '}
-            <b>{activeBatch.read_seconds || 0} detik</b>.
+            Periode terdeteksi dari kolom Tanggal Pemakaian: <b>{activeBatch.period || '—'}</b>.
+            Berkas ini memiliki{' '}
+            <b>{formatNumber(activeBatch.rows_total || activeBatch.rows_read || 0)}</b> baris.
+            Selesai diproses dalam <b>{activeBatch.read_seconds || 0} detik</b>.
             {activeBatch.status === 'CONFIRMED' && (
-              <span style={{ color: '#14532D', fontWeight: 600, marginLeft: 8 }}>✓ Telah dikonfirmasi</span>
+              <span style={{ color: '#14532D', fontWeight: 600, marginLeft: 8 }}>
+                ✓ Telah dikonfirmasi
+              </span>
             )}
             {activeBatch.status === 'PREVIEW' && (
-              <span style={{ color: '#7A3E00', fontWeight: 600, marginLeft: 8 }}>• Menunggu konfirmasi</span>
+              <span style={{ color: '#7A3E00', fontWeight: 600, marginLeft: 8 }}>
+                • Menunggu konfirmasi
+              </span>
             )}
           </p>
         )}
@@ -463,7 +527,9 @@ export default function RealisasiPage() {
         <div className="g4" style={{ marginTop: 12 }}>
           <div className="card">
             <div className="lb">Baris dibaca</div>
-            <div className="vl">{formatNumber(activeBatch.rows_total || activeBatch.rows_read || 0)}</div>
+            <div className="vl">
+              {formatNumber(activeBatch.rows_total || activeBatch.rows_read || 0)}
+            </div>
           </div>
           <div className="card">
             <div className="lb">Dipakai sebagai realisasi</div>
@@ -490,7 +556,9 @@ export default function RealisasiPage() {
               {formatNumber(activeBatch.rows_without_unit || 0)}
             </div>
             {(activeBatch.rows_without_unit ?? 0) > 0 && (
-              <div className="lb" style={{ color: '#8A1F1B' }}>Wajib dipetakan sebelum konfirmasi</div>
+              <div className="lb" style={{ color: '#8A1F1B' }}>
+                Wajib dipetakan sebelum konfirmasi
+              </div>
             )}
           </div>
         </div>
@@ -498,10 +566,25 @@ export default function RealisasiPage() {
 
       {/* 3. Tabel Pemetaan Unit & Kolom Dipakai */}
       {activeBatch && (
-        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-start', marginTop: 12 }}>
+        <div
+          style={{
+            display: 'flex',
+            gap: 16,
+            flexWrap: 'wrap',
+            alignItems: 'flex-start',
+            marginTop: 12,
+          }}
+        >
           {/* Kolom Kiri: Pemetaan Unit */}
           <div className="card sc" style={{ flex: 1, minWidth: 420 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 10,
+              }}
+            >
               <h2 style={{ margin: 0 }}>Pemetaan unit</h2>
               {unmappedUnits.length > 0 ? (
                 <Chip variant="wn">{unmappedUnits.length} Unit perlu dipetakan</Chip>
@@ -511,8 +594,11 @@ export default function RealisasiPage() {
             </div>
 
             {unmappedUnits.length === 0 ? (
-              <div style={{ padding: '24px 8px', textAlign: 'center', color: '#14532D', fontSize: 13 }}>
-                ✓ Seluruh nama unit pada data pemakaian logistik telah berhasil dipetakan ke master unit kerja.
+              <div
+                style={{ padding: '24px 8px', textAlign: 'center', color: '#14532D', fontSize: 13 }}
+              >
+                ✓ Seluruh nama unit pada data pemakaian logistik telah berhasil dipetakan ke master
+                unit kerja.
               </div>
             ) : (
               <table>
@@ -589,36 +675,63 @@ export default function RealisasiPage() {
               </thead>
               <tbody>
                 <tr>
-                  <td><b>Tanggal Pemakaian</b> <span className="lb">(wajib)</span></td>
+                  <td>
+                    <b>Tanggal Pemakaian</b> <span className="lb">(wajib)</span>
+                  </td>
                   <td>Bulan &amp; tahun realisasi pembanding (tahun RKAP − 1)</td>
                 </tr>
                 <tr>
-                  <td><b>Nama Unit</b> <span className="lb">(wajib)</span></td>
-                  <td>Unit kerja (kode [XXXX], nama unit, atau alias; fallback ke Nama Gudang jika kosong)</td>
+                  <td>
+                    <b>Nama Unit</b> <span className="lb">(wajib)</span>
+                  </td>
+                  <td>
+                    Unit kerja (kode [XXXX], nama unit, atau alias; fallback ke Nama Gudang jika
+                    kosong)
+                  </td>
                 </tr>
                 <tr>
-                  <td><b>ID Barang, Nama Barang</b> <span className="lb">(wajib)</span></td>
+                  <td>
+                    <b>ID Barang, Nama Barang</b> <span className="lb">(wajib)</span>
+                  </td>
                   <td>Pencocokan ke Master Barang &amp; penurunan COA otomatis</td>
                 </tr>
                 <tr>
-                  <td><b>Input Pemakaian</b> <span className="lb">(wajib)</span></td>
+                  <td>
+                    <b>Input Pemakaian</b> <span className="lb">(wajib)</span>
+                  </td>
                   <td>Kuantum (Qty) pemakaian barang (ditampilkan pada tabel Anggaran Biaya)</td>
                 </tr>
                 <tr>
-                  <td><b>Harga Beli</b> <span className="lb">(wajib)</span></td>
-                  <td>Menghitung total nominal realisasi (Qty × Harga Beli) untuk Dashboard &amp; Laporan</td>
+                  <td>
+                    <b>Harga Beli</b> <span className="lb">(wajib)</span>
+                  </td>
+                  <td>
+                    Menghitung total nominal realisasi (Qty × Harga Beli) untuk Dashboard &amp;
+                    Laporan
+                  </td>
                 </tr>
                 <tr>
-                  <td><b>Total Harga</b> <span className="lb">(opsional)</span></td>
+                  <td>
+                    <b>Total Harga</b> <span className="lb">(opsional)</span>
+                  </td>
                   <td>Bila tersedia di file, dipakai langsung sebagai total nominal baris</td>
                 </tr>
                 <tr>
-                  <td><b>Status Transaksi</b> <span className="lb">(opsional)</span></td>
-                  <td>Bila ada, hanya baris berstatus <b>Terproses</b> yang dihitung (Pengajuan &amp; Draft dilewati)</td>
+                  <td>
+                    <b>Status Transaksi</b> <span className="lb">(opsional)</span>
+                  </td>
+                  <td>
+                    Bila ada, hanya baris berstatus <b>Terproses</b> yang dihitung (Pengajuan &amp;
+                    Draft dilewati)
+                  </td>
                 </tr>
                 <tr>
-                  <td><b>ID Pemakaian, Nama Gudang</b> <span className="lb">(opsional)</span></td>
-                  <td>Penanda deduplikasi mode tambahkan &amp; fallback unit jika Nama Unit kosong</td>
+                  <td>
+                    <b>ID Pemakaian, Nama Gudang</b> <span className="lb">(opsional)</span>
+                  </td>
+                  <td>
+                    Penanda deduplikasi mode tambahkan &amp; fallback unit jika Nama Unit kosong
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -629,8 +742,17 @@ export default function RealisasiPage() {
       {/* 4. Daftar Baris Galat & Perlu Dicek (Jika Ada) */}
       {activeBatch && batchErrors.length > 0 && (
         <div className="card sc" style={{ marginTop: 12 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-            <h2 style={{ margin: 0, color: '#8A1F1B' }}>Daftar Baris Galat & Perlu Dicek ({batchErrors.length})</h2>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: 10,
+            }}
+          >
+            <h2 style={{ margin: 0, color: '#8A1F1B' }}>
+              Daftar Baris Galat & Perlu Dicek ({batchErrors.length})
+            </h2>
             <Chip variant="bd">Galat Baris</Chip>
           </div>
           <table>
@@ -650,7 +772,9 @@ export default function RealisasiPage() {
                   <td>
                     <Chip variant="wn">{err.error_type || 'VALIDASI'}</Chip>
                   </td>
-                  <td style={{ color: '#8A1F1B', fontSize: 13 }}>{err.reason || 'Data tidak sesuai format'}</td>
+                  <td style={{ color: '#8A1F1B', fontSize: 13 }}>
+                    {err.reason || 'Data tidak sesuai format'}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -662,13 +786,20 @@ export default function RealisasiPage() {
       <div className="card" style={{ marginTop: 12 }}>
         <h2>Aturan hitung realisasi pemakaian logistik</h2>
         <p style={{ margin: '0 0 6px' }}>
-          <b>Tahun pembanding:</b> data realisasi otomatis dibandingkan ke RKAP tahun berikutnya (mis. data pemakaian 2026 tampil sebagai pembanding pada RKAP 2027 di Entry, Display, Dashboard, dan Laporan).
+          <b>Tahun pembanding:</b> data realisasi otomatis dibandingkan ke RKAP tahun berikutnya
+          (mis. data pemakaian 2026 tampil sebagai pembanding pada RKAP 2027 di Entry, Display,
+          Dashboard, dan Laporan).
         </p>
         <p style={{ margin: '0 0 6px' }}>
-          <b>Filter &amp; nilai:</b> jika kolom Status Transaksi tersedia, hanya baris <b>Terproses</b> dengan Qty &gt; 0 yang dihitung. Nilai Rupiah memakai kolom <b>Total Harga</b> (dibulatkan ke rupiah bulat), atau <b>Input Pemakaian × Harga Master Barang</b> bila kolom Total Harga tidak ada.
+          <b>Filter &amp; nilai:</b> jika kolom Status Transaksi tersedia, hanya baris{' '}
+          <b>Terproses</b> dengan Qty &gt; 0 yang dihitung. Nilai Rupiah memakai kolom{' '}
+          <b>Total Harga</b> (dibulatkan ke rupiah bulat), atau{' '}
+          <b>Input Pemakaian × Harga Master Barang</b> bila kolom Total Harga tidak ada.
         </p>
         <p style={{ margin: '0' }}>
-          <b>COA &amp; penggantian data:</b> COA ditentukan otomatis dari Master Barang. Mode <b>Ganti data bulan yang sama</b> mengganti seluruh bulan yang tercakup di berkas ini agar tidak terjadi data ganda.
+          <b>COA &amp; penggantian data:</b> COA ditentukan otomatis dari Master Barang. Mode{' '}
+          <b>Ganti data bulan yang sama</b> mengganti seluruh bulan yang tercakup di berkas ini agar
+          tidak terjadi data ganda.
         </p>
       </div>
 
@@ -696,7 +827,14 @@ export default function RealisasiPage() {
 
       {/* 7. Tabel Riwayat Batch Import Realisasi */}
       <div className="card sc" style={{ marginTop: 20 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 10,
+          }}
+        >
           <h2 style={{ margin: 0 }}>Riwayat Batch Import Realisasi ({companyCode})</h2>
           <Chip variant="nt">{batchHistory.length} Batch tercatat</Chip>
         </div>
@@ -741,9 +879,13 @@ export default function RealisasiPage() {
                       {b.mode === 'replace_month' ? 'Ganti bulan' : 'Tambahkan'}
                     </span>
                   </td>
-                  <td><b>{b.period || '—'}</b></td>
+                  <td>
+                    <b>{b.period || '—'}</b>
+                  </td>
                   <td className="r">{formatNumber(b.rows_total || b.rows_read || 0)}</td>
-                  <td className="r" style={{ fontWeight: 600 }}>{formatNumber(b.rows_used || 0)}</td>
+                  <td className="r" style={{ fontWeight: 600 }}>
+                    {formatNumber(b.rows_used || 0)}
+                  </td>
                   <td
                     className="r"
                     style={{

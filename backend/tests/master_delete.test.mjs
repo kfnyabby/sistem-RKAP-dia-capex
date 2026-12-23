@@ -6,7 +6,6 @@ import db from '../db';
 describe('Master Data Safe Deletion Test Suite', () => {
   let accountantCookie;
   let accountantCsrf;
-  let accountantId;
 
   let picCookie;
   let picCsrf;
@@ -54,7 +53,6 @@ describe('Master Data Safe Deletion Test Suite', () => {
     const acc = await login('dya@ptcn.id', 'password123');
     accountantCookie = acc.cookie;
     accountantCsrf = acc.csrfToken;
-    accountantId = acc.user.user_id || acc.user.id;
 
     const pic = await login('rina@ptcn.id', 'password123');
     picCookie = pic.cookie;
@@ -135,12 +133,26 @@ describe('Master Data Safe Deletion Test Suite', () => {
 
   afterAll(async () => {
     // Bersihkan data uji
-    await db.query(`DELETE FROM expense_lines WHERE item_id IN ($1, $2)`, [unusedItemId, usedItemId]);
+    await db.query(`DELETE FROM expense_lines WHERE item_id IN ($1, $2)`, [
+      unusedItemId,
+      usedItemId,
+    ]);
     await db.query(`DELETE FROM budget_docs WHERE unit_id IN ($1, $2)`, [unusedUnitId, usedUnitId]);
-    await db.query(`DELETE FROM items WHERE code IN ($1, $2)`, [testCodes.itemUnused, testCodes.itemUsed]);
-    await db.query(`DELETE FROM coas WHERE code IN ($1, $2)`, [testCodes.coaUnused, testCodes.coaUsed]);
-    await db.query(`DELETE FROM units WHERE code IN ($1, $2)`, [testCodes.unitUnused, testCodes.unitUsed]);
-    await db.query(`DELETE FROM audit_logs WHERE entity = 'items' AND entity_id = $1`, [unusedItemId]);
+    await db.query(`DELETE FROM items WHERE code IN ($1, $2)`, [
+      testCodes.itemUnused,
+      testCodes.itemUsed,
+    ]);
+    await db.query(`DELETE FROM coas WHERE code IN ($1, $2)`, [
+      testCodes.coaUnused,
+      testCodes.coaUsed,
+    ]);
+    await db.query(`DELETE FROM units WHERE code IN ($1, $2)`, [
+      testCodes.unitUnused,
+      testCodes.unitUsed,
+    ]);
+    await db.query(`DELETE FROM audit_logs WHERE entity = 'items' AND entity_id = $1`, [
+      unusedItemId,
+    ]);
   });
 
   describe('Otorisasi Role', () => {
@@ -162,7 +174,9 @@ describe('Master Data Safe Deletion Test Suite', () => {
         .set('X-CSRF-Token', accountantCsrf);
 
       expect(res.status).toBe(409);
-      expect(res.body.message).toMatch(/tidak dapat dihapus permanen karena sudah memiliki riwayat/i);
+      expect(res.body.message).toMatch(
+        /tidak dapat dihapus permanen karena sudah memiliki riwayat/i
+      );
     });
 
     it('Harus berhasil (200) menghapus barang yang belum pernah digunakan dan mencatat audit log', async () => {

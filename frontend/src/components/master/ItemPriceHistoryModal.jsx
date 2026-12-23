@@ -15,7 +15,7 @@ export default function ItemPriceHistoryModal({ isOpen, onClose, item, onSuccess
   const [errorMsg, setErrorMsg] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
   const [priceHistories, setPriceHistories] = useState([]);
-  const [loadingLogs, setLoadingLogs] = useState(false);
+  const [loadingLogs, setLoadingLogs] = useState(() => Boolean(item?.id && isOpen));
 
   const fetchHistory = useCallback(async (itemId) => {
     setLoadingLogs(true);
@@ -31,17 +31,25 @@ export default function ItemPriceHistoryModal({ isOpen, onClose, item, onSuccess
   }, []);
 
   useEffect(() => {
-    if (item?.id && isOpen) {
-      const pCn = item?.prices?.find((p) => p.company_code === 'CN')?.price ?? item?.price_cn ?? 0;
-      const pCnh = item?.prices?.find((p) => p.company_code === 'CNH')?.price ?? item?.price_cnh ?? 0;
-      setPriceCn(pCn);
-      setPriceCnh(pCnh);
-      setErrorMsg(null);
-      setSuccessMsg(null);
+    if (!item?.id || !isOpen) return undefined;
+    let active = true;
 
-      fetchHistory(item.id);
-    }
-  }, [item, isOpen, fetchHistory]);
+    (async () => {
+      try {
+        const res = await masterApi.getItemPriceHistory(item.id);
+        const list = res?.data || (Array.isArray(res) ? res : []);
+        if (active) setPriceHistories(list);
+      } catch {
+        if (active) setPriceHistories([]);
+      } finally {
+        if (active) setLoadingLogs(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [item?.id, isOpen]);
 
   if (!isOpen || !item) return null;
 
@@ -96,7 +104,14 @@ export default function ItemPriceHistoryModal({ isOpen, onClose, item, onSuccess
           boxShadow: '0 8px 30px rgba(0, 0, 0, 0.15)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '16px',
+          }}
+        >
           <div>
             <h2 style={{ margin: 0, fontSize: '18px' }}>Ubah Harga Barang &amp; Riwayat</h2>
             <div style={{ fontSize: '13px', color: '#5E6070', marginTop: '2px' }}>
@@ -114,13 +129,29 @@ export default function ItemPriceHistoryModal({ isOpen, onClose, item, onSuccess
         </div>
 
         {errorMsg && (
-          <div className="card" style={{ background: '#F8D9D6', borderColor: '#E59B96', color: '#8A1F1B', marginBottom: '14px' }}>
+          <div
+            className="card"
+            style={{
+              background: '#F8D9D6',
+              borderColor: '#E59B96',
+              color: '#8A1F1B',
+              marginBottom: '14px',
+            }}
+          >
             {errorMsg}
           </div>
         )}
 
         {successMsg && (
-          <div className="card" style={{ background: '#DDF1E4', borderColor: '#A2D9B7', color: '#14532D', marginBottom: '14px' }}>
+          <div
+            className="card"
+            style={{
+              background: '#DDF1E4',
+              borderColor: '#A2D9B7',
+              color: '#14532D',
+              marginBottom: '14px',
+            }}
+          >
             {successMsg}
           </div>
         )}
@@ -150,17 +181,13 @@ export default function ItemPriceHistoryModal({ isOpen, onClose, item, onSuccess
               />
             </label>
 
-            <button
-              type="submit"
-              className="btn"
-              disabled={loading}
-              style={{ minWidth: '130px' }}
-            >
+            <button type="submit" className="btn" disabled={loading} style={{ minWidth: '130px' }}>
               {loading ? 'Menyimpan...' : 'Simpan Harga'}
             </button>
           </div>
           <div style={{ fontSize: '12px', color: '#5E6070' }}>
-            * Uang disimpan sebagai bilangan bulat rupiah. Setiap mutasi harga dicatat ke jejak audit sistem.
+            * Uang disimpan sebagai bilangan bulat rupiah. Setiap mutasi harga dicatat ke jejak
+            audit sistem.
           </div>
         </form>
 
@@ -186,7 +213,9 @@ export default function ItemPriceHistoryModal({ isOpen, onClose, item, onSuccess
               <div style={{ fontSize: '11px', color: '#5E6070', marginTop: '4px' }}>
                 {item.prices?.find((p) => p.company_code === 'CNH')?.updated_at
                   ? `Diperbarui: ${new Date(item.prices.find((p) => p.company_code === 'CNH').updated_at).toLocaleString('id-ID')}`
-                  : (initialPriceCnh > 0 ? 'Harga awal master' : 'Belum diatur (Rp 0)')}
+                  : initialPriceCnh > 0
+                    ? 'Harga awal master'
+                    : 'Belum diatur (Rp 0)'}
               </div>
             </div>
           </div>
@@ -226,7 +255,9 @@ export default function ItemPriceHistoryModal({ isOpen, onClose, item, onSuccess
                         {new Date(h.created_at).toLocaleString('id-ID')}
                       </td>
                       <td>
-                        <span className="chip nt" style={{ fontSize: '11px' }}>{h.company_code}</span>
+                        <span className="chip nt" style={{ fontSize: '11px' }}>
+                          {h.company_code}
+                        </span>
                       </td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                         {h.old_price != null ? `Rp ${formatNumber(h.old_price)}` : '-'}
@@ -235,7 +266,10 @@ export default function ItemPriceHistoryModal({ isOpen, onClose, item, onSuccess
                         Rp {formatNumber(h.new_price)}
                       </td>
                       <td>
-                        <span className={`chip ${h.source === 'import' ? 'wn' : 'ok'}`} style={{ fontSize: '11px' }}>
+                        <span
+                          className={`chip ${h.source === 'import' ? 'wn' : 'ok'}`}
+                          style={{ fontSize: '11px' }}
+                        >
                           {h.source === 'import' ? 'Import Excel' : 'Ubah Manual'}
                         </span>
                       </td>

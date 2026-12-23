@@ -69,8 +69,19 @@ export default function ConfirmDeleteModal({
           ?
         </p>
 
-        <p style={{ margin: '0 0 16px', fontSize: '12px', color: '#8A1F1B', backgroundColor: '#FDF2F1', padding: '8px 12px', borderRadius: '6px' }}>
-          Tindakan ini akan menghapus data secara permanen dari sistem. Jika data sudah pernah digunakan dalam transaksi atau anggaran, penghapusan akan ditolak demi menjaga keutuhan laporan.
+        <p
+          style={{
+            margin: '0 0 16px',
+            fontSize: '12px',
+            color: '#8A1F1B',
+            backgroundColor: '#FDF2F1',
+            padding: '8px 12px',
+            borderRadius: '6px',
+          }}
+        >
+          Tindakan ini akan menghapus data secara permanen dari sistem. Jika data sudah pernah
+          digunakan dalam transaksi atau anggaran, penghapusan akan ditolak demi menjaga keutuhan
+          laporan.
         </p>
 
         {error && (
@@ -95,7 +106,13 @@ export default function ConfirmDeleteModal({
                   onClick={onDeactivate}
                   className="btn b2"
                   disabled={deactivateLoading}
-                  style={{ fontSize: '12px', minHeight: '32px', padding: '0 12px', borderColor: '#7A3E00', color: '#7A3E00' }}
+                  style={{
+                    fontSize: '12px',
+                    minHeight: '32px',
+                    padding: '0 12px',
+                    borderColor: '#7A3E00',
+                    color: '#7A3E00',
+                  }}
                 >
                   {deactivateLoading ? 'Memproses...' : 'Ubah Status Menjadi Nonaktif Saja'}
                 </button>

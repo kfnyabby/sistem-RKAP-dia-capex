@@ -173,10 +173,14 @@ describe('Master Data Bulk Delete (Selected & All) Test Suite', () => {
 
   afterAll(async () => {
     if (cleanup.expenseLineIds.length) {
-      await db.query('DELETE FROM expense_lines WHERE id = ANY($1::int[])', [cleanup.expenseLineIds]);
+      await db.query('DELETE FROM expense_lines WHERE id = ANY($1::int[])', [
+        cleanup.expenseLineIds,
+      ]);
     }
     if (cleanup.invLineIds.length) {
-      await db.query('DELETE FROM investment_lines WHERE id = ANY($1::int[])', [cleanup.invLineIds]);
+      await db.query('DELETE FROM investment_lines WHERE id = ANY($1::int[])', [
+        cleanup.invLineIds,
+      ]);
     }
     if (cleanup.docIds.length) {
       await db.query('DELETE FROM budget_docs WHERE id = ANY($1::int[])', [cleanup.docIds]);
@@ -185,7 +189,9 @@ describe('Master Data Bulk Delete (Selected & All) Test Suite', () => {
       await db.query('DELETE FROM items WHERE id = ANY($1::int[])', [cleanup.itemIds]);
     }
     if (cleanup.invCatIds.length) {
-      await db.query('DELETE FROM investment_categories WHERE id = ANY($1::int[])', [cleanup.invCatIds]);
+      await db.query('DELETE FROM investment_categories WHERE id = ANY($1::int[])', [
+        cleanup.invCatIds,
+      ]);
     }
     if (cleanup.coaIds.length) {
       await db.query('DELETE FROM coas WHERE id = ANY($1::int[])', [cleanup.coaIds]);
@@ -196,7 +202,9 @@ describe('Master Data Bulk Delete (Selected & All) Test Suite', () => {
     if (cleanup.unitIds.length) {
       await db.query('DELETE FROM units WHERE id = ANY($1::int[])', [cleanup.unitIds]);
     }
-    await db.query("DELETE FROM audit_logs WHERE action LIKE 'bulk_delete_%' AND created_at > NOW() - INTERVAL '5 minutes'");
+    await db.query(
+      "DELETE FROM audit_logs WHERE action LIKE 'bulk_delete_%' AND created_at > NOW() - INTERVAL '5 minutes'"
+    );
   });
 
   describe('1. Otorisasi & Validasi Input', () => {
@@ -333,8 +341,22 @@ describe('Master Data Bulk Delete (Selected & All) Test Suite', () => {
           if (sql.includes('FROM items i')) {
             return {
               rows: [
-                { id: 10, code: 'X1', name: 'Barang Bebas', expense_lines: 0, journal_lines: 0, new_item_requests: 0 },
-                { id: 11, code: 'X2', name: 'Barang Dipakai', expense_lines: 3, journal_lines: 0, new_item_requests: 0 },
+                {
+                  id: 10,
+                  code: 'X1',
+                  name: 'Barang Bebas',
+                  expense_lines: 0,
+                  journal_lines: 0,
+                  new_item_requests: 0,
+                },
+                {
+                  id: 11,
+                  code: 'X2',
+                  name: 'Barang Dipakai',
+                  expense_lines: 3,
+                  journal_lines: 0,
+                  new_item_requests: 0,
+                },
               ],
             };
           }
