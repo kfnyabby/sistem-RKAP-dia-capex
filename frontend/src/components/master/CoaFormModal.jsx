@@ -3,14 +3,7 @@ import PropTypes from 'prop-types';
 import masterApi from '../../api/master.api';
 import SearchableSelect from '../common/SearchableSelect';
 
-export default function CoaFormModal({
-  isOpen,
-  onClose,
-  coa,
-  groupList = [],
-  onSuccess,
-  onDelete,
-}) {
+export default function CoaFormModal({ isOpen, onClose, coa, groupList = [], onSuccess, onDelete }) {
   const [formData, setFormData] = useState(() =>
     coa
       ? {
@@ -83,14 +76,7 @@ export default function CoaFormModal({
           boxShadow: '0 8px 30px rgba(0, 0, 0, 0.15)',
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '16px',
-          }}
-        >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <div>
             <h2 style={{ margin: 0, fontSize: '18px' }}>
               {coa?.id ? 'Ubah Akun COA' : 'Tambah Akun COA Baru'}
@@ -110,15 +96,7 @@ export default function CoaFormModal({
         </div>
 
         {errorMsg && (
-          <div
-            className="card"
-            style={{
-              background: '#F8D9D6',
-              borderColor: '#E59B96',
-              color: '#8A1F1B',
-              marginBottom: '14px',
-            }}
-          >
+          <div className="card" style={{ background: '#F8D9D6', borderColor: '#E59B96', color: '#8A1F1B', marginBottom: '14px' }}>
             {errorMsg}
           </div>
         )}
@@ -190,7 +168,7 @@ export default function CoaFormModal({
                 </button>
               )}
               <button type="submit" className="btn" disabled={loading}>
-                {loading ? 'Menyimpan...' : coa?.id ? 'Simpan Perubahan' : 'Tambahkan COA'}
+                {loading ? 'Menyimpan...' : (coa?.id ? 'Simpan Perubahan' : 'Tambahkan COA')}
               </button>
               <button type="button" className="btn b2" onClick={onClose} disabled={loading}>
                 Batal

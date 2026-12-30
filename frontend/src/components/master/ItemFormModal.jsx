@@ -4,15 +4,7 @@ import RupiahInput from '../common/RupiahInput';
 import masterApi from '../../api/master.api';
 import SearchableSelect from '../common/SearchableSelect';
 
-export default function ItemFormModal({
-  isOpen,
-  onClose,
-  item,
-  coaList = [],
-  groupList = [],
-  onSuccess,
-  onDelete,
-}) {
+export default function ItemFormModal({ isOpen, onClose, item, coaList = [], groupList = [], onSuccess, onDelete }) {
   const [formData, setFormData] = useState(() => {
     if (item) {
       const pCn = item.prices?.find((p) => p.company_code === 'CN')?.price ?? item.price_cn ?? 0;
@@ -108,14 +100,7 @@ export default function ItemFormModal({
           boxShadow: '0 8px 30px rgba(0, 0, 0, 0.15)',
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '16px',
-          }}
-        >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <div>
             <h2 style={{ margin: 0, fontSize: '18px' }}>
               {item?.id ? 'Ubah Master Barang' : 'Tambah Master Barang Baru'}
@@ -135,15 +120,7 @@ export default function ItemFormModal({
         </div>
 
         {errorMsg && (
-          <div
-            className="card"
-            style={{
-              background: '#F8D9D6',
-              borderColor: '#E59B96',
-              color: '#8A1F1B',
-              marginBottom: '14px',
-            }}
-          >
+          <div className="card" style={{ background: '#F8D9D6', borderColor: '#E59B96', color: '#8A1F1B', marginBottom: '14px' }}>
             {errorMsg}
           </div>
         )}
@@ -260,16 +237,7 @@ export default function ItemFormModal({
               </div>
             )}
 
-            <label
-              style={{
-                display: 'flex',
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: '8px',
-                cursor: 'pointer',
-                marginTop: '4px',
-              }}
-            >
+            <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px', cursor: 'pointer', marginTop: '4px' }}>
               <input
                 type="checkbox"
                 checked={formData.is_active}
@@ -295,7 +263,7 @@ export default function ItemFormModal({
                 </button>
               )}
               <button type="submit" className="btn" disabled={loading}>
-                {loading ? 'Menyimpan...' : item?.id ? 'Simpan Perubahan' : 'Tambahkan Barang'}
+                {loading ? 'Menyimpan...' : (item?.id ? 'Simpan Perubahan' : 'Tambahkan Barang')}
               </button>
               <button type="button" className="btn b2" onClick={onClose} disabled={loading}>
                 Batal

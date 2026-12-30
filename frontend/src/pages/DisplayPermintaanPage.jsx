@@ -11,9 +11,9 @@ export default function DisplayPermintaanPage() {
       <div
         className="card"
         style={{
-          background: '#ECE8F5',
-          borderColor: '#CFC8E6',
-          color: '#3A3F63',
+          background: '#EAF4F0',
+          borderColor: '#BCD6CB',
+          color: '#093624',
         }}
       >
         Tampilan baca-saja lintas unit dan dokumen sesuai hak akses Anda. Untuk mengubah isian, buka

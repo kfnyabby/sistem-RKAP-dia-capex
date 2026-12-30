@@ -261,10 +261,10 @@ export default function LaporanPerCoaPage() {
       <style>{`
         .rk-wrap { max-height: calc(100vh - 280px); overflow: auto; }
         .rk { border-collapse: separate; border-spacing: 0; width: 100%; }
-        .rk thead th { position: sticky; top: 0; z-index: 6; background: #F3F1EA; box-shadow: inset 0 -2px 0 #D8D1C5; }
-        .rk tr.c td { background: #232B4A; color: #fff; font-weight: 600; border-top: 0; padding: 10px 8px; }
-        .rk tr.s td { font-weight: 600; background: #F3F1EA; border-bottom: 2px solid #E6E0D6; padding: 8px; }
-        .rk tr.t td { background: #3D4E9C; color: #fff; font-weight: 700; padding: 10px 8px; }
+        .rk thead th { position: sticky; top: 0; z-index: 6; background: #FAF9F6; color: #4B5C55; box-shadow: inset 0 -2px 0 #DFE5E1; }
+        .rk tr.c td { background: #006A4E; color: #fff; font-weight: 600; border-top: 0; padding: 10px 8px; }
+        .rk tr.s td { font-weight: 600; background: #FFF3B0; color: #093624; border-bottom: 2px solid #E1AD01; padding: 8px; }
+        .rk tr.t td { background: #093624; color: #fff; font-weight: 700; padding: 10px 8px; }
         .rk td.k { color: #5E6070; font-size: 13px; }
         .coa-link-btn {
           background: none;
@@ -277,7 +277,7 @@ export default function LaporanPerCoaPage() {
           cursor: pointer;
         }
         .coa-link-btn:hover {
-          color: #3D4E9C;
+          color: #006A4E;
           text-decoration: underline;
         }
       `}</style>

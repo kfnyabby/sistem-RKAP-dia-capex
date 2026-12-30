@@ -171,8 +171,8 @@ export default function HeaderNotificationBell() {
           <div
             style={{
               padding: '12px 16px',
-              background: '#FAF7F2',
-              borderBottom: '1px solid #E6E0D6',
+              background: '#FAF9F6',
+              borderBottom: '1px solid #DFE5E1',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -205,7 +205,7 @@ export default function HeaderNotificationBell() {
                   gap: 4,
                   fontSize: 11,
                   fontWeight: 600,
-                  color: '#3D4E9C',
+                  color: '#006A4E',
                   background: 'none',
                   border: 'none',
                   cursor: 'pointer',
@@ -226,10 +226,7 @@ export default function HeaderNotificationBell() {
               </div>
             ) : notifications.length === 0 ? (
               <div style={{ padding: 32, textAlign: 'center', fontSize: 12, color: '#5E6070' }}>
-                <Bell
-                  size={24}
-                  style={{ margin: '0 auto 8px', color: '#B9B4C9', display: 'block' }}
-                />
+                <Bell size={24} style={{ margin: '0 auto 8px', color: '#9AA6A0', display: 'block' }} />
                 <p style={{ margin: 0, fontWeight: 600, color: '#1F2233' }}>Tidak ada notifikasi</p>
                 <p style={{ margin: '4px 0 0', fontSize: 11 }}>
                   Anda akan menerima pemberitahuan alur validasi dan deadline di sini.
@@ -248,7 +245,7 @@ export default function HeaderNotificationBell() {
                     alignItems: 'flex-start',
                     gap: 12,
                     textAlign: 'left',
-                    background: !item.is_read ? 'rgba(236, 232, 245, 0.35)' : '#fff',
+                    background: !item.is_read ? '#FFF9DB' : '#fff',
                   }}
                 >
                   <div style={{ marginTop: 4, flexShrink: 0 }}>
@@ -257,7 +254,7 @@ export default function HeaderNotificationBell() {
                         width: 8,
                         height: 8,
                         borderRadius: '50%',
-                        background: !item.is_read ? '#3D4E9C' : 'transparent',
+                        background: !item.is_read ? '#006A4E' : 'transparent',
                         display: 'block',
                       }}
                     />
@@ -294,13 +291,13 @@ export default function HeaderNotificationBell() {
                       }}
                     >
                       <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <Clock size={12} style={{ color: '#B9B4C9' }} />
+                        <Clock size={12} style={{ color: '#9AA6A0' }} />
                         {formatRelativeTime(item.created_at)}
                       </span>
                       {item.link && (
                         <span
                           style={{
-                            color: '#3D4E9C',
+                            color: '#006A4E',
                             display: 'flex',
                             alignItems: 'center',
                             gap: 2,

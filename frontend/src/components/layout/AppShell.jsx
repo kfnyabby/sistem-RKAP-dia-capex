@@ -49,7 +49,7 @@ export default function AppShell() {
             >
               Sistem RKAP
             </b>
-            <span style={{ color: '#A5B0D6', fontSize: '12px', fontWeight: 400 }}>
+            <span style={{ color: '#B4CFC2', fontSize: '12px', fontWeight: 400 }}>
               RS Semen Gresik
             </span>
           </div>
@@ -68,6 +68,7 @@ export default function AppShell() {
           </NavLink>
           {location.pathname.startsWith('/entry') && (
             <div
+              className="sb-submenu"
               style={{
                 display: 'flex',
                 flexDirection: 'column',
@@ -112,6 +113,7 @@ export default function AppShell() {
           </NavLink>
           {location.pathname.startsWith('/proses') && (
             <div
+              className="sb-submenu"
               style={{
                 display: 'flex',
                 flexDirection: 'column',
@@ -165,6 +167,7 @@ export default function AppShell() {
           </NavLink>
           {location.pathname.startsWith('/laporan') && (
             <div
+              className="sb-submenu"
               style={{
                 display: 'flex',
                 flexDirection: 'column',
@@ -208,6 +211,7 @@ export default function AppShell() {
             </NavLink>
             {location.pathname.startsWith('/pengaturan') && (
               <div
+                className="sb-submenu"
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
@@ -254,7 +258,7 @@ export default function AppShell() {
             <div className="sb-user-name" title={user?.name}>
               {user?.name || 'Pengguna'}
             </div>
-            <div style={{ color: '#A0A6C7', fontSize: '11px', marginTop: '2px' }}>
+            <div style={{ color: '#B4CFC2', fontSize: '11px', marginTop: '2px' }}>
               {formatRole(role)}
             </div>
           </div>

@@ -142,11 +142,12 @@ export default function LaporanRekapPage() {
       <style>{`
         .rk-wrap { max-height: calc(100vh - 250px); overflow: auto; }
         .rk { border-collapse: separate; border-spacing: 0; width: 100%; }
-        .rk thead th { position: sticky; top: 0; z-index: 6; background: #F3F1EA; box-shadow: inset 0 -2px 0 #D8D1C5; }
-        .rk tr.c td { background: #232B4A; color: #fff; font-weight: 600; border-top: 0; padding: 10px 8px; }
-        .rk tr.u td { border-top: 3px solid #232B4A; background: #F3F1EA; font-weight: 600; padding: 9px 8px; }
-        .rk tr.s td { font-weight: 600; background: #FAF7F2; border-bottom: 2px solid #E6E0D6; padding: 8px; }
-        .rk tr.t td { background: #3D4E9C; color: #fff; font-weight: 700; padding: 10px 8px; }
+        .rk thead th { position: sticky; top: 0; z-index: 6; background: #FAF9F6; color: #4B5C55; box-shadow: inset 0 -2px 0 #DFE5E1; }
+        .rk tr.c td { background: #006A4E; color: #fff; font-weight: 600; border-top: 0; padding: 10px 8px; }
+        .rk tr.u td { border-top: 2px solid #006A4E; background: #F4F7F5; color: #093624; font-weight: 600; padding: 9px 8px; }
+        .rk tr.s td { font-weight: 600; background: #FFF3B0; color: #1F2233; border-bottom: 1px solid #EBD46A; padding: 8px; }
+        .rk tr.s-comp td { font-weight: 700; background: #FFE98A; color: #093624; border-top: 1px solid #E1AD01; border-bottom: 2px solid #D4AF37; padding: 9px 8px; }
+        .rk tr.t td { background: #093624; color: #fff; font-weight: 700; padding: 10px 8px; }
         .rk td.k { color: #5E6070; font-size: 13px; }
       `}</style>
 
@@ -315,7 +316,7 @@ export default function LaporanRekapPage() {
                     </div>
                   )}
                   {(grandTotal.depreciation_total || 0) > 0 && (
-                    <div style={{ fontSize: 11, color: '#E0E7FF', fontWeight: 500 }}>
+                    <div style={{ fontSize: 11, color: '#FFF3B0', fontWeight: 500 }}>
                       Susut Inv: Rp {formatRupiah(grandTotal.depreciation_total)}
                     </div>
                   )}
@@ -363,7 +364,7 @@ function CompanyRows({ comp }) {
       ))}
 
       {/* Subtotal Perusahaan */}
-      <tr className="s">
+      <tr className="s-comp">
         <td colSpan={2}>SUBTOTAL {comp.company_code}</td>
         <td className="r">
           <div>Rp {formatRupiah(comp.subtotal?.rkap)}</div>
@@ -373,7 +374,7 @@ function CompanyRows({ comp }) {
             </div>
           )}
           {(comp.subtotal?.depreciation_total || 0) > 0 && (
-            <div style={{ fontSize: 11, color: '#3A3F63' }}>
+            <div style={{ fontSize: 11, color: '#093624' }}>
               Susut Inv: Rp {formatRupiah(comp.subtotal.depreciation_total)}
             </div>
           )}
@@ -447,7 +448,7 @@ function UnitRows({ unit }) {
             </div>
           )}
           {(unit.subtotal?.depreciation_total || 0) > 0 && (
-            <div style={{ fontSize: 11, color: '#3A3F63' }}>
+            <div style={{ fontSize: 11, color: '#4B5C55' }}>
               Susut Inv: Rp {formatRupiah(unit.subtotal.depreciation_total)}
             </div>
           )}

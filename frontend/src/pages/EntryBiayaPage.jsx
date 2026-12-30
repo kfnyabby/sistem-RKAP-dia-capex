@@ -986,7 +986,7 @@ export default function EntryBiayaPage() {
             </tbody>
             {lines.length > 0 && (
               <tfoot>
-                <tr style={{ backgroundColor: '#FAF7F2', fontWeight: 'bold' }}>
+                <tr style={{ backgroundColor: '#FFF3B0', fontWeight: 'bold' }}>
                   <td colSpan="6" style={{ textAlign: 'right', padding: '12px 8px' }}>
                     <div>TOTAL USULAN DIAJUKAN:</div>
                     {totalCutAmount > 0 && (

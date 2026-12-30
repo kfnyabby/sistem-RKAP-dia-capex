@@ -15,12 +15,12 @@ export default function PengaturanSubNav() {
         alignItems: 'center',
         gap: '8px',
         marginBottom: '16px',
-        borderBottom: '1px solid #E6E0D6',
+        borderBottom: '1px solid #DFE5E1',
         paddingBottom: '12px',
         flexWrap: 'wrap',
       }}
     >
-      <span style={{ fontSize: '12px', fontWeight: 600, color: '#5E6070', marginRight: '4px' }}>
+      <span style={{ fontSize: '12px', fontWeight: 600, color: '#4B5C55', marginRight: '4px' }}>
         Menu Pengaturan:
       </span>
       {navItems.map((item) => (
@@ -35,7 +35,7 @@ export default function PengaturanSubNav() {
             fontWeight: isActive ? 600 : 500,
             borderRadius: '99px',
             cursor: 'pointer',
-            border: isActive ? '1px solid #14532D' : '1px solid transparent',
+            border: isActive ? '1px solid #006A4E' : '1px solid transparent',
             transition: 'all 0.15s ease',
           })}
         >

@@ -14,7 +14,7 @@ export default function ProtectedRoute({
       <div
         style={{
           minHeight: '100vh',
-          background: '#FAF7F2',
+          background: '#FAF9F6',
           display: 'grid',
           placeItems: 'center',
           fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
@@ -27,7 +27,7 @@ export default function ProtectedRoute({
             style={{
               width: '32px',
               height: '32px',
-              border: '3px solid #3D4E9C',
+              border: '3px solid #006A4E',
               borderTopColor: 'transparent',
               borderRadius: '50%',
               animation: 'spin 1s linear infinite',

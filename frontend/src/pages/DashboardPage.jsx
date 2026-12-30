@@ -276,13 +276,13 @@ export default function DashboardPage() {
 
         {/* Kartu 2: PROSES */}
         <div className="qc">
-          <span className="ic" style={{ background: '#FBEFD2' }}>
+          <span className="ic" style={{ background: '#FFF3B0' }}>
             <svg
               width="26"
               height="26"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="#B7791F"
+              stroke="#B8860B"
               strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -293,7 +293,7 @@ export default function DashboardPage() {
             </svg>
           </span>
           <div style={{ flex: 1 }}>
-            <h3 style={{ color: '#B7791F' }}>PROSES</h3>
+            <h3 style={{ color: '#9A7200' }}>PROSES</h3>
             {role === 'akuntansi' ? (
               <>
                 <Link to="/laporan/rekap">
@@ -382,13 +382,13 @@ export default function DashboardPage() {
 
         {/* Kartu 3: DISPLAY */}
         <div className="qc">
-          <span className="ic" style={{ background: '#DDF0E6' }}>
+          <span className="ic" style={{ background: '#DFF2EB' }}>
             <svg
               width="26"
               height="26"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="#2F7F5B"
+              stroke="#006A4E"
               strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -399,7 +399,7 @@ export default function DashboardPage() {
             </svg>
           </span>
           <div style={{ flex: 1 }}>
-            <h3 style={{ color: '#2F7F5B' }}>DISPLAY</h3>
+            <h3 style={{ color: '#006A4E' }}>DISPLAY</h3>
             <Link to="/display">
               <span>Display Permintaan</span>
               <svg
@@ -499,7 +499,7 @@ export default function DashboardPage() {
               : `Belum ada data realisasi ${comparisonYear}`}
           </div>
           <div
-            style={{ height: '6px', borderRadius: '3px', background: '#ECE8F5', marginTop: '10px' }}
+            style={{ height: '6px', borderRadius: '3px', background: '#E4EBE7', marginTop: '10px' }}
           >
             <i
               style={{
@@ -507,7 +507,7 @@ export default function DashboardPage() {
                 height: '6px',
                 width: `${Math.min(100, Math.max(0, expensePercent || 0))}%`,
                 borderRadius: '3px',
-                background: '#3D4E9C',
+                background: '#006A4E',
               }}
             />
           </div>
@@ -534,7 +534,7 @@ export default function DashboardPage() {
               : `Belum ada data realisasi ${comparisonYear}`}
           </div>
           <div
-            style={{ height: '6px', borderRadius: '3px', background: '#ECE8F5', marginTop: '10px' }}
+            style={{ height: '6px', borderRadius: '3px', background: '#E4EBE7', marginTop: '10px' }}
           >
             <i
               style={{
@@ -542,7 +542,7 @@ export default function DashboardPage() {
                 height: '6px',
                 width: `${Math.min(100, Math.max(0, investmentPercent || 0))}%`,
                 borderRadius: '3px',
-                background: '#3D4E9C',
+                background: '#D4AF37',
               }}
             />
           </div>
@@ -560,9 +560,9 @@ export default function DashboardPage() {
           <div
             style={{
               padding: '12px 16px',
-              background: '#FAF7F2',
+              background: '#FAF9F6',
               borderRadius: '8px',
-              border: '1px solid #E6E0D6',
+              border: '1px solid #DFE5E1',
               color: '#5E6070',
               fontSize: '13px',
               textAlign: 'center',
@@ -576,7 +576,7 @@ export default function DashboardPage() {
               <i
                 style={{
                   flex: draftCount,
-                  background: '#B9B4C9',
+                  background: '#C3CFC9',
                   color: '#1F2233',
                   display: 'flex',
                   alignItems: 'center',
@@ -595,7 +595,7 @@ export default function DashboardPage() {
               <i
                 style={{
                   flex: diajukanCount,
-                  background: '#E0A030',
+                  background: '#E1AD01',
                   color: '#2B1B00',
                   display: 'flex',
                   alignItems: 'center',
@@ -614,7 +614,7 @@ export default function DashboardPage() {
               <i
                 style={{
                   flex: disetujuiCount,
-                  background: '#2F7F5B',
+                  background: '#006A4E',
                   color: '#FFFFFF',
                   display: 'flex',
                   alignItems: 'center',
@@ -633,7 +633,7 @@ export default function DashboardPage() {
               <i
                 style={{
                   flex: finalCount,
-                  background: '#232B4A',
+                  background: '#093624',
                   color: '#FFFFFF',
                   display: 'flex',
                   alignItems: 'center',

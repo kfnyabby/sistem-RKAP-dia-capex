@@ -161,40 +161,40 @@ export default function LaporanMatriksPage() {
       <style>{`
         .mx-wrap { max-height: calc(100vh - 260px); overflow: auto; position: relative; }
         .mx { border-collapse: separate; border-spacing: 0; }
-        .mx th, .mx td { white-space: nowrap; border-right: 1px solid #E6E0D6; border-bottom: 1px solid #E6E0D6; padding: 8px 10px; box-sizing: border-box; }
-        .mx thead tr:first-child th { border-top: 1px solid #E6E0D6; }
-        .mx th:first-child, .mx td:first-child { border-left: 1px solid #E6E0D6; }
+        .mx th, .mx td { white-space: nowrap; border-right: 1px solid #DFE5E1; border-bottom: 1px solid #DFE5E1; padding: 8px 10px; box-sizing: border-box; }
+        .mx thead tr:first-child th { border-top: 1px solid #DFE5E1; }
+        .mx th:first-child, .mx td:first-child { border-left: 1px solid #DFE5E1; }
         .mx thead tr:nth-child(1) th { position: sticky; top: 0; z-index: 10; height: 38px; }
         .mx thead tr:nth-child(2) th { position: sticky; top: 38px; z-index: 10; height: 56px; padding: 6px 8px; vertical-align: middle; }
-        .mx thead tr:nth-child(3) th { position: sticky; top: 94px; z-index: 10; height: 32px; padding: 6px 8px; box-shadow: inset 0 -2px 0 #CFC7B8; }
-        .mx thead tr:nth-child(1) th[rowspan="3"] { box-shadow: inset 0 -2px 0 #CFC7B8; }
-        .mx thead tr:nth-child(2) th[rowspan="2"] { box-shadow: inset 0 -2px 0 #CFC7B8; }
-        .mx .h1 { background: #F3F1EA; color: #1F2233; text-align: left; }
-        .mx .cat { background: #F6E7B4; color: #4A3500; text-align: center; font-weight: 700; }
-        .mx .cn { background: #ECE8F5; color: #3A3F63; text-align: center; font-weight: 500; font-size: 12px; white-space: normal; min-width: 112px; max-width: 148px; }
+        .mx thead tr:nth-child(3) th { position: sticky; top: 94px; z-index: 10; height: 32px; padding: 6px 8px; box-shadow: inset 0 -2px 0 #C3CFC9; }
+        .mx thead tr:nth-child(1) th[rowspan="3"] { box-shadow: inset 0 -2px 0 #C3CFC9; }
+        .mx thead tr:nth-child(2) th[rowspan="2"] { box-shadow: inset 0 -2px 0 #C3CFC9; }
+        .mx .h1 { background: #FAF9F6; color: #093624; text-align: left; }
+        .mx .cat { background: #FFF3B0; color: #5C4300; text-align: center; font-weight: 700; }
+        .mx .cn { background: #EAF4F0; color: #093624; text-align: center; font-weight: 500; font-size: 12px; white-space: normal; min-width: 112px; max-width: 148px; }
         .mx .cn-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; max-height: 42px; line-height: 14px; }
-        .mx .cd { background: #E6E0D6; color: #3A3F63; text-align: center; font-size: 12px; }
-        .mx .tt2 { background: #232B4A; color: #fff; text-align: center; }
+        .mx .cd { background: #DCE8E2; color: #093624; text-align: center; font-size: 12px; }
+        .mx .tt2 { background: #093624; color: #fff; text-align: center; }
         .mx td.n { text-align: right; }
-        .mx td.z { color: #9A97A8; }
-        .mx td.tot { background: #F3F1EA; text-align: right; font-weight: 600; }
-        .mx td.tt { background: #232B4A; color: #fff; text-align: right; font-weight: 700; }
-        .mx tr.g td.gl { background: #2F7F5B; color: #fff; font-weight: 700; }
-        .mx tr.g td.gb { background: #E4DDF3; text-align: right; font-weight: 700; }
-        .mx tr.g td.gt { background: #D3C8EC; }
-        .mx tr.st td { background: #ECE8F5; font-weight: 700; }
-        .mx tr.st td.tt, .mx tr.gr td.tt { background: #232B4A; }
-        .mx tr.gr td { background: #3D4E9C; color: #fff; font-weight: 700; }
-        .mx tr.gr td.tot { background: #3D4E9C; color: #fff; }
+        .mx td.z { color: #9AA6A0; }
+        .mx td.tot { background: #F4F7F5; text-align: right; font-weight: 600; }
+        .mx td.tt { background: #093624; color: #fff; text-align: right; font-weight: 700; }
+        .mx tr.g td.gl { background: #006A4E; color: #fff; font-weight: 700; }
+        .mx tr.g td.gb { background: #FFF9DB; text-align: right; font-weight: 700; }
+        .mx tr.g td.gt { background: #FFF3B0; color: #093624; }
+        .mx tr.st td { background: #FFF3B0; color: #093624; font-weight: 700; }
+        .mx tr.st td.tt, .mx tr.gr td.tt { background: #093624; }
+        .mx tr.gr td { background: #093624; color: #fff; font-weight: 700; }
+        .mx tr.gr td.tot { background: #093624; color: #fff; }
         .mx tr.gr td.z, .mx tr.gr td.tot.z { color: rgba(255, 255, 255, 0.55); font-weight: 400; }
-        .mx tr.st td.tot { background: #E4DDF3; }
+        .mx tr.st td.tot { background: #FFE98A; color: #093624; }
         .mx .s1 { position: sticky; left: 0; z-index: 5; background: #fff; width: 90px; min-width: 90px; max-width: 90px; }
-        .mx .s2 { position: sticky; left: 90px; z-index: 5; background: #fff; min-width: 260px; box-shadow: 2px 0 6px -2px rgba(31, 34, 51, 0.16); }
-        .mx tr.g td.s1, .mx tr.g td.s2 { background: #2F7F5B; z-index: 5; }
-        .mx tr.st td.s1, .mx tr.st td.s2 { background: #ECE8F5; z-index: 5; }
-        .mx tr.gr td.s1, .mx tr.gr td.s2 { background: #3D4E9C; z-index: 5; }
-        .mx thead tr:nth-child(1) th.s1 { position: sticky; top: 0; left: 0; z-index: 20; background: #F3F1EA; }
-        .mx thead tr:nth-child(1) th.s2 { position: sticky; top: 0; left: 90px; z-index: 20; background: #F3F1EA; box-shadow: inset 0 -2px 0 #CFC7B8, 2px 0 6px -2px rgba(31, 34, 51, 0.16); }
+        .mx .s2 { position: sticky; left: 90px; z-index: 5; background: #fff; min-width: 260px; box-shadow: 2px 0 6px -2px rgba(9, 54, 36, 0.16); }
+        .mx tr.g td.s1, .mx tr.g td.s2 { background: #006A4E; z-index: 5; }
+        .mx tr.st td.s1, .mx tr.st td.s2 { background: #FFF3B0; z-index: 5; }
+        .mx tr.gr td.s1, .mx tr.gr td.s2 { background: #093624; z-index: 5; }
+        .mx thead tr:nth-child(1) th.s1 { position: sticky; top: 0; left: 0; z-index: 20; background: #FAF9F6; }
+        .mx thead tr:nth-child(1) th.s2 { position: sticky; top: 0; left: 90px; z-index: 20; background: #FAF9F6; box-shadow: inset 0 -2px 0 #C3CFC9, 2px 0 6px -2px rgba(9, 54, 36, 0.16); }
       `}</style>
 
       <PageHeader

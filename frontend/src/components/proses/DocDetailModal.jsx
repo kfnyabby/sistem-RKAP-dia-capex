@@ -625,7 +625,7 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                                     padding: '0 8px',
                                     fontSize: 11,
                                     background:
-                                      activeCommentLine?.id === line.id ? '#3A4577' : undefined,
+                                      activeCommentLine?.id === line.id ? '#006A4E' : undefined,
                                     color: activeCommentLine?.id === line.id ? '#fff' : undefined,
                                   }}
                                 >
@@ -665,7 +665,7 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                       })}
                     </tbody>
                     <tfoot>
-                      <tr style={{ background: '#FAF7F2', fontWeight: 600 }}>
+                      <tr style={{ background: '#FFF3B0', fontWeight: 600 }}>
                         <td colSpan={6} style={{ textAlign: 'right', padding: '10px 8px' }}>
                           <div>Total Usulan (Diajukan):</div>
                           {lineTotalCut > 0 && (
@@ -838,7 +838,7 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                                     padding: '0 8px',
                                     fontSize: 11,
                                     background:
-                                      activeCommentLine?.id === line.id ? '#3A4577' : undefined,
+                                      activeCommentLine?.id === line.id ? '#006A4E' : undefined,
                                     color: activeCommentLine?.id === line.id ? '#fff' : undefined,
                                   }}
                                 >
@@ -878,7 +878,7 @@ export default function DocDetailModal({ doc, onClose, onRefreshQueue }) {
                       })}
                     </tbody>
                     <tfoot>
-                      <tr style={{ background: '#FAF7F2', fontWeight: 600 }}>
+                      <tr style={{ background: '#FFF3B0', fontWeight: 600 }}>
                         <td colSpan={8} style={{ textAlign: 'right', padding: '10px 8px' }}>
                           <div>Total Usulan (Diajukan):</div>
                           {lineTotalCut > 0 && (

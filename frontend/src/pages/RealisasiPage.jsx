@@ -489,7 +489,7 @@ export default function RealisasiPage() {
                 style={{
                   width: `${activeBatch.progress_percent || 30}%`,
                   height: '100%',
-                  background: '#3D4E9C',
+                  background: '#006A4E',
                   transition: 'width 0.3s ease',
                 }}
               />

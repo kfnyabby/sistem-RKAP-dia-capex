@@ -599,11 +599,11 @@ export default function PengaturanPenggunaPage() {
                                 justifyContent: 'space-between',
                                 alignItems: 'center',
                                 padding: '2px 4px',
-                                background: '#ECE8F5',
+                                background: '#EAF4F0',
                                 borderRadius: '3px',
                                 fontSize: '11px',
                                 fontWeight: 600,
-                                color: '#3A3F63',
+                                color: '#093624',
                               }}
                             >
                               <span>{groupName}</span>
@@ -614,7 +614,7 @@ export default function PengaturanPenggunaPage() {
                                   background: 'transparent',
                                   border: 'none',
                                   fontSize: '10px',
-                                  color: '#3D4E9C',
+                                  color: '#006A4E',
                                   cursor: 'pointer',
                                   padding: '0 2px',
                                 }}

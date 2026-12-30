@@ -485,7 +485,7 @@ export default function ValidasiPage() {
                       key={doc.id}
                       onClick={() => setSelectedDocId(doc.id)}
                       style={{
-                        background: isSelected ? '#FAF7F2' : undefined,
+                        background: isSelected ? '#FFF3B0' : undefined,
                         cursor: 'pointer',
                       }}
                     >

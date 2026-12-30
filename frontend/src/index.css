@@ -1,6 +1,6 @@
-/* Reset dan style dasar aplikasi berbasis token mockup.css */
+/* Reset dan style dasar aplikasi berbasis palet Bottle Green & Gold */
 body {
-  background-color: #faf7f2;
+  background-color: #faf9f6;
   color: #1f2233;
   font-family:
     'Plus Jakarta Sans',
@@ -24,18 +24,18 @@ body {
   font-weight: 500;
 }
 .chip.ok {
-  background-color: #ddf1e4;
-  color: #14532d;
+  background-color: #dff2eb;
+  color: #093624;
 }
 .chip.wn {
-  background-color: #fbe8c8;
-  color: #7a3e00;
+  background-color: #fff3b0;
+  color: #6b4e00;
 }
 .chip.bd {
   background-color: #f8d9d6;
   color: #8a1f1b;
 }
 .chip.nt {
-  background-color: #ece8f5;
-  color: #3a3f63;
+  background-color: #edf2ef;
+  color: #2c4a3e;
 }

@@ -236,7 +236,7 @@ export default function DisplayBiayaPage() {
     const s = (st || '').toUpperCase();
     if (s === 'FINAL') {
       return (
-        <span className="chip ok" style={{ background: '#232B4A', color: '#fff' }}>
+        <span className="chip ok" style={{ background: '#093624', color: '#fff' }}>
           Final
         </span>
       );
@@ -276,9 +276,9 @@ export default function DisplayBiayaPage() {
       <div
         className="card"
         style={{
-          background: '#ECE8F5',
-          borderColor: '#CFC8E6',
-          color: '#3A3F63',
+          background: '#EAF4F0',
+          borderColor: '#BCD6CB',
+          color: '#093624',
         }}
       >
         Tampilan baca-saja lintas unit dan dokumen sesuai hak akses Anda. Untuk mengubah isian, buka

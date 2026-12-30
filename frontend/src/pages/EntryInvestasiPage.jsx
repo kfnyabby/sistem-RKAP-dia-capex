@@ -796,7 +796,7 @@ export default function EntryInvestasiPage() {
                             <summary
                               style={{
                                 cursor: 'pointer',
-                                color: '#3D4E9C',
+                                color: '#006A4E',
                                 padding: '4px 0',
                                 fontSize: '12px',
                               }}
@@ -937,7 +937,7 @@ export default function EntryInvestasiPage() {
             </tbody>
             {filteredLines.length > 0 && (
               <tfoot>
-                <tr style={{ fontWeight: 700, backgroundColor: '#F3F1EA' }}>
+                <tr style={{ fontWeight: 700, backgroundColor: '#FFF3B0' }}>
                   <td colSpan="8" style={{ textAlign: 'right', padding: '12px 8px' }}>
                     <div>Total Usulan (Diajukan){rangeSuffix}:</div>
                     {grandTotalCut > 0 && (
@@ -1062,7 +1062,7 @@ export default function EntryInvestasiPage() {
                   id="ss"
                   value={activeCategory?.useful_life_months || 0}
                   readOnly
-                  style={{ background: '#F3F1EA', color: '#3A3F63' }}
+                  style={{ background: '#F4F7F5', color: '#2C4A3E' }}
                 />
               </label>
 
@@ -1145,7 +1145,7 @@ export default function EntryInvestasiPage() {
                   id="pn"
                   value={formatRupiah(calculatedDepreciation)}
                   readOnly
-                  style={{ background: '#F3F1EA', color: '#3A3F63' }}
+                  style={{ background: '#F4F7F5', color: '#2C4A3E' }}
                 />
               </label>
             </div>
