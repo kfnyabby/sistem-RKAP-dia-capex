@@ -52,7 +52,7 @@ export default function LoginPage() {
         flexDirection: 'column',
         boxSizing: 'border-box',
         backgroundImage:
-          "linear-gradient(rgba(15, 23, 42, 0.5), rgba(15, 23, 42, 0.7)), url('/gedung-rssg.svg')",
+          "linear-gradient(rgba(30, 41, 35, 0.5), rgba(0, 25, 0, 0.7)), url('/gedung-rssg.svg')",
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
